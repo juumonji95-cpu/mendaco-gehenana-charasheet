@@ -548,7 +548,7 @@
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn${e.id === S.db.current ? ' pri' : ''}" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
+        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
         <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
         <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
@@ -563,7 +563,7 @@
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
           <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
-          <div class="row mt8"><button type="button" class="btn pri" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
+          <div class="row mt8"><button type="button" class="btn" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
           <details class="mt10 imp"><summary>${I('chevron-right')}スプレッドシートから取り込む（今までのキャラシを移す）</summary>
             <p class="lead">Googleスプレッドシートの「キャラシ」タブで、左上のA1を選んでから全体を選択（Ctrl+A／⌘A）してコピーし、ここに貼り付けてください。名前のあるPCを全員取り込みます。</p>
@@ -683,9 +683,10 @@
   function toast(msg, { undo, ms = 6000, kind = 'ok' } = {}) {
     const list = $('#toasts'); if (!list) return;
     // 同じ知らせが続いたら、前のものを消して1つにまとめる
-    [...list.children].forEach(x => { if (!undo && x.dataset.msg === msg) x.remove(); });
-    while (list.children.length >= 3) list.lastElementChild.remove();
-    const li = document.createElement('li'); li.className = 'toast ' + kind; li.dataset.msg = msg;
+    // 「元に戻す」のない知らせは、新しいものに置き換える（重なって画面をふさがないように）
+    [...list.children].forEach(x => { if (!x.dataset.undo || (!undo && x.dataset.msg === msg)) x.remove(); });
+    while (list.children.length >= 2) list.lastElementChild.remove();
+    const li = document.createElement('li'); li.className = 'toast ' + kind; li.dataset.msg = msg; if (undo) li.dataset.undo = '1';
     li.innerHTML = `${I(kind === 'bad' ? 'circle-x' : kind === 'info' ? 'info' : 'circle-check')}<span></span>${undo ? `<button type="button" class="btn sm">${I('undo-2')}元に戻す</button>` : ''}<button type="button" class="ib" aria-label="お知らせを閉じる">${I('x')}</button>`;
     li.querySelector('span').textContent = msg;
     const close = () => { li.classList.add('leaving'); setTimeout(() => li.remove(), 200); };
@@ -919,6 +920,8 @@
     e.target.value = '';
   });
   addEventListener('hashchange', route);
+  // コードが貼られたら「コードを読み込む」を主ボタンに
+  document.addEventListener('input', e => { if (e.target.id === 'inCode') $('[data-act="readCode"]')?.classList.toggle('pri', !!e.target.value.trim()); });
 
   // ---- 判定・ココフォリア画面
   // 判定の一覧の群と、ココフォリアの欄は、たためる。たたんだかどうかはブラウザに覚えておく
