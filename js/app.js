@@ -772,10 +772,12 @@
       case 't': S.r.t = +b.dataset.t; renderBuilder(); $(`#tSeg [data-t="${S.r.t}"]`)?.focus(); return;
       case 'step': {
         const c = curChecks().find(x => x.k === S.r.sel); if (!c) return; const d = +b.dataset.d;
+        if (b.dataset.step === 'a') { S.r.ach = Math.max(0, Math.min(99, (S.r.ach === '' || S.r.ach == null ? 0 : +S.r.ach) + d)); renderBuilder(); return; }
         if (b.dataset.step === 'x') S.r.x = Math.max(1 - c.dice, Math.min(30, S.r.x + d)); else S.r.m = Math.max(-20, Math.min(20, S.r.m + d));
         renderBuilder(); return;
       }
-      case 'reset': { const c = curChecks().find(x => x.k === S.r.sel); S.r.x = 0; S.r.m = 0; if (c) { S.r.kind = c.kind; S.r.t = R.defaultTarget(c, c.kind); } renderBuilder(); return; }
+      case 'reset': S.r.m = 0; renderBuilder(); return;      // 修正値だけ0に
+      case 'resetX': S.r.x = 0; renderBuilder(); return;     // 増加だけ0に
       case 'backList': { const c = $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`) || $('#rq'); c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); return; }
       case 'cpCmd': return copy($('#cmd').textContent, $('#cpMsg'), 'コピーしました。ココフォリアのチャットに貼って送信してね');
       case 'cpVar': { const c = curChecks().find(x => x.k === S.r.sel); if (c) copy(R.varCommand(c, { kind: S.r.kind, t: S.r.t, x: S.r.x, m: S.r.m }), $('#cpMsg'), '変数の形でコピーしました'); return; }
@@ -885,15 +887,15 @@
             <div id="bBody" hidden>
               <div class="brow"><span class="lb" id="lbKind">判定の種類</span><div class="seg" role="group" aria-labelledby="lbKind"><button type="button" data-act="kind" data-kind="G" aria-pressed="true">通常判定</button><button type="button" data-act="kind" data-kind="GA" aria-pressed="false">戦闘判定</button></div></div>
               <div class="brow"><span class="lb" id="lbT">目標値</span><div class="seg" role="group" aria-labelledby="lbT" id="tSeg"></div></div>
-              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" type="number" step="1" inputmode="numeric" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><span class="msg" id="xTot" aria-live="polite"></span></div>
-              <div class="brow"><span class="lb" id="lbM">修正値</span><div class="step" role="group" aria-labelledby="lbM"><button type="button" data-act="step" data-step="m" data-d="-1" aria-label="修正値を1下げる">−</button><output id="mOut" aria-live="polite"></output><button type="button" data-act="step" data-step="m" data-d="1" aria-label="修正値を1上げる">＋</button></div><button class="btn sm" type="button" data-act="reset">${I('rotate-ccw')}元に戻す</button></div>
+              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" type="number" step="1" inputmode="numeric" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><button class="btn sm" type="button" data-act="resetX" aria-label="増加を0に戻す">${I('rotate-ccw')}元に戻す</button><span class="msg" id="xTot" aria-live="polite"></span></div>
+              <div class="brow"><span class="lb" id="lbM">修正値</span><div class="step" role="group" aria-labelledby="lbM"><button type="button" data-act="step" data-step="m" data-d="-1" aria-label="修正値を1下げる">−</button><output id="mOut" aria-live="polite"></output><button type="button" data-act="step" data-step="m" data-d="1" aria-label="修正値を1上げる">＋</button></div><button class="btn sm" type="button" data-act="reset" aria-label="修正値を0に戻す">${I('rotate-ccw')}元に戻す</button></div>
               <div id="dmg"></div>
               <div id="spellInfo"></div>
               <div class="cmd"><code id="cmd"></code><div class="sub" id="cmdSub"></div><span class="var" id="cmdVar"></span></div>
               <div class="brow"><button class="btn pri" type="button" data-act="cpCmd">${ICON.copy}コマンドをコピー</button><button class="btn sm" type="button" data-act="cpVar">${ICON.copy}変数の形でコピー</button></div>
               <p class="msg" id="cpMsg" role="status"></p>
               <div id="comboBox" class="combo" hidden>
-                <div class="brow"><label class="lb" for="achIn">達成数</label><input id="achIn" class="achin" type="number" min="0" step="1" inputmode="numeric" placeholder="結果"><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
+                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1" inputmode="numeric" placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
                 <dl class="cres" aria-live="polite"><div><dt>連撃増加値</dt><dd id="cbInc">—</dd></div><div><dt>闘技チット</dt><dd id="cbChit">—</dd></div><div><dt>ダメージ修正</dt><dd id="cbDmg">—</dd></div><div><dt>連撃回数</dt><dd id="cbN">—</dd></div></dl>
                 <p class="msg" id="cbNote"></p>
                 <div class="brow"><button type="button" class="btn sm" data-act="addInc" id="cbAdd" disabled>${I('plus')}次の連撃の増加に足す</button></div>
@@ -957,7 +959,7 @@
     const xi = $('#xIn'); if (document.activeElement !== xi) xi.value = String(o.x);
     $('#xTot').textContent = o.kind === 'GA' ? `連撃などで増えたダイス。合計 ${total}個（判定数${c.dice}${o.x ? sgnS(o.x) : ''}）` : `合計 ${total}個`;
     $('#mOut').textContent = sgnS(c.mod + o.m);
-    $('#dmg').innerHTML = stance && T.some(x => x.dm != null) ? `<div class="dmg" aria-label="基準値ごとの基本ダメージ">${T.map(x => `<span class="${x.t === o.t ? 'on' : ''}">${x.name}（${x.t}）：ダメージ ${x.dm ?? '-'}</span>`).join('')}</div>` : '';
+    $('#dmg').innerHTML = stance && T.some(x => x.dm != null) ? `<div class="dmg" aria-label="基準値ごとの基本ダメージ">${T.map(x => `<span class="${x.t === o.t ? 'on' : ''}">${x.name}：ダメージ ${x.dm ?? '-'}</span>`).join('')}</div>` : '';
     $('#cmd').textContent = R.command(c, o);
     $('#cmdSub').textContent = `ダイス${total}個・${stance ? `基準値${o.t}（${cur.name || '-'}）` : `目標値${c.fixed || o.t}`}・修正${sgnS(c.mod + o.m)}・${o.kind === 'GA' ? '戦闘判定' : '通常判定'}`;
     $('#cmdVar').textContent = '変数の形：' + R.varCommand(c, { kind: o.kind, t: o.t, x: o.x, m: o.m });
