@@ -108,9 +108,10 @@
       const base = race ? race.base[i] : null;
       const pen = (penalty && a === D.ARMOR_PENALTY.ability) ? D.ARMOR_PENALTY.dice : 0;
       const grow = n(s.grow) + rankAb(a);
-      pUsed += n(s.p);
-      abilities[a] = { base, p: n(s.p), grow, other: n(s.other), penalty: pen,
-        dice: race ? base + n(s.p) + grow + n(s.other) + pen : null };
+      const p = Math.max(0, n(s.p)); // Pはフリーポイントを振る数なので、マイナスは0として数える（マイナスで「未使用」が増えないように）
+      pUsed += p;
+      abilities[a] = { base, p, grow, other: n(s.other), penalty: pen,
+        dice: race ? base + p + grow + n(s.other) + pen : null };
     });
     const A = a => (abilities[a] ? abilities[a].dice : null);
     const pFree = race ? race.free : null;
