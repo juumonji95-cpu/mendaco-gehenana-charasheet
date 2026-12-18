@@ -277,7 +277,8 @@
       + `<p class="formula mt10" data-o="rgdue"></p>`);
 
     const stats = [['生命力', 'v:hp'], ['気力', 'v:mp'], ['イニシアチブ', 'v:init'], ['装甲値', 'v:armor.total'], ['総ランク', 'v:rankTotal'], ['能力値P 残り', 'v:pLeft'], ['戦闘移動', 'v:moveBattle', 'm'], ['全力移動', 'v:moveFull', 'm'], ['所持金', 'v:money', 'Di']];
-    $('#v-edit').innerHTML = `<div class="ehead"><h2 id="h-edit"><i class="pcdot" data-o="dot"></i><span data-o="name"></span></h2>
+    const etbl = S.db.tables.find(t => t.id === (entry() || {}).table) || tbl();
+    $('#v-edit').innerHTML = `<div class="ehead"><h2 id="h-edit"><i class="pcdot" data-o="dot"></i><span data-o="name"></span><small class="tag count">${I('dice-5')}卓：${esc(etbl.name)}</small></h2>
       <div class="row"><button type="button" class="btn pri" data-act="code">${ICON.copy}キャラシコードをコピー</button><button type="button" class="btn" data-act="json">${ICON.dl}JSONで保存</button><span class="msg" id="eMsg" role="status"></span></div></div>
       <div class="edit"><div class="form">${h}</div>
       <aside class="side" aria-label="自動計算の結果"><div class="stats">${stats.map(([l, k, u]) => `<div class="stat" data-stat="${k}"><span>${I(STATICON[l])}${l}</span><b><span data-o="${k}"></span>${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>
@@ -382,31 +383,46 @@
     });
   }
 
-  // ---- 卓の帯（一覧とGM画面の上）：切り替え・作る・設定
+  // ---- ① 卓のセクション（一覧とGM画面の上）：今の卓を選ぶ・新しい卓を立てる・設定を変える
+  const money = v => Number(v || 0).toLocaleString('ja-JP') + 'Di';
+  const slotsSeg = (act, cur, lbl) => `<div class="seg" role="group" aria-labelledby="${lbl}">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-act="${act}" data-n="${k}" aria-pressed="${k === cur}">${k}人</button>`).join('')}</div>`;
   function tableBar() {
     const t = tbl(), n = S.db.sheets.filter(e => e.table === t.id).length, canDel = S.db.tables.length > 1 && !n && !t.gm.length;
-    return `<section class="card tbar mb16" aria-labelledby="tbar-h"><div class="row">
-        <h3 id="tbar-h" class="sr">卓</h3>
-        <label class="tsel">${I('dice-5')}<span class="sr">今の卓</span><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-        <span class="msg tsum">${esc([t.scenario || 'シナリオ未設定', `PC ${t.slots}人`, `初期所持金 ${Number(t.startMoney).toLocaleString('ja-JP')}Di`].join('・'))}</span>
-        <button type="button" class="btn sm" data-act="tblEdit" aria-expanded="${!!S.tblEdit}" aria-controls="tblForm">${I('pencil')}卓の設定</button>
-        <button type="button" class="btn sm" data-act="tblNew">${ICON.plus}卓を作る</button></div>
+    const head = `<div class="shead"><h3 id="tsec-h"><span class="stepno" aria-hidden="true">1</span>卓</h3><span class="msg">遊ぶ卓（セッション）を選ぶか、新しく立てます。キャラクターシートとGM画面は卓ごとに分かれます。</span></div>`;
+    // 新しい卓を立てるフォーム
+    if (S.nt) {
+      const d = S.nt;
+      return `<section class="card tsec mb16" aria-labelledby="tsec-h">${head}
+        <div class="ntform"><h4>${ICON.plus}新しい卓を立てる</h4>
+        <div class="grid mt8">
+          <label class="fld"><span>卓の名前（必須）</span><input type="text" id="ntName" data-nt="name" value="${esc(d.name)}" autocomplete="off" placeholder="例：新ドキサバ2陣" aria-describedby="ntMsg"></label>
+          <label class="fld w2"><span>シナリオ</span><input type="text" data-nt="scenario" value="${esc(d.scenario)}" autocomplete="off" placeholder="シナリオ名"></label>
+          <label class="fld"><span>初期所持金</span><div class="unit"><input type="number" step="1" min="0" data-nt="startMoney" value="${esc(d.startMoney)}"><small>Di</small></div></label>
+        </div>
+        <div class="row mt12"><span id="ntSlotsLb" class="strong">PCの人数</span>${slotsSeg('ntSlots', d.slots, 'ntSlotsLb')}<span class="msg">この卓で作れるキャラクターシートの数です（あとで変えられます）</span></div>
+        <div class="row mt14"><button type="button" class="btn pri" data-act="tblCreate">${I('check')}この内容で卓を立てる</button><button type="button" class="btn" data-act="tblCancel">やめる</button><span class="msg bad" id="ntMsg" role="status"></span></div></div></section>`;
+    }
+    return `<section class="card tsec mb16" aria-labelledby="tsec-h">${head}
+      <div class="row tpick"><label class="strong" for="tblSel">今の卓</label><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name || '名前のない卓')}</option>`).join('')}</select>
+        <button type="button" class="btn" data-act="tblEdit" aria-expanded="${!!S.tblEdit}" aria-controls="tblForm">${I('pencil')}卓の設定を変える</button>
+        <button type="button" class="btn" data-act="tblNewOpen">${ICON.plus}新しい卓を立てる</button></div>
+      <dl class="tinfo"><div><dt>シナリオ</dt><dd data-ti="scenario">${esc(t.scenario || '（未設定）')}</dd></div><div><dt>PCの人数</dt><dd>${t.slots}人<small>（あと${Math.max(0, t.slots - n)}人作れる）</small></dd></div><div><dt>初期所持金</dt><dd data-ti="startMoney">${money(t.startMoney)}</dd></div></dl>
       <div id="tblForm" class="tform"${S.tblEdit ? '' : ' hidden'}>
-        <div class="grid mt12">
+        <h4>${I('pencil')}「${esc(t.name)}」の設定</h4>
+        <div class="grid mt8">
           <label class="fld"><span>卓の名前</span><input type="text" data-tf="name" value="${esc(t.name)}" autocomplete="off"></label>
           <label class="fld w2"><span>シナリオ</span><input type="text" data-tf="scenario" value="${esc(t.scenario)}" autocomplete="off" placeholder="シナリオ名"></label>
-          <label class="fld"><span>初期所持金（新しく作るキャラシ）</span><div class="unit"><input type="number" step="1" min="0" data-tf="startMoney" value="${esc(t.startMoney)}"><small>Di</small></div></label>
+          <label class="fld"><span>初期所持金（新しく作るキャラクターシート）</span><div class="unit"><input type="number" step="1" min="0" data-tf="startMoney" value="${esc(t.startMoney)}"><small>Di</small></div></label>
         </div>
-        <div class="row mt12"><span id="lbSlots" class="strong">PCの人数</span>
-          <div class="seg" role="group" aria-labelledby="lbSlots">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-act="slots" data-n="${k}" aria-pressed="${k === t.slots}">${k}人</button>`).join('')}</div>
-          <span class="msg">この卓で作れるPCの数と、PC番号（PC1〜PC${t.slots}）・GM画面に並べる数です。</span></div>
-        <div class="row mt12"><button type="button" class="btn danger sm" data-act="tblDel"${canDel ? '' : ' disabled aria-describedby="tblDelNote"'}>${ICON.del}この卓を消す</button>
-          ${canDel ? '' : `<span class="msg" id="tblDelNote">${S.db.tables.length > 1 ? '卓を消すには、先にキャラシを別の卓へ移すか削除して、GM画面も空にしてください' : '卓が1つだけのときは消せません'}</span>`}</div>
+        <div class="row mt12"><span id="lbSlots" class="strong">PCの人数</span>${slotsSeg('slots', t.slots, 'lbSlots')}
+          <span class="msg">この卓で作れるキャラクターシートの数と、PC番号（PC1〜PC${t.slots}）・GM画面に並べる数です。</span></div>
+        <div class="row mt12"><button type="button" class="btn" data-act="tblEdit">${I('check')}閉じる</button><button type="button" class="btn danger sm" data-act="tblDel"${canDel ? '' : ' disabled aria-describedby="tblDelNote"'}>${ICON.del}この卓を消す</button>
+          ${canDel ? '' : `<span class="msg" id="tblDelNote">${S.db.tables.length > 1 ? '卓を消すには、先にキャラクターシートを別の卓へ移すか削除して、GM画面も空にしてください' : '卓が1つだけのときは消せません'}</span>`}</div>
       </div></section>`;
   }
   function switchTable(id) {
     if (!S.db.tables.some(t => t.id === id)) return;
-    S.db.table = id; const L = tSheets();
+    S.db.table = id; S.nt = null; const L = tSheets();
     if (!L.some(e => e.id === S.db.current)) { S.db.current = (L[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
     S.gmTab = null; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '', ach: '' };
     saveNow(); rerenderTableViews(); navRender();
@@ -417,7 +433,7 @@
     const mv = e.target.dataset && e.target.dataset.move;
     if (mv && e.target.value) {
       const en = S.db.sheets.find(x => x.id === mv), to = S.db.tables.find(t => t.id === e.target.value); if (!en || !to) return;
-      if (S.db.sheets.filter(x => x.table === to.id).length >= to.slots) { toast(`「${to.name}」は人数いっぱいです（PC ${to.slots}人）。卓の設定で人数を増やしてから移してください`); e.target.value = ''; return; }
+      if (S.db.sheets.filter(x => x.table === to.id).length >= to.slots) { toast(`「${to.name}」は人数いっぱいです（PC ${to.slots}人）。「卓の設定を変える」で人数を増やしてから移してください`); e.target.value = ''; return; }
       const from = en.table; en.table = to.id;
       if (S.db.current === en.id) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
       saveNow(); renderList(); navRender();
@@ -430,7 +446,14 @@
     const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
     clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400);
     const opt = $(`#tblSel option[value="${t.id}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
-    const sum = $('.tsum'); if (sum) sum.textContent = [t.scenario || 'シナリオ未設定', `PC ${t.slots}人`, `初期所持金 ${Number(t.startMoney).toLocaleString('ja-JP')}Di`].join('・');
+    const dd = $(`[data-ti="${f}"]`); if (dd) dd.textContent = f === 'startMoney' ? money(t.startMoney) : (t[f] || '（未設定）');
+    if (f === 'name') $$('[data-tname]').forEach(el => { el.textContent = t.name || '名前のない卓'; });
+  });
+  // 新しい卓のフォームの入力
+  document.addEventListener('input', e => {
+    const f = e.target.dataset && e.target.dataset.nt; if (!f || !S.nt) return;
+    S.nt[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+    if (f === 'name' && e.target.value.trim()) $('#ntMsg').textContent = '';
   });
 
   // ---- 一覧画面
@@ -439,21 +462,30 @@
     const L = tSheets();
     const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const full = room() === 0;
-    $('#v-list').innerHTML = `<div class="ehead"><h2 id="h-list">キャラシ一覧<small class="tag count">${I('dice-5')}${esc(tbl().name)}</small><small class="tag count">${L.length}／${tbl().slots}人</small></h2><button type="button" class="btn pri" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新しく作る</button></div>
+    const step = S.nt ? 1 : !L.length ? 2 : 3;
+    const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
+    $('#v-list').innerHTML = `<div class="ehead"><h2 id="h-list">卓とキャラクターシート</h2></div>
+      <ol class="flow" aria-label="使い方の流れ">${[['卓を決める', '選ぶ・立てる'], ['キャラクターシートを作る', '今の卓に作る'], ['GMに渡す', 'キャラシコードを送る']].map(([a, b], i) => `<li${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ol>
       ${tableBar()}
-        ${L.length > tbl().slots ? `<p class="msg bad mb16">この卓のキャラシ（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg mb16" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定」でPCの人数を変えてください。</p>` : ''}
-      <p class="lead">キャラシはこのブラウザに自動で保存されます。ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で書き出しておいてください。</p>
-      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" aria-labelledby="cs-${e.id}">
-        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
+      <section class="ssec mb16" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
+        <div class="shead"><h3 id="ssec-h"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
+        ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
+      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
         <div class="row"><button type="button" class="btn pri" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
         <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
         <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
-        : `<p class="empty">この卓にはまだキャラシがありません。「新しく作る」か、下から読み込んでください。${S.db.tables.length > 1 ? 'ほかの卓のキャラシは、上で卓を切り替えると見られます。' : ''}</p>`}
-      <div class="lgrid">
-        <div class="card"><h3>読み込む</h3>
-          <p class="lead">読み込んだキャラシは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
+        : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
+            <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
+            <div class="row mt12">${newBtn()}<button type="button" class="btn" data-act="jumpImport">${I('upload')}キャラシコード・JSONから読み込む</button></div></div>`}
+      </section>
+      <section class="ssec mb16" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
+        <div class="shead"><h3 id="xsec-h"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
+        <p class="lead">GMには、各キャラクターシートの「${ICON.copy}キャラシコード」を押してコピーしたものを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で控えを取っておいてください。</p>
+      <div class="lgrid" id="s-import">
+        <div class="card"><h3>${I('upload')}読み込む</h3>
+          <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
           <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
           <div class="row mt8"><button type="button" class="btn pri" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
@@ -462,17 +494,17 @@
             <label class="fld"><span>貼り付ける場所</span><textarea id="inSheet" rows="4" class="code"></textarea></label>
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
           <p class="msg mt10" id="inMsg" role="status"></p></div>
-        <div class="card"><h3>まとめて書き出す</h3>
+        <div class="card"><h3>${ICON.dl}まとめて書き出す</h3>
           <p class="lead">今の卓（${esc(tbl().name)}）のキャラシ全部を、1つのJSONファイルにします。別のPCに移すときや、念のための控えに。</p>
           <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}全員分をJSONで保存</button></div>
-      </div>`;
+      </div></section>`;
   }
 
   // ---- 画面の切り替え
   function navRender() {
     const s = sh();
     // [画面, 短い名前, 広い画面だけで足す部分]
-    const items = [['list', '一覧', 'キャラシ', true]];
+    const items = [['list', 'キャラシ', '卓と', true]];
     if (s) items.push(['edit', '編集', '：' + (short(s.name) || '名前のないPC')], ['roll', '判定', '・ココフォリア']);
     items.push(['gm', 'GM', '画面']);
     const NAVICON = { list: 'users', edit: 'pencil', roll: 'dice-5', gm: 'crown' };
@@ -621,11 +653,19 @@
         tbl().slots = ST.clampSlots(b.dataset.n); saveNow(); rerenderTableViews();
         $(`[data-act="slots"][data-n="${tbl().slots}"]`)?.focus(); return;
       }
-      case 'tblEdit': S.tblEdit = !S.tblEdit; rerenderTableViews(); $('[data-act="tblEdit"]')?.focus(); return;
-      case 'tblNew': {
-        const t = ST.newTable({ name: `卓${S.db.tables.length + 1}`, scenario: '' }); S.db.tables.push(t); S.tblEdit = true;
-        switchTable(t.id); const f = $('[data-tf="name"]'); f?.focus(); f?.select(); return;
+      case 'tblEdit': S.tblEdit = !S.tblEdit; rerenderTableViews(); (S.tblEdit ? $('[data-tf="name"]') : $('.tpick [data-act="tblEdit"]'))?.focus(); return;
+      case 'tblNewOpen': S.nt = { name: '', scenario: tbl().scenario, slots: tbl().slots, startMoney: tbl().startMoney }; S.tblEdit = false; rerenderTableViews(); $('#ntName')?.focus(); return;
+      case 'tblCancel': S.nt = null; rerenderTableViews(); $('[data-act="tblNewOpen"]')?.focus(); return;
+      case 'ntSlots': S.nt.slots = ST.clampSlots(b.dataset.n); $$('[data-act="ntSlots"]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return;
+      case 'tblCreate': {
+        const d = S.nt; if (!d) return;
+        if (!String(d.name).trim()) { $('#ntMsg').textContent = '卓の名前を入れてください'; $('#ntName').focus(); return; }
+        const t = ST.newTable({ name: d.name.trim(), scenario: d.scenario.trim(), slots: d.slots, startMoney: d.startMoney }); S.db.tables.push(t);
+        S.nt = null; switchTable(t.id);
+        toast(`卓「${t.name}」を立てました。次は「新規キャラクターシートを作る」です`);
+        ($('#v-list [data-act="new"]') || $('#tblSel'))?.focus(); return;
       }
+      case 'jumpImport': { const el = $('#s-import'); el?.scrollIntoView({ block: 'start' }); $('#inCode')?.focus({ preventScroll: true }); return; }
       case 'tblDel': {
         const t = tbl(); if (S.db.tables.length < 2 || S.db.sheets.some(x => x.table === t.id) || t.gm.length) return;
         if (!confirm(`卓「${t.name}」を消しますか？`)) return;

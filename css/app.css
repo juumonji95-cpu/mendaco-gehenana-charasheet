@@ -374,3 +374,36 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .tform{border-top:1px solid var(--line);margin-top:12px}
 .ehead h2{flex-wrap:wrap;row-gap:6px}
 .ehead h2 .count{font-size:14px}
+
+/* 卓とキャラクターシート：使い方の流れ（①卓 → ②キャラクターシート → ③GMに渡す） */
+.flow{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.flow li{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--sub)}
+.flow li b{display:block;color:var(--ink);font-size:15px}
+.flow li small{font-size:12px}
+.flow li[aria-current=step]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--panel))}
+.stepno{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font:700 14px var(--gothic);color:var(--sub)}
+.flow li[aria-current=step] .stepno,.shead .stepno{background:var(--brass);border-color:var(--brass);color:var(--onbrass)}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.flow li{padding:8px 12px}}
+.shead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px}
+.ssec{scroll-margin-top:140px}
+.ssec>.shead{padding-top:6px}
+.shead h3{font-size:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.shead .msg{flex:1;min-width:14em}
+.shead .btn.pri{margin-left:auto}
+.tpick{gap:8px 12px}
+.tpick select{width:auto;min-width:12em;font-weight:700}
+.tinfo{display:grid;grid-template-columns:2fr 1fr 1fr;gap:0;margin:14px 0 0;border-top:1px solid var(--line)}
+.tinfo div{padding:10px 14px 2px 0}
+.tinfo div+div{padding-left:14px;border-left:1px solid var(--line)}
+.tinfo dt{font-size:12px;color:var(--sub)}
+.tinfo dd{margin:0;font-weight:700;overflow-wrap:anywhere;text-wrap:pretty}
+.tinfo dd small{font-weight:400;color:var(--sub);margin-left:4px}
+@media(max-width:700px){.tinfo{grid-template-columns:minmax(0,1fr)}.tinfo div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}}
+.tform h4,.ntform h4{display:flex;align-items:center;gap:8px;font-size:17px;margin:14px 0 0;color:var(--brass2)}
+.ntform h4{margin-top:0}
+.emptybox{border:1px dashed var(--line2);border-radius:12px;padding:20px;text-align:left}
+.emptybox .big{display:flex;align-items:center;gap:10px;font:600 18px var(--mincho);margin:0 0 6px}
+.emptybox .big .ic{width:22px;height:22px;color:var(--brass)}
+#s-import{scroll-margin-top:140px}
+
+.lead,.msg,.note,.emptybox p{text-wrap:pretty}
