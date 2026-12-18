@@ -136,7 +136,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 .add{margin-top:10px}
 /* 節（.sec）の幅が狭いとき、表のような行を2列に折り返す。画面幅ではなく節の幅で決めるので、タブレットでも詰まらない */
 .sec{container:sec/inline-size}
-@container sec (max-width:760px){
+@container sec (max-width:560px){
   .lh{display:none}
   .lr{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 0}
   .lr>[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--sub);font-weight:400;margin-bottom:2px}
@@ -325,7 +325,7 @@ details>summary:hover{color:var(--ink)}
 /* 見出しの行にも、↑↓🗑の列と同じ幅をとる（行ごとに別のグリッドなので、幅をそろえないと列がずれる） */
 .ctl{width:136px}
 .lh>div:last-child:empty{width:136px}
-@container sec (max-width:760px){.ctl{width:auto}}
+@container sec (max-width:560px){.ctl{width:auto}}
 
 /* 成長の記録・総ランク成長 */
 .gline{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px;padding-top:2px}
@@ -539,7 +539,7 @@ h1,h2,h3,h4,.stepbtn b,.cs h3,.lb2{word-break:auto-phrase}
 .lr .nm{line-height:1.3;white-space:nowrap}
 .lr .out{line-height:1.3}
 .lr>.ctl{min-height:0}
-@container sec (max-width:760px){
+@container sec (max-width:560px){
   .lr:not(.keep)>div[data-l]{flex-direction:column;align-items:stretch;justify-content:flex-start}
   .lr:not(.keep)>div[data-l]:has(> .out){justify-content:flex-start}
   .lr:not(.keep)>div[data-l]>.out{align-self:flex-start}
@@ -548,7 +548,7 @@ h1,h2,h3,h4,.stepbtn b,.cs h3,.lb2{word-break:auto-phrase}
 /* 判定数は主役：大きく。小さな入力欄（P・その他・作成時）は控えめに */
 .lr .out.big{font-size:24px;min-width:2.2em}
 .lr.keep input[type=number]{text-align:right}
-@container sec (max-width:760px){.lr.keep .out.big{font-size:20px;min-width:1.8em;padding:1px 6px}}
+@container sec (max-width:560px){.lr.keep .out.big{font-size:20px;min-width:1.8em;padding:1px 6px}}
 
 /* 補正：欄の前に「+」。判定数のとなりで目立たせる */
 .modin{display:flex;align-items:center;gap:3px}
@@ -574,7 +574,97 @@ details.grp:not([open]){margin-bottom:6px}
 details.ccf[open]>summary{margin-bottom:4px}
 @media (prefers-reduced-motion:reduce){details.grp>summary .chev,details.ccf>summary .chev{transition:none}}
 /* 連撃表：スマホでは ↑↓🗑 を次の行へ（術技・回数・補正は1行のまま） */
-@container sec (max-width:760px){
+@container sec (max-width:560px){
   .lr.keep.cmb>.ctl{grid-column:1/-1;justify-content:flex-end;min-height:0}
   .lh.keep.cmb>div:last-child:empty{display:none}
 }
+
+/* =========================================================
+   コンパクト化（入力欄・余白・行を小さく。1行に収まるものは1行に）
+   ========================================================= */
+input[type=text],input[type=number],input:not([type]),select{min-height:36px;padding:4px 8px;font-size:15px;border-radius:8px}
+select{padding-right:4px}
+textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-height:1.55}
+@media (max-width:600px){input[type=text],input[type=number],input:not([type]),select,textarea{font-size:16px}} /* スマホは16px未満だと入力時に画面が拡大されるため */
+.ckl{min-height:36px}
+.fld{gap:2px}
+.fld>span{font-size:12px}
+.grid{gap:8px 12px}
+.sec{padding:14px 18px}
+.secd>summary h3,.sec>h3{font-size:18px}
+.secd>summary h3 small,.sec>h3 small{font-size:12px}
+.lr{padding:3px 0;gap:6px}
+.lh{gap:6px;padding-bottom:4px}
+.lr>div{min-height:34px}
+.lr .out.big,.lr.keep .out.big{font-size:18px;min-width:2em;padding:1px 6px;border-radius:7px}
+.wdice{min-height:36px}
+.wdice .out.big{font-size:18px;padding:1px 8px}
+/* 行の ↑↓🗑：小さく */
+.ib{width:34px;height:34px;border-radius:8px}
+.ctl{width:auto;gap:0}
+.lh>div:last-child:empty{width:102px}
+.item{padding:2px 0}
+.item .ihead{min-height:40px}
+.item .ibody{padding:6px 4px 12px}
+.sgrp{margin-top:10px}
+.sgrp h4{font-size:15px;margin-bottom:2px}
+.btn.add{min-height:40px}
+
+/* 闘技・魔術、武器の中身：8列の格子で、名称〜機会、範囲〜消費をそれぞれ1行に */
+.g8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 10px}
+.g8>.s1{grid-column:span 1}.g8>.s2{grid-column:span 2}.g8>.s3{grid-column:span 3}.g8>.s4{grid-column:span 4}.g8>.s8{grid-column:1/-1}
+.g8 .wdf .wdice{gap:6px}
+.g8 .wdf .wdice input{max-width:4em}
+.g8 .wdf .hint{font-size:11px;line-height:1.3}
+@container sec (max-width:560px){
+  .g8{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g8>.s1,.g8>.s2{grid-column:span 1}
+  .g8>.s3,.g8>.s4{grid-column:1/-1}
+}
+/* 武器の基準値・ダメージ：牽制・通常・渾身 × 基準値・ダメージの小さな表 */
+.tgdm2{display:grid;grid-template-columns:auto repeat(3,minmax(2.6em,6em));gap:4px 10px;align-items:center;justify-content:start}
+.tgdm2 .th{font-size:12px;color:var(--sub);text-align:center}
+.tgdm2 .rh{font-size:12px;color:var(--sub);padding-right:4px}
+.tgdm2 input{text-align:center;padding-inline:4px}
+
+/* ==== 縦の列をそろえる ====
+   数の列は、見出しも中身（数・入力欄・判定数のチップ・補正）も「中央」にそろえる */
+.lh>.num{text-align:center}
+.lr.keep>div[data-l]:has(> .out){justify-content:center}
+.lr.keep .out{text-align:center}
+.lr.keep>div[data-l]>input[type=number]{text-align:center;padding-inline:4px}
+@container sec (min-width:561px){
+  .lr>div[data-l]:has(> .out){justify-content:center}
+  .lr .out{text-align:center}
+  .lr>div[data-l]>input[type=number]{text-align:center;padding-inline:4px}
+}
+/* 補正：「+」は欄の左に重ねて、数は欄の中央に */
+.modin{position:relative;display:block}
+.modin>span{position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px}
+.modin input{text-align:center;padding-inline:16px}
+/* 細い数の欄では上下の矢印が場所を取り、数が中央からずれるので隠す（キーボードの↑↓は使える） */
+.lr input[type=number],.tgdm2 input{appearance:textfield;-moz-appearance:textfield}
+.lr input[type=number]::-webkit-inner-spin-button,.lr input[type=number]::-webkit-outer-spin-button,.tgdm2 input::-webkit-inner-spin-button,.tgdm2 input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* 「装備」「使捨」のチェック欄は、見出しと同じく中央に */
+.lr>div[data-l="装備"],.lr>div[data-l="使い捨て"]{justify-content:center}
+.lr .ckl{min-height:34px}
+/* 行の縦の詰め */
+.lr.keep{padding:2px 0}
+.lr>div[data-l="数"]>input{text-align:center}
+/* 武器の判定数：チップの右に「自動：〜」の説明を並べる */
+.g8 .wdf{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px}
+.g8 .wdf>span:first-child{grid-column:1/-1}
+/* 基本情報：となりの欄の説明で入力欄が縦に伸びないように */
+.grid.basic{align-items:start}
+.moneyv{min-height:36px;gap:4px 8px;flex-wrap:wrap}
+.moneyv .out.big{font-size:20px}
+.moneyv .hint{min-height:0;font-size:12px;padding:0}
+/* スマホ：魔具・アイテムの1件を短く（装備・値段・↑↓🗑を1行に） */
+@container sec (max-width:560px){
+  .lr.mi{grid-template-columns:5em minmax(0,1fr) auto}
+  .lr.mi>[data-l="名称"]{grid-column:span 2}
+  .lr.mi>.ctl,.lr.mg>.ctl{grid-column:auto;align-self:end}
+  .lr.mg{grid-template-columns:3.4em 3em minmax(0,1fr) auto}
+  .lr.mg>[data-l="名称"],.lr.mg>[data-l="効果"]{grid-column:1/-1}
+}
+.tgdm2 .rh{white-space:nowrap}
