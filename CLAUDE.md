@@ -77,11 +77,14 @@ TRPG『ゲヘナ～アナスタシス～』のシナリオ「新ドキドキサ�
 
 ## デザイン
 
-現行版と同じ「真夜中のカジノ」の世界観にする。
+現行版の茶と金を出発点に、ゲヘナの「アラビアン・ダークファンタジー」（砂漠の夜・真鍮のランプ・古い羊皮紙の契約書・堕落の気配）へ深めた世界観にする。
 
 - 暗い地に真鍮色のアクセント。ライト表示（白地＋細い灰色の枠。真鍮色・PCの色はそのまま）も切り替えられるようにする。
-- 色の値は現行版の `:root` の変数をそのまま使う。
-- 見出しは Shippori Mincho B1、本文は Zen Kaku Gothic New。
+- 色の値は `css/app.css` の `:root` の変数。現行版の値を出発点に、Leonardo（@adobe/leonardo-contrast-colors）でコントラストを保ったまま決めた。新しい色を足すときも Leonardo で比を確かめる。
+- 余白と文字サイズは Open Props のものさし（`--size-*`・`--font-size-*`。値は `css/app.css` の先頭に写してある）だけを使う。
+- 書体は `fonts/` に同梱（fontsource の woff2。外部の Google Fonts は読み込まない）。ライブラリは `vendor/` に同梱：BudouX（見出しと短い説明の改行）、Floating UI（ツールチップ）、html-to-image（キャラカードの画像。押したときだけ読み込む）。
+- 動きは控えめに、短く、だんだんゆっくり（ease-out）。`prefers-reduced-motion: reduce` ではすべて止める。
+- 見出しは Shippori Mincho B1、本文は Zen Kaku Gothic New（どちらも `fonts/` から）。
 - PCの色：PC1 ピンク、PC2 青、PC3 緑。
 - 本文のコントラストは4.5:1以上。画面はコンパクト優先：入力欄は高さ36px、行の↑↓🗑などの小さなボタンは34px、主なボタンは40〜44px（どれも24px以上は必ず守る）。キーボードで全部操作でき、フォーカスが見えること。
 

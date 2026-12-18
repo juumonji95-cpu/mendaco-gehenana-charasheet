@@ -1,0 +1,2 @@
+BudouX 0.10.5 — Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+https://github.com/google/budoux / https://www.apache.org/licenses/LICENSE-2.0

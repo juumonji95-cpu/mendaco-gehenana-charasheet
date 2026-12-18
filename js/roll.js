@@ -84,11 +84,13 @@
     return out;
   }
 
+  // 名前をかっこで囲む。名前がもう同じかっこで囲まれていたら、二重にしない（〈〈銘刀〉〉にならないように）
+  const wrapName = c => { const n = String(c.n || ''); return n.startsWith(c.br[0]) && n.endsWith(c.br[1]) && n.length > 2 ? n : `${c.br[0]}${n}${c.br[1]}`; };
   // コマンド：o = {kind:'G'|'GA', t:目標値・基準値, x:追加ダイス（戦闘判定では「増加」）, m:追加の修正値}
   // 戦闘判定は連撃などでダイスが増えるので「(判定数+増加)GA基準値」の形にする。BCDiceがカッコの中を先に計算する。
   function command(c, o) {
     const x = o.x || 0, m = c.mod + (o.m || 0), t = c.fixed || o.t;
-    const tail = `${t}${sgnStr(m)} ${c.br[0]}${c.n}${c.br[1]}`;
+    const tail = `${t}${sgnStr(m)} ${wrapName(c)}`;
     if (o.kind === 'GA') return `(${c.dice}${x < 0 ? '-' : '+'}${Math.abs(x)})GA${tail}`;
     return `${Math.max(1, c.dice + x)}G${tail}`;
   }
@@ -101,7 +103,7 @@
     const t = c.fixed || (o.kind === 'GA' ? (o.t || defaultTarget(c, 'GA')) : NORMAL_T);
     const m = c.mod + (o.m || 0), x = o.x || 0;
     const head = o.kind === 'GA' ? `({${varOf(c)}}${signed(x)})` : `{${varOf(c)}}`;
-    return `${head}${o.kind}${t}${signed(m)} ${c.br[0]}${c.n}${c.br[1]}`;
+    return `${head}${o.kind}${t}${signed(m)} ${wrapName(c)}`;
   }
   // 一般技能のうち、ふつう（能力値そのまま）から変わっているもの：レベルがある・補正がある・自分で足した技能
   function varied(c) { return c.g !== '一般技能' || c.extra || c.lv > 0 || c.mod !== 0; }
