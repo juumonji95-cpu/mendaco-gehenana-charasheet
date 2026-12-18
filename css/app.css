@@ -726,3 +726,28 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 /* 戦闘能力値：名前の幅をそろえて、計算式の書き出しを縦にそろえる */
 #s-bt .lr>div.nmf{display:grid;grid-template-columns:6.4em minmax(0,1fr);align-items:baseline;align-content:center;column-gap:8px}
 @container sec (max-width:560px){#s-bt .lr>div.nmf{grid-template-columns:minmax(0,1fr)}#s-bt .formula.inl{font-size:11px}}
+
+/* 所持金：「収支の記録へ」は見出しの行の右に。金額は大きく */
+.moneyf .flab{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.moneyf .flab>span{font-size:12px;color:var(--sub)}
+.moneyf .flab .hint{font-size:12px;padding:0;min-height:0}
+.g8.basic .moneyf .moneyv .out.big{font-size:28px;line-height:1}
+.g8.basic .moneyf .moneyv small{font-size:13px}
+/* 武器の判定数：さらに大きく */
+.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{font-size:56px}
+@container sec (max-width:560px){.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{font-size:32px}}
+
+/* 判定：追加ダイスの数も、修正値と同じ見た目（枠なしの太字）に */
+.step .stepin{border:0;background:transparent;font-size:16px;font-weight:700;min-height:44px;width:4.2em;padding:0 4px;appearance:textfield;-moz-appearance:textfield}
+.step .stepin::-webkit-inner-spin-button,.step .stepin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.step output{font-size:16px}
+/* 連撃の結果の4つの箱：横幅いっぱいに */
+.cres{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.cres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 判定の一覧：能力値・戦闘技能は3列、一般技能は能力値ごとに改行 */
+.cks.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:480px){.cks.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cksub+.cksub{margin-top:12px}
+.cksub h4{font-size:12px;font-weight:700;color:var(--sub);margin:0 0 6px;letter-spacing:.04em}
+.cksub .ck .a{display:none}.cksub .ck{min-height:48px}
+.g8.basic .moneyf .moneyv{align-items:baseline;gap:4px}

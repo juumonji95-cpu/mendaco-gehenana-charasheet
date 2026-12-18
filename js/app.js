@@ -142,7 +142,7 @@
     h += sec('s-basic', '基本情報', '', `<div class="g8 basic">`
       + fld('PC名', inp('name', 'PC名', { ph: '名前なし' }), 's3')
       + fld('PL名', inp('pl', 'PL名'), 's3')
-      + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint" title="所持金は収支の記録から計算されます">収支の記録へ</a></div>`, 's2')
+      + `<div class="fld s2 moneyf"><div class="flab"><span aria-hidden="true">所持金</span><a href="#s-money" data-jump class="hint" title="所持金は収支の記録から計算されます">収支の記録へ</a></div><div class="unit moneyv" role="group" aria-label="所持金"><output class="out big" data-o="v:money"></output><small>Di</small></div></div>`
       + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]), 's2')
       + fld('性別', inp('sex', '性別'), 's2')
       + fld('年齢', inp('age', '年齢'), 's2')
@@ -217,7 +217,7 @@
     h += sec('s-wp', '武器', '対応能力と対応術技を選ぶと、判定数は自動（対応能力の判定数＋術技のレベル）。基準値は左から牽制・通常・渾身', `<div class="items">${s.weapons.map((w, i) => `<div class="item" data-row="weapons-${i}">
       <div class="ihead"><button type="button" class="itog" data-act="tog" data-list="weapons" data-i="${i}" aria-expanded="${S.open.has(w)}" aria-controls="ib-weapons-${i}">${I('chevron-down', 'chev')}<b>${esc(w.n || (i + 1) + 'つ目')}</b><span class="isub">${esc(wpSub(w))}</span></button><button type="button" class="ib goroll" data-act="goRoll" data-k="w:${i}:${esc(w.n)}" aria-label="${esc((w.n || (i + 1) + 'つ目') + 'で判定する')}" title="この武器で判定">${I('dice-5')}</button>${ctl('weapons', i, s.weapons.length, w.n).replace('ctl full', 'ctl')}</div>
       <div class="g8 ibody" id="ib-weapons-${i}"${S.open.has(w) ? '' : ' hidden'}>${fld('名称', inp(`weapons.${i}.n`, '名称'), 's4')}${fld('対応能力', sel(`weapons.${i}.ab`, '対応能力', ABS), 's2')}${fld('対応術技', artSel(`weapons.${i}.art`, '対応術技', w.art, 'なし'), 's2')}
-      ${fld('タイプ', inp(`weapons.${i}.type`, 'タイプ', { ph: '刀、剣など' }), 's2')}${fld('値段', priceCell('weapons', i, w, '武器').replace(/^<div class="" data-l="値段">/, '<div>'), 's2')}${fld('備考', inp(`weapons.${i}.note`, '備考'), 's4')}
+      ${fld('備考', inp(`weapons.${i}.note`, '備考'), 's4')}${fld('タイプ', inp(`weapons.${i}.type`, 'タイプ', { ph: '刀、剣など' }), 's2')}${fld('値段', priceCell('weapons', i, w, '武器').replace(/^<div class="" data-l="値段">/, '<div>'), 's2')}
       <div class="s6"><div class="tgdm2" role="group" aria-label="基準値とダメージ"><span></span>${R.STANCES.map(x => `<span class="th">${esc(x.name)}</span>`).join('')}<span class="rh">基準値</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.tg.${k}`, `${x.name}の基準値`, { num: true })).join('')}<span class="rh">ダメージ</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.dm.${k}`, `${x.name}のときの基本ダメージ`, { num: true })).join('')}</div></div>${fld('判定数', `<div class="wdice"><output class="out big" data-o="wd:${i}"></output>${inp(`weapons.${i}.dice`, '判定数（手で入れる）', { num: true })}</div>`, 's2 wdf')}</div></div>`).join('')}</div>${s.weapons.length ? '' : '<p class="empty">まだありません</p>'}<div class="row add">${addBtn('weapons', '武器')}${togAll('weapons')}</div>`);
 
     // 連撃表
@@ -919,11 +919,20 @@
   function renderChecks() {
     const L = curChecks(), q = S.r.q.trim();
     const sgnS = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '±0';
+    const btn = c => `<button type="button" class="ck ${c.dice ? '' : 'zero'}" data-act="ck" data-k="${esc(c.k)}" aria-pressed="${S.r.sel === c.k}"><span class="n">${esc(c.n)}</span><span class="a">${esc(c.ab || '')}</span><span class="d">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</span></button>`;
+    // 能力値・戦闘技能は3列（3・3）。一般技能は能力値ごとにまとめて、能力値が変わるところで改行する
+    const body = (g, G) => {
+      if (g === '一般技能') {
+        const sub = [...D.ABILITIES.map(a => [a, G.filter(c => !c.extra && c.ab === a)]), ['自分で足した技能', G.filter(c => c.extra || !D.ABILITIES.includes(c.ab))]];
+        return sub.filter(([, X]) => X.length).map(([a, X]) => `<div class="cksub"><h4>${esc(a)}</h4><div class="cks">${X.map(btn).join('')}</div></div>`).join('');
+      }
+      return `<div class="cks${g === '能力値' || g === '戦闘技能' ? ' c3' : ''}">${G.map(btn).join('')}</div>`;
+    };
     $('#rChecks').innerHTML = !L.length ? '<p class="empty">種族を選ぶと、判定の一覧が出ます。「編集」で種族と能力値を入れてください。</p>'
       : R.GRP.map(g => {
         const G = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))); if (!G.length) return '';
         // 探しているときは、たたんだ群もひらいて見せる
-        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary><div class="cks">` + G.map(c => `<button type="button" class="ck ${c.dice ? '' : 'zero'}" data-act="ck" data-k="${esc(c.k)}" aria-pressed="${S.r.sel === c.k}"><span class="n">${esc(c.n)}</span><span class="a">${esc(c.ab || '')}</span><span class="d">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</span></button>`).join('') + '</div></details>';
+        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + '</details>';
       }).join('') || '<p class="empty">見つかりませんでした</p>';
   }
   function renderBuilder() {
