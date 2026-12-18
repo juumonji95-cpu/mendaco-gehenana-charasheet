@@ -40,7 +40,13 @@
     return parts.join('\n');
   }
 
-  // ---- カードの中身（色は明暗の表示に関係なく、羊皮紙の色で固定）
+  // ---- カードの中身（色は明暗の表示に関係なく、象牙色の紙と墨・真鍮・臙脂で固定）
+  // 構成：上に題、左にアーチ窓の中のレーダー、右に縦書きの名前、下に台帳のような数の列と信条、いちばん下に堕落の印
+  const STAR = (cx, cy, r, cls) => { // 八芒星（アラビアの幾何学模様の基本の形）
+    const pts = []; for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r * 0.62 : r; pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
+    const st = cls === 'st2' ? 'fill="#8c6a2c"' : 'fill="#ece2cc" stroke="#8c6a2c" stroke-width="1.4"'; // 画像にするとき CSS の塗りが落ちることがあるので、属性で書く
+    return `<polygon ${st} points="${pts.join(' ')}"/>`;
+  };
   function cardHtml(s, r, pcColor) {
     const short = n => String(n || '').split('/')[0].trim();
     const second = String(s.name || '').split('/').slice(1).join('/').trim();
@@ -48,24 +54,34 @@
     const creeds = (s.creeds || []).filter(c => c.n);
     const max = r.corruptionMax, nCorr = (s.corruption || []).slice(0, max).filter(Boolean).length;
     const radar = root.DH_RADAR ? root.DH_RADAR.svg(root.DH_DATA.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })),
-      { id: 'card-radar', size: 430, pad: 92, labelSize: 22, ink: '#2b1d10', sub: '#6b4a2a', line: '#8a6a44', accent: '#7a2e1c', fill: 'rgba(122,46,28,.18)', title: name + 'の能力値' }) : '';
-    const stat = (l, v, big) => `<div class="dhc-st${big ? ' big' : ''}"><span>${esc(l)}</span><b>${v == null ? '—' : esc(v)}</b></div>`;
-    const meta = [s.race || '種族未選択', '総ランク ' + (r.rankTotal ?? 0), s.pl ? 'PL ' + s.pl : ''].filter(Boolean).join('　・　');
+      { id: 'card-radar', size: 470, pad: 96, labelSize: 19, labelWeight: 500, labelSpacing: '.12em', valueSize: 30, valueWeight: 600, valueFont: "'Shippori Mincho B1',serif",
+        ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: '#7b2318', fill: 'rgba(123,35,24,.13)', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
+    const len = [...name].length;
+    const nameSize = Math.max(44, Math.min(112, Math.floor(470 / (len * 1.16)))); // 1列に収まる大きさ（長い名前は2列に折る）
+    const num = v => (v == null ? '—' : esc(v));
     const corr = Array.from({ length: max }, (_, i) => `<i class="${i < nCorr ? 'on' : ''}"></i>`).join('');
-    const nameLen = [...name].length;
+    // アーチ窓（上がとがった、オジー・アーチ）
+    const W = 520, H = 560, arch = `M24 ${H - 20} V250 C24 150 150 120 210 70 C236 48 254 34 ${W / 2} 16 C${W - 254} 34 ${W - 236} 48 ${W - 210} 70 C${W - 150} 120 ${W - 24} 150 ${W - 24} 250 V${H - 20} Z`;
     return `<div class="dhcard" style="--pc:${pcColor};--corr:${(nCorr / max).toFixed(3)}" role="img" aria-label="${esc(name)}のキャラカード">
-      <svg class="dhc-tex" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><filter id="dhc-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .29  0 0 0 0 .14  0 0 0 .55 0"/></filter>
-        <filter id="dhc-blot" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .12  0 0 0 1.4 -.62"/></filter>
-        <rect width="100%" height="100%" filter="url(#dhc-blot)" opacity=".32"/><rect width="100%" height="100%" filter="url(#dhc-grain)" opacity=".5"/></svg>
+      <svg class="dhc-tex" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><filter id="dhc-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .14  0 0 0 .32 0"/></filter>
+        <filter id="dhc-fiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .4  0 0 0 0 .3  0 0 0 0 .18  0 0 0 .55 -.2"/></filter>
+        <rect width="100%" height="100%" filter="url(#dhc-grain)"/></svg>
       <div class="dhc-frame">
-        <div class="dhc-head"><span>ゲヘナ～アナスタシス～</span><svg class="dhc-orn" viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8h12M26 8h12" stroke="currentColor" stroke-width="1.2"/><path d="M20 2l5 6-5 6-5-6z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/></svg><span>享受者の契約書</span></div>
-        <div class="dhc-name${nameLen > 9 ? ' long' : ''}${nameLen > 14 ? ' xlong' : ''}">${esc(name)}</div>
-        ${second ? `<div class="dhc-sub">${esc(second)}</div>` : ''}
-        <div class="dhc-meta">${esc(meta)}</div>
-        <div class="dhc-mid"><div class="dhc-radar">${radar}</div>
-          <div class="dhc-stats">${stat('生命力', r.hp, true)}${stat('気力', r.mp, true)}<div class="dhc-row">${stat('イニシアチブ', r.init)}${stat('装甲値', r.armor.total)}</div></div></div>
-        <div class="dhc-creeds">${creeds.length ? creeds.map(c => `<span><b>${esc(c.n)}</b>（${esc(c.v)}）</span>`).join('') : '<span>信条は、まだ書かれていない</span>'}<em>信条</em></div>
-        <div class="dhc-foot"><div class="dhc-corr"><em>堕落</em>${corr}</div><div class="dhc-seal" aria-hidden="true">${esc([...name][0] || '印')}</div><div class="dhc-sign">十文字版CS</div></div>
+        <svg class="dhc-corners" viewBox="0 0 912 912" aria-hidden="true">${[[0, 0], [912, 0], [0, 912], [912, 912]].map(([x, y]) => `<g transform="translate(${x},${y})">${STAR(0, 0, 13, 'st')}${STAR(0, 0, 5, 'st2')}</g>`).join('')}</svg>
+        <div class="dhc-head"><span>ゲヘナ～アナスタシス～</span><svg viewBox="0 0 40 40" aria-hidden="true">${STAR(20, 20, 15, 'st')}${STAR(20, 20, 6, 'st2')}</svg><span>享受者契約書</span></div>
+        <div class="dhc-main">
+          <div class="dhc-arch"><svg class="dhc-archline" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${arch}" fill="none" stroke="#a08660" stroke-width="1.2"/><path d="${arch}" fill="none" stroke="#8c6a2c" stroke-width=".8" stroke-dasharray="2 5" transform="translate(${W / 2} ${H}) scale(.955 .968) translate(${-W / 2} ${-H})"/></svg><div class="dhc-radar">${radar}</div></div>
+          <div class="dhc-id">
+            <div class="dhc-name" style="font-size:${nameSize}px">${esc(name)}</div>
+            <div class="dhc-idside">${second ? `<span class="dhc-latin">${esc([...second].length > 18 ? [...second].slice(0, 17).join('') + '…' : second)}</span>` : ''}<span>${esc(s.race || '種族未選択')}</span>${s.pl ? `<span>PL ${esc(s.pl)}</span>` : ''}</div>
+          </div>
+        </div>
+        <div class="dhc-ledger">
+          <div class="c hp"><span>生命力</span><b>${num(r.hp)}</b></div><div class="c mp"><span>気力</span><b>${num(r.mp)}</b></div>
+          <div class="c"><span>イニシアチブ</span><b>${num(r.init)}</b></div><div class="c"><span>装甲値</span><b>${num(r.armor.total)}</b></div><div class="c"><span>総ランク</span><b>${num(r.rankTotal)}</b></div>
+        </div>
+        <div class="dhc-creeds${creeds.some(c => [...c.n].length > 8) ? ' long' : ''}"><em>信条</em>${creeds.length ? creeds.map(c => `<span><b>${esc(c.n)}</b><small>${esc(c.v)}</small></span>`).join('<i aria-hidden="true"></i>') : '<span class="none">まだ書かれていない</span>'}</div>
+        <div class="dhc-foot"><div class="dhc-corr"><em>堕落</em>${corr}</div><div aria-hidden="true"></div><div class="dhc-sign">十文字版CS</div></div>
       </div></div>`;
   }
 
