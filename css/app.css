@@ -1009,8 +1009,8 @@ details.imp[open]>summary .ic{transform:rotate(90deg)}
 /* 知らせ：PCでは右下の角に、幅をせまく（判定の主ボタンを隠さない） */
 @media(min-width:900px){.toasts{inset-inline:auto 16px;width:min(22rem,calc(100% - 32px))}}
 /* GM画面の早見表：下へ動かしても、どの列が誰かを見出しで見られるように */
-#gmBody .scroll:has(>table.cmp){max-height:calc(100dvh - var(--hdr,64px) - 32px);overflow:auto;overscroll-behavior:contain}
-.cmp thead th{position:sticky;top:0;z-index:2;background:var(--panel)}
+/* 広い画面では表をページの流れのまま置き、見出しはページの上（ヘッダーの下）に残す。せまい画面は横スクロールの枠の中で、行の名前を左に残す */
+@media(min-width:720px){#gmBody .scroll:has(>table.cmp){overflow:visible}.cmp thead th{position:sticky;top:var(--hdr,64px);z-index:2;background:var(--panel)}}
 .cmp thead th:first-child{z-index:3}
 /* 早見表の数字：ボタンの数もふつうの数も、同じ右寄せ・同じ高さ */
 .cmp td.num{text-align:right}
@@ -1034,3 +1034,12 @@ details.imp[open]>summary .ic{transform:rotate(90deg)}
 .cmp .gtog[aria-expanded=true] .ic{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){.cmp .gtog .ic{transition:none}}
 .cmp td:has(>.tn){padding-block:2px}
+/* せまい画面の早見表：行の名前の幅を少しつめて、3人目の列まで見えるように */
+@media(max-width:480px){.cmp tbody th{min-width:5.5em}}
+/* 早見表の★：★のない数字も同じ幅をあけて、数字の列をそろえる */
+.cmp td .tn{font-variant-numeric:tabular-nums}
+.cmp td .tn::after{content:'★';visibility:hidden;font-size:var(--font-size-0);margin-left:var(--size-1);vertical-align:2px}
+.cmp td.best .tn::after{visibility:visible}
+/* 一覧の手順3：GMに渡すボタン */
+.gmpass{margin-block:var(--size-2) var(--size-3)}
+.gmpass .pcdot{margin-right:2px}

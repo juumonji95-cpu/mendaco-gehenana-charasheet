@@ -557,7 +557,8 @@
       </section>
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
-        <p class="lead">GMには、各キャラクターシートの「${ICON.copy}キャラシコード」を押してコピーしたものを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で控えを取っておいてください。</p>
+        <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどきキャラシコードか「JSON」（カードの「…」）で控えを取っておいてください。</p>
+        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${PCC[e.data.pcNo] || PCC['']}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
@@ -586,6 +587,8 @@
     $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more)}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span></a>`).join('');
     // はみ出したタブがあることを、右端をぼかして知らせる
     const nv = $('#nav'); nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
+    // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
+    if (nv.scrollWidth > nv.clientWidth + 2) { const a = nv.querySelector('[aria-current]'); if (a) nv.scrollLeft = Math.max(0, a.offsetLeft - (nv.clientWidth - a.offsetWidth) / 2); }
   }
   // 画面ごとのスクロール位置：タブを切り替えて戻ってきたら、前に見ていたところから
   const scrollPos = {};
