@@ -3,8 +3,8 @@
   const D = window.DH_DATA, C = window.DH_CALC, ST = window.DH_STORE, IM = window.DH_IMPORT, R = window.DH_ROLL;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--rose)', 5: 'var(--p4)' };
-  const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'ローズ', 5: '紫' };
+  const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--p3)', 5: 'var(--p4)' };
+  const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'オレンジ', 5: '紫' };
   // 卓：今の卓と、その卓のキャラシ
   const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
   const tSheets = () => S.db.sheets.filter(e => e.table === tbl().id);
@@ -248,12 +248,12 @@
 
     // 魔具・獣甲
     h += sec('s-items', '魔具・獣甲', '',
-      `<div class="sgrp"><h4>魔具</h4>` + rows('items', '4.6em minmax(6em,.8fr) minmax(8em,1.6fr) 2.6em 7em auto', [['装備箇所'], ['名称'], ['効果'], ['装備', 'num'], ['値段']],
+      `<div class="sgrp"><h4>魔具</h4>` + rows('items', '5.6em minmax(6em,.8fr) minmax(8em,1.6fr) 2.6em 7em auto', [['装備箇所'], ['名称'], ['効果'], ['装備', 'num'], ['値段']],
         (x, i) => cell('装備箇所', inp(`items.${i}.at`, `${i + 1}つ目の魔具の装備箇所`, { ph: '指1' })) + cell('名称', inp(`items.${i}.n`, `${i + 1}つ目の魔具の名称`))
           + cell('効果', inp(`items.${i}.eff`, `${x.n || '魔具'}の効果`), 'full')
           + cell('装備', chk(`items.${i}.on`, `${x.n || '魔具'}を装備している`)) + priceCell('items', i, x, '魔具'),
         '魔具', x => x.n, 'mi') + `</div>`
-      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '4.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) auto', [['装備箇所'], ['名称'], ['種別'], ['効果']],
+      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '5.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) auto', [['装備箇所'], ['名称'], ['種別'], ['効果']],
         (x, i) => cell('装備箇所', inp(`beasts.${i}.at`, `${i + 1}つ目の獣甲の装備箇所`, { ph: '額' })) + cell('名称', inp(`beasts.${i}.n`, `${i + 1}つ目の獣甲の名称`))
           + cell('種別', inp(`beasts.${i}.kind`, `${x.n || '獣甲'}の種別`)) + cell('効果', inp(`beasts.${i}.eff`, `${x.n || '獣甲'}の効果`), 'full'),
         '獣甲', x => x.n) + `</div>`);
@@ -548,9 +548,8 @@
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn pri" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
-        <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
-        <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・JSON・複製・削除" title="キャラシコード・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
         : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
@@ -558,14 +557,15 @@
       </section>
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
-        <p class="lead">GMには、各キャラクターシートの「${ICON.copy}キャラシコード」を押してコピーしたものを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で控えを取っておいてください。</p>
+        <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどきキャラシコードか「JSON」（カードの「…」）で控えを取っておいてください。</p>
+        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${PCC[e.data.pcNo] || PCC['']}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
           <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
-          <div class="row mt8"><button type="button" class="btn pri" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
+          <div class="row mt8"><button type="button" class="btn" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
-          <details class="mt10"><summary>スプレッドシートから取り込む（今までのキャラシを移す）</summary>
+          <details class="mt10 imp"><summary>${I('chevron-right')}スプレッドシートから取り込む（今までのキャラシを移す）</summary>
             <p class="lead">Googleスプレッドシートの「キャラシ」タブで、左上のA1を選んでから全体を選択（Ctrl+A／⌘A）してコピーし、ここに貼り付けてください。名前のあるPCを全員取り込みます。</p>
             <label class="fld"><span>貼り付ける場所</span><textarea id="inSheet" rows="4" class="code"></textarea></label>
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
@@ -587,6 +587,8 @@
     $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more)}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span></a>`).join('');
     // はみ出したタブがあることを、右端をぼかして知らせる
     const nv = $('#nav'); nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
+    // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
+    if (nv.scrollWidth > nv.clientWidth + 2) { const a = nv.querySelector('[aria-current]'); if (a) nv.scrollLeft = Math.max(0, a.offsetLeft - (nv.clientWidth - a.offsetWidth) / 2); }
   }
   // 画面ごとのスクロール位置：タブを切り替えて戻ってきたら、前に見ていたところから
   const scrollPos = {};
@@ -677,15 +679,30 @@
     addEventListener('scroll', () => { if (cur && !cur.matches(':focus')) hide(); }, { passive: true });
   }
 
+  // ---- 一覧のカードの「…」の小窓（popover）：「…」の下に置き（スクロールしても付いていく）、開いたら1つ目の項目へ。項目を押したら閉じる
+  {
+    const stops = new Map();
+    document.addEventListener('toggle', e => {
+      const m = e.target; if (!m.matches || !m.matches('.menu[popover]')) return;
+      if (e.newState !== 'open') { stops.get(m)?.(); stops.delete(m); return; }
+      const btn = document.querySelector(`[popovertarget="${m.id}"]`), F = window.FloatingUIDOM;
+      if (btn && F) { const place = () => F.computePosition(btn, m, { strategy: 'fixed', placement: 'bottom-end', middleware: [F.offset(6), F.flip(), F.shift({ padding: 8 })] }).then(({ x, y }) => { m.style.left = x + 'px'; m.style.top = y + 'px'; });
+        stops.set(m, F.autoUpdate(btn, m, place)); }
+      m.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
+    }, true);
+    document.addEventListener('click', e => { const it = e.target.closest && e.target.closest('.menu[popover] button'); if (it) { const m = it.closest('[popover]'); try { m.hidePopover(); } catch (_) {} } }, true);
+  }
+
   window.DH_TOAST = (m, o) => toast(m, o);
   // お知らせ（トースト）：画面の下に出て数秒で消える。「元に戻す」をつけられる。マウスを乗せている間・フォーカス中は消えない。
   // kind：'ok'（できた）・'bad'（できなかった）・'info'（知らせ）でアイコンと色が変わる
   function toast(msg, { undo, ms = 6000, kind = 'ok' } = {}) {
     const list = $('#toasts'); if (!list) return;
     // 同じ知らせが続いたら、前のものを消して1つにまとめる
-    [...list.children].forEach(x => { if (!undo && x.dataset.msg === msg) x.remove(); });
-    while (list.children.length >= 3) list.lastElementChild.remove();
-    const li = document.createElement('li'); li.className = 'toast ' + kind; li.dataset.msg = msg;
+    // 「元に戻す」のない知らせは、新しいものに置き換える（重なって画面をふさがないように）
+    [...list.children].forEach(x => { if (!x.dataset.undo || (!undo && x.dataset.msg === msg)) x.remove(); });
+    while (list.children.length >= 2) list.lastElementChild.remove();
+    const li = document.createElement('li'); li.className = 'toast ' + kind; li.dataset.msg = msg; if (undo) li.dataset.undo = '1';
     li.innerHTML = `${I(kind === 'bad' ? 'circle-x' : kind === 'info' ? 'info' : 'circle-check')}<span></span>${undo ? `<button type="button" class="btn sm">${I('undo-2')}元に戻す</button>` : ''}<button type="button" class="ib" aria-label="お知らせを閉じる">${I('x')}</button>`;
     li.querySelector('span').textContent = msg;
     const close = () => { li.classList.add('leaving'); setTimeout(() => li.remove(), 200); };
@@ -854,6 +871,7 @@
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
       }
       case 'gmLocal': gmAdd(tSheets().map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
+      case 'gmSp': { S.gmSpOpen = !S.gmSpOpen; b.setAttribute('aria-expanded', S.gmSpOpen); const t = $('#gmSp'); if (t) t.hidden = !S.gmSpOpen; return; }
       case 'gmTab': S.gmTab = b.dataset.id; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); $(`#v-gm [data-act="gmTab"][data-id="${S.gmTab}"]`)?.focus(); return;
       case 'gmGo': {
         S.gmTab = b.dataset.id; const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k);
@@ -919,6 +937,8 @@
     e.target.value = '';
   });
   addEventListener('hashchange', route);
+  // コードが貼られたら「コードを読み込む」を主ボタンに
+  document.addEventListener('input', e => { if (e.target.id === 'inCode') $('[data-act="readCode"]')?.classList.toggle('pri', !!e.target.value.trim()); });
 
   // ---- 判定・ココフォリア画面
   // 判定の一覧の群と、ココフォリアの欄は、たためる。たたんだかどうかはブラウザに覚えておく
@@ -1002,7 +1022,7 @@
       return `<div class="cks${g === '能力値' || g === '戦闘技能' ? ' c3' : ''}">${G.map(btn).join('')}</div>`;
     };
     $('#rChecks').innerHTML = !L.length ? '<p class="empty">種族を選ぶと、判定の一覧が出ます。「編集」で種族と能力値を入れてください。</p>'
-      : R.GRP.filter(g => g !== '闘技・魔術').map(g => { // 闘技・魔術は一覧に出さない（術技で振る）
+      : ['武器', '術技', '戦闘技能', '能力値', '一般技能'].map(g => { // 戦闘でよく振る武器・術技を上に。闘技・魔術は一覧に出さない（術技で振る）
         const G = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))); if (!G.length) return '';
         // 探しているときは、たたんだ群もひらいて見せる
         return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + '</details>';
@@ -1106,10 +1126,12 @@
   function renderGmTable() {
     const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = [];
     const sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
-    R.GRP.forEach(g => {
+    // GMがセッション中に見る順に。闘技・魔術は数が多いので、最初は閉じておく（押すと開く）
+    ['戦闘技能', '武器', '術技', '能力値', '一般技能', '闘技・魔術'].forEach(g => {
       const names = []; all.forEach(C2 => C2.filter(c => c.g === g).forEach(c => { if (!names.includes(c.n)) names.push(c.n); }));
       if (!names.length) return;
-      rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
+      if (g === '闘技・魔術') rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup"><button type="button" class="gtog" data-act="gmSp" aria-expanded="${!!S.gmSpOpen}" aria-controls="gmSp">${I('chevron-right')}${g}<small>${names.length}件</small></button></th></tr></tbody><tbody id="gmSp"${S.gmSpOpen ? '' : ' hidden'}>`);
+      else rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
       names.forEach(n => {
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
         const tot = vals.map(c => c ? c.dice * 10 + c.mod : -1e9), mx = Math.max(...tot), many = tot.filter(v => v === mx).length, have = vals.filter(Boolean).length;
