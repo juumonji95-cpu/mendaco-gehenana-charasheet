@@ -895,7 +895,7 @@
               <div class="brow"><button class="btn pri" type="button" data-act="cpCmd">${ICON.copy}コマンドをコピー</button><button class="btn sm" type="button" data-act="cpVar">${ICON.copy}変数の形でコピー</button></div>
               <p class="msg" id="cpMsg" role="status"></p>
               <div id="comboBox" class="combo" hidden>
-                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1" inputmode="numeric" placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
+                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1" inputmode="numeric" placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="btn sm ghost-sp" aria-hidden="true">${I('rotate-ccw')}元に戻す</span><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
                 <dl class="cres" aria-live="polite"><div><dt>連撃増加値</dt><dd id="cbInc">—</dd></div><div><dt>闘技チット</dt><dd id="cbChit">—</dd></div><div><dt>ダメージ修正</dt><dd id="cbDmg">—</dd></div><div><dt>連撃回数</dt><dd id="cbN">—</dd></div></dl>
                 <p class="msg" id="cbNote"></p>
                 <div class="brow"><button type="button" class="btn sm" data-act="addInc" id="cbAdd" disabled>${I('plus')}次の連撃の増加に足す</button></div>
@@ -963,11 +963,7 @@
     $('#cmd').textContent = R.command(c, o);
     $('#cmdSub').textContent = `ダイス${total}個・${stance ? `基準値${o.t}（${cur.name || '-'}）` : `目標値${c.fixed || o.t}`}・修正${sgnS(c.mod + o.m)}・${o.kind === 'GA' ? '戦闘判定' : '通常判定'}`;
     $('#cmdVar').textContent = '変数の形：' + R.varCommand(c, { kind: o.kind, t: o.t, x: o.x, m: o.m });
-    // 闘技・魔術：中身を出す。術技・闘技・魔術を選んでいるときは、同じ術技の闘技・魔術を並べる
-    const L = curChecks(), sp = c.spell;
-    const sibs = c.art ? L.filter(x => x.g === '闘技・魔術' && x.art === c.art && x.k !== c.k) : [];
-    $('#spellInfo').innerHTML = (sp ? `<div class="spi"><div class="m">${[sp.when && '機会 ' + sp.when, sp.rank && 'ランク ' + sp.rank, sp.area && '範囲 ' + sp.area, sp.range && '射程 ' + sp.range, sp.time && '時間 ' + sp.time, sp.cost && '消費 ' + sp.cost].filter(Boolean).map(esc).join('・')}</div>${sp.eff ? `<p>${esc(sp.eff)}</p>` : ''}</div>` : '')
-      + ((c.g === '術技' || sp) && sibs.length ? `<p class="lb2">${I('wand-sparkles')}${esc(c.art)}の闘技・魔術</p><div class="chips">${sibs.map(x => `<button type="button" class="chip" data-act="ck" data-k="${esc(x.k)}">${esc(x.n)}${x.spell.cost ? `<small>${esc(x.spell.cost)}</small>` : ''}</button>`).join('')}</div>` : '');
+    $('#spellInfo').innerHTML = ''; // 闘技・魔術の一覧は出さない（術技で振る）
     // 連撃表：戦闘判定のときだけ
     const cb = $('#comboBox'); cb.hidden = o.kind !== 'GA';
     if (o.kind === 'GA') {
