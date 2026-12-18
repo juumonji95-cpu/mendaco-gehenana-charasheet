@@ -4,7 +4,7 @@
 @media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#f5f0e7;--panel:#fffdf8;--panel2:#efe7da;--line:#ddd2c1;--line2:#c4b59e;--ink:#221c15;--sub:#584e42;--dim:#6f6457;--brass:#7f5d20;--brass2:#7a5719;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#2d7643;--danger:#b23c2c;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--p4:#6a48b5}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-padding-top:130px}
+html{scroll-padding-top:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--gothic);overflow-x:clip}
 h1,h2,h3,h4{font-family:var(--mincho);font-weight:600;line-height:1.2;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -33,7 +33,7 @@ nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px
 nav a{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:8px;color:var(--sub);text-decoration:none;font-weight:500;font-size:15px}
 nav a:hover{color:var(--ink);background:var(--panel)}
 nav a[aria-current=page]{color:var(--onbrass);background:var(--brass);font-weight:700}
-@media(max-width:600px){html{scroll-padding-top:150px}.hb{gap:6px 10px;padding-top:10px;padding-bottom:4px}.logo svg{width:22px;height:22px}.logo h1{font-size:19px;letter-spacing:.04em;display:grid;gap:0}.logo h1 span{font-size:12px}.logo small{display:none}.st{order:3;flex-basis:100%;margin-left:0;font-size:12px}.mode{margin-left:auto;min-height:44px;padding:0 10px}nav a{padding:0 12px;font-size:14px}nav a .lg{display:none}}
+@media(max-width:600px){.hb{gap:6px 10px;padding-top:10px;padding-bottom:4px}.logo svg{width:22px;height:22px}.logo h1{font-size:19px;letter-spacing:.04em;display:grid;gap:0}.logo h1 span{font-size:12px}.logo small{display:none}.st{order:3;flex-basis:100%;margin-left:0;font-size:12px}.mode{margin-left:auto;min-height:44px;padding:0 10px}nav a{padding:0 12px;font-size:14px}nav a .lg{display:none}}
 .pcdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pc,var(--dim));flex:none}
 
 /* 共通部品 */
@@ -95,7 +95,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 .ehead h2 .pcdot{width:14px;height:14px}
 .edit{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
 .form{display:grid;gap:18px}
-.side{position:sticky;top:130px;display:grid;gap:14px}
+.side{position:sticky;top:calc(var(--hdr,115px) + 16px);display:grid;gap:14px;max-height:calc(100vh - var(--hdr,115px) - 32px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .stat>span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub)}
@@ -108,7 +108,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 @media(max-width:960px){.edit{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.toc{display:none}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:20px}}
 
-.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;scroll-margin-top:130px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;scroll-margin-top:calc(var(--hdr,0px) + 16px)}
 .note{font-size:13px;color:var(--sub);margin:2px 0 12px}
 .out{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .out.big{font-size:20px}
@@ -298,7 +298,6 @@ details>summary:hover{color:var(--ink)}
 /* スマホ：ヘッダーは固定しない（画面を広く使う）、数値の帯は小さく4列に */
 @media(max-width:600px){
   header{position:static}
-  html{scroll-padding-top:12px}
   .sec{scroll-margin-top:12px}
   .stats,.stats5{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .stat{padding:6px 8px}
@@ -444,3 +443,20 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
   .stepno{width:24px;height:24px;font-size:12px}
 }
 @media(max-width:600px){.stepbtn b{white-space:nowrap}}
+
+/* デザイン修正1：編集画面を短く・迷わず */
+.toc a[aria-current=true]{color:var(--ink);background:var(--panel2);box-shadow:inset 3px 0 0 var(--brass);font-weight:700}
+.secd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;border-radius:10px}
+.secd>summary::-webkit-details-marker{display:none}
+.secd>summary h3{font-size:20px;margin:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;flex:1}
+.secd>summary h3 small{font:400 13px var(--gothic);color:var(--sub)}
+.secd>summary .chev{color:var(--brass);transition:rotate .2s cubic-bezier(.22,1,.36,1);flex:none}
+.secd:not([open])>summary .chev{rotate:-90deg}
+.secd>summary:hover .sect{text-decoration:underline;text-underline-offset:4px}
+.secd>summary:focus-visible{outline:2px solid var(--brass2);outline-offset:4px}
+.secb{padding-top:4px}
+.sec:has(.secd:not([open])){padding-block:10px}
+@media(min-width:701px){
+  .lr.keep{padding:4px 0}
+  .lr.keep input,.lr.keep select{min-height:36px;height:36px;padding-top:2px;padding-bottom:2px}
+}

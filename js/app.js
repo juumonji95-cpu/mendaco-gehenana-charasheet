@@ -100,7 +100,17 @@
   // ---- 編集画面
   const SECS = [['s-basic', '基本情報'], ['s-ab', '能力値'], ['s-bt', '戦闘能力値'], ['s-arts', '術技'], ['s-sk', '一般技能'], ['s-cb', '戦闘技能'],
     ['s-sp', '闘技・魔術'], ['s-wp', '武器'], ['s-combo', '連撃表'], ['s-armor', '防具・盾'], ['s-items', '魔具・獣甲'], ['s-goods', '所持品'], ['s-money', '所持金・収支'], ['s-grow', '成長の記録'], ['s-rank', '総ランク成長']];
-  const sec = (id, title, sub, inner) => `<section class="sec" id="${id}" aria-labelledby="${id}-h"><h3 id="${id}-h">${I(SECICON[id], 'hic')}${esc(title)}${sub ? `<small>${sub}</small>` : ''}</h3>${inner}</section>`;
+  const SEC_CLOSED = ['s-money', 's-grow', 's-rank']; // 最初は閉じておく節
+  const secOpenKey = 'dh-sec-open';
+  const secState = (() => { try { return JSON.parse(localStorage.getItem(secOpenKey) || '{}') || {}; } catch (e) { return {}; } })();
+  const isSecOpen = id => (id in secState ? !!secState[id] : !SEC_CLOSED.includes(id));
+  function setSecOpen(id, open) { secState[id] = open; try { localStorage.setItem(secOpenKey, JSON.stringify(secState)); } catch (e) { /* 覚えられなくても動く */ } }
+  const sec = (id, title, sub, inner) => {
+    const head = `${I(SECICON[id], 'hic')}<span class="sect">${esc(title)}</span>${sub ? `<small>${sub}</small>` : ''}`;
+    if (id === 's-basic') return `<section class="sec" id="${id}" aria-labelledby="${id}-h"><h3 id="${id}-h">${head}</h3>${inner}</section>`;
+    return `<section class="sec" id="${id}" aria-labelledby="${id}-h"><details class="secd" data-sec="${id}"${isSecOpen(id) ? ' open' : ''}><summary><h3 id="${id}-h">${head}</h3>${I('chevron-down', 'chev')}</summary><div class="secb">${inner}</div></details></section>`;
+  };
+  document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('secd')) setSecOpen(d.dataset.sec, d.open); }, true);
 
   // 堕落P：種族ごとの数だけ並べ、いちばん右（最後の1つ）は色を変える
   function corruptionBoxes(s) {
@@ -285,7 +295,21 @@
       <nav class="toc" aria-label="項目へ移動">${SECS.map(([id, t]) => `<a href="#${id}" data-jump>${I(SECICON[id])}${t}</a>`).join('')}</nav></aside></div>`;
     refreshLists();
     update();
+    watchToc();
   }
+  // 目次：今いる節（上端がヘッダーの下を通り過ぎた最後の節）のリンクに印（aria-current）
+  function markToc() {
+    if (S.view !== 'edit') return;
+    const line = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 0) + 40;
+    const secs = $$('#v-edit .sec'); if (!secs.length) return;
+    let id = secs[0].id;
+    secs.forEach(el => { if (el.getBoundingClientRect().top <= line) id = el.id; });
+    if (innerHeight + scrollY >= document.body.scrollHeight - 2) id = secs[secs.length - 1].id; // いちばん下まで来たら最後の節
+    $$('#v-edit .toc a').forEach(a => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }
+  function watchToc() { markToc(); }
+  let tocRaf = 0;
+  addEventListener('scroll', () => { if (!tocRaf) tocRaf = requestAnimationFrame(() => { tocRaf = 0; markToc(); }); }, { passive: true });
 
   // ---- 自動計算の表示を更新（入力欄は作り直さないので、入力中のフォーカスが外れない）
   function update() {
@@ -535,7 +559,7 @@
     let v = ['list', 'edit', 'roll', 'gm'].includes(h) ? h : (entry() ? 'edit' : 'list');
     if ((v === 'edit' || v === 'roll') && !entry()) v = 'list';
     const changed = S.view !== v || !$('#v-' + v).innerHTML;
-    S.view = v;
+    S.view = v; requestAnimationFrame(measureSticky);
     ['list', 'edit', 'roll', 'gm'].forEach(x => $('#v-' + x).classList.toggle('on', v === x));
     if (v === 'list') { if (changed) S.step = null; renderList(); }
     if (v === 'edit' && changed) renderEdit();
@@ -623,7 +647,7 @@
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) {
-      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.querySelector('input,select,textarea')?.focus({ preventScroll: true }); }
+      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); const dd = t.querySelector('details.secd'); if (dd && !dd.open) dd.open = true; t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.querySelector('input,select,textarea')?.focus({ preventScroll: true }); }
       return;
     }
     const act = b.dataset.act, list = b.dataset.list, i = +b.dataset.i;
