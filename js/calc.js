@@ -51,22 +51,21 @@
 
   // 成長の記録・技能の名前をそろえる（空白と「基準③」を取る：「避け 基準③」と「避け」を同じに数える）
   const growthKey = name => String(name || '').replace(/[\s\u3000]+/g, '').replace(/基準[①-⑨\d]+$/, '');
-  // 成長の記録に出てくる回数（堕落リセットの回は数えない）
+  // 成長の記録に出てくる回数（堕落リセットの回も成長する）
   function growthCounts(sheet) {
     const c = {};
-    (sheet.growth || []).forEach(g => { if (g.reset) return; [g.skill, g.combat].forEach(x => { const k = growthKey(x); if (k) c[k] = (c[k] || 0) + 1; }); });
+    (sheet.growth || []).forEach(g => { [g.skill, g.combat].forEach(x => { const k = growthKey(x); if (k) c[k] = (c[k] || 0) + 1; }); });
     return c;
   }
   // 成長1回分のFPの使い方と、ルールに合っているか
   function growthUse(g) {
     const fp = n(g.fp);
-    if (g.reset) return { reset: true, fp, used: 0, left: fp, errs: [] };
     const used = n(g.hp) + n(g.mp) + (g.skill ? 1 : 0) + (g.combat ? 1 : 0), errs = [];
     if (n(g.hp) > D.GROWTH.hpMax) errs.push(`生命力は${D.GROWTH.hpMax}まで`);
     if (n(g.mp) > D.GROWTH.mpMax) errs.push(`気力は${D.GROWTH.mpMax}まで`);
     if (n(g.hp) < 0 || n(g.mp) < 0) errs.push('マイナスは振れません');
     if (used > fp) errs.push(`FPが${used - fp}足りません`);
-    return { reset: false, fp, used, left: fp - used, errs };
+    return { reset: !!g.reset, fp, used, left: fp - used, errs };
   }
   // 古い形（version 1：技能の lv が合計）→ 今の形（lv は作成時のレベル）。判定数は変わらない
   function migrateLevels(sheet) {
@@ -116,8 +115,9 @@
     const A = a => (abilities[a] ? abilities[a].dice : null);
     const pFree = race ? race.free : null;
 
-    // 成長の記録（振ったポイント×3。堕落リセットの回は数えない）
-    const growth = (sheet.growth || []).filter(g => !g.reset);
+    // 成長の記録（振ったポイント×3。堕落リセットの回も成長する）
+    const growth = sheet.growth || [];
+    const resets = growth.filter(g => g.reset).length; // 堕落リセット1回につき、総ランク成長が1回分減る
     const hpGrow = growth.reduce((t, g) => t + n(g.hp), 0) * D.GROWTH.perPoint;
     const mpGrow = growth.reduce((t, g) => t + n(g.mp), 0) * D.GROWTH.perPoint;
     const counts = growthCounts(sheet);
@@ -161,7 +161,8 @@
       abilities, pFree, pUsed, pLeft: race ? pFree - pUsed : null,
       hp, mp, init, moveFull, moveBattle, hpGrow, mpGrow, rankHp, rankMp, rankInit,
       growthUse: (sheet.growth || []).map(growthUse),
-      rankGrowthDue: Math.floor(arts.reduce((t, a) => t + a.rank, 0) / D.RANK_GROWTH.every), // 入れるべき総ランク成長の回数
+      rankGrowthDue: Math.max(0, Math.floor(arts.reduce((t, a) => t + a.rank, 0) / D.RANK_GROWTH.every) - resets), // 入れるべき総ランク成長の回数（堕落リセットの分を引く）
+      rankGrowthCut: resets,
       armor: { def: armorDef, half: armorHalf, other: armorOther, total: armorDef + armorHalf + armorOther, penalty },
       shieldBonus, arts, rankTotal, skills, connections, combat,
     };
