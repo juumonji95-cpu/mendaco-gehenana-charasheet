@@ -34,7 +34,7 @@
 
   const GRP = ['能力値', '一般技能', '戦闘技能', '術技', '闘技・魔術', '武器'];
   const GNOTE = { '能力値': '能力値だけで判定するとき', '一般技能': '目標値4', '戦闘技能': '防御・避けは3、ほかは4',
-    '術技': '武器と結びついていれば戦闘判定（基準値）、なければ通常判定（目標値4）', '闘技・魔術': 'その術技の判定数で振ります', '武器': '牽制・通常・渾身で基準値とダメージが変わります' };
+    '術技': '通常判定（目標値4）。武器と結びついていれば、戦闘判定に切りかえると基準値とダメージが出ます', '闘技・魔術': 'その術技の判定数で振ります', '武器': '牽制・通常・渾身で基準値とダメージが変わります' };
 
   // キャラシから判定の一覧を作る
   function checks(sheet, r) {
@@ -50,7 +50,7 @@
     r.arts.forEach(a => { if (a.dice == null) return;
       // 武器欄で「対応術技」にこの術技を選んだ武器（基準値つき）があれば戦闘判定で、その武器の基準値・ダメージを使う。なければ通常判定
       const w = weapons.find(x => x.art === a.n && (x.tg || []).some(t => num(t) != null));
-      const c = { g: '術技', k: 'r:' + a.n, n: a.n, v: lab(a.n), art: a.n, ab: a.ab + '・Lv' + a.lv, lv: a.lv, dice: a.dice, mod: parseMod(a.mod), kind: w ? 'GA' : 'G', br: ['《', '》'],
+      const c = { g: '術技', k: 'r:' + a.n, n: a.n, v: lab(a.n), art: a.n, ab: a.ab + '・Lv' + a.lv, lv: a.lv, dice: a.dice, mod: parseMod(a.mod), kind: 'G', br: ['《', '》'],
         tg: w ? w.tg.map(num) : null, dm: w ? (w.dm || []).map(num) : null, via: w ? w.n : '', combo: comboOf(a.n) };
       artChecks[a.n] = c; L.push(c); });
     // 闘技・魔術：その術技の判定数・判定の種類で振る（術技の欄にない術技の闘技・魔術は出さない）

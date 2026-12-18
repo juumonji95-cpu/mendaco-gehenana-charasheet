@@ -770,3 +770,6 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 #bld .brow:has(> [data-act=cpCmd])>.btn{flex:1 1 0;justify-content:center}
 /* 達成数：説明は数の下に、中央そろえ */
 #bld .combo .brow:has(#achIn)>.msg{text-align:center;padding-left:calc(5.5em + 10px)}
+/* 達成数の −／＋ を、増加・修正値と同じ幅に（「元に戻す」の分だけ見えない場所を取る） */
+#bld .ghost-sp{visibility:hidden;flex:none}
+#bld .combo .brow:has(#achIn)>.msg{padding-left:0}

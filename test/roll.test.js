@@ -142,15 +142,16 @@ test('武器ごとの基準値：武器欄の値がそのまま判定に出る�
   assert.equal(art.via, '銘刀（2段階）');
   assert.equal(R.defaultTarget(art, 'GA'), 2);
   assert.equal(R.command(wp, { kind: 'GA', t: 6, x: 3 }), '(8+3)GA6 〈銘刀（2段階）〉');
-  assert.ok(R.palette(s).includes('({刀術}+0)GA6+0 《刀術》渾身（基準値6）／ダメージ20'));
+  assert.ok(R.palette(s).includes('{刀術}G4+0 《刀術》'), '術技は通常判定で振る（戦闘判定は武器の行で）');
+  assert.ok(R.palette(s).includes('({銘刀（2段階）}+0)GA6+0 〈銘刀（2段階）〉渾身（基準値6）／ダメージ20'));
 });
 
-test('術技：武器欄で結びついた武器（基準値つき）があれば戦闘判定、なければ通常判定', () => {
+test('術技：いつも通常判定で始まる。武器欄で結びついた武器（基準値つき）があれば、戦闘判定に切りかえたときにその基準値を使う', () => {
   const s = JSON.parse(JSON.stringify(pcs[2]));
   assert.equal(R.checks(s).find(c => c.n === '刀術').kind, 'G');
   s.weapons[0].art = '刀術';
   const c = R.checks(s).find(x => x.n === '刀術');
-  assert.equal(c.kind, 'GA'); assert.equal(c.via, '銘刀（2段階）');
+  assert.equal(c.kind, 'G'); assert.equal(c.via, '銘刀（2段階）');
   s.weapons[0].tg = [null, null, null];
   assert.equal(R.checks(s).find(x => x.n === '刀術').kind, 'G', '基準値が空なら通常判定');
 });
