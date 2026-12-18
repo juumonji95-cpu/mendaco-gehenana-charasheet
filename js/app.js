@@ -139,19 +139,19 @@
     const s = sh(); if (!s) return;
     let h = '';
     // 基本情報
-    h += sec('s-basic', '基本情報', '', `<div class="grid basic">`
-      + fld('PC名', inp('name', 'PC名', { ph: '名前なし' }), 'w2')
-      + fld('PL名', inp('pl', 'PL名'), 'w2')
-      + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]))
-      + fld('性別', inp('sex', '性別'))
-      + fld('年齢', inp('age', '年齢'))
-      + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint">収支の記録で計算</a></div>`)
-      + fld('種族能力', `<textarea data-p="raceAbilities" data-lines aria-label="種族能力（1行に1つ）" rows="2" placeholder="1行に1つずつ書けます">${esc((s.raceAbilities || []).join('\n').replace(/\n+$/, ''))}</textarea>`, 'wall')
-      + fld('所属紫杯連', inp('affiliation', '所属紫杯連'), 'wall')
-      + s.creeds.map((c, i) => fld(`信条${i + 1}`, `<div class="creed">${inp(`creeds.${i}.n`, `信条${i + 1}`)}${sel(`creeds.${i}.v`, `信条${i + 1}の肯定・否定`, ['肯定', '否定'])}</div>`, 'w2')).join('')
-      + `<div class="fld w2 corrpc">${fld('堕落P', corruptionBoxes(s))}`
+    h += sec('s-basic', '基本情報', '', `<div class="g8 basic">`
+      + fld('PC名', inp('name', 'PC名', { ph: '名前なし' }), 's3')
+      + fld('PL名', inp('pl', 'PL名'), 's3')
+      + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint">収支の記録で計算</a></div>`, 's2')
+      + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]), 's2')
+      + fld('性別', inp('sex', '性別'), 's2')
+      + fld('年齢', inp('age', '年齢'), 's2')
+      + fld('所属紫杯連', inp('affiliation', '所属紫杯連'), 's2')
+      + fld('種族能力', `<textarea data-p="raceAbilities" data-lines aria-label="種族能力（1行に1つ）" rows="2" placeholder="1行に1つずつ書けます">${esc((s.raceAbilities || []).join('\n').replace(/\n+$/, ''))}</textarea>`, 's8')
+      + s.creeds.map((c, i) => fld(`信条${i + 1}`, `<div class="creed">${inp(`creeds.${i}.n`, `信条${i + 1}`)}${sel(`creeds.${i}.v`, `信条${i + 1}の肯定・否定`, ['肯定', '否定'])}</div>`, 's4')).join('')
+      + `<div class="fld s8 corrpc">${fld('堕落P', corruptionBoxes(s))}`
       + `<fieldset class="fld swatches"><legend>PCの色</legend><div class="row">${[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => `<label class="sw" style="--pc:${PCC[n]}"><input type="radio" name="pcno" value="${n}" data-p="pcNo"${String(s.pcNo) === String(n) ? ' checked' : ''}><span class="swd" aria-hidden="true"></span><span class="sr">PC${n}（${PCN[n]}）</span></label>`).join('')}<span class="hint" data-o="pcname"></span></div></fieldset></div>`
-      + fld('メモ', txt('memo', 'メモ', 'HO、口調、外見など'), 'wall')
+      + fld('メモ', txt('memo', 'メモ', 'HO、口調、外見など'), 's8 memof')
       + `</div>`);
 
     // 能力値
@@ -162,24 +162,23 @@
       + `<p class="formula" data-o="pinfo"></p>`);
 
     // 戦闘能力値
-    const btCols = 'minmax(6.5em,1fr) 4em 4em 5em;--mcols:6.4rem 3.2rem 3.2rem minmax(3.4rem,1fr)';
+    const btCols = 'minmax(6.5em,1fr) 3.6em 3.6em 4.4em;--mcols:6.4rem 3.2rem 3.2rem minmax(3.4rem,1fr)';
     h += sec('s-bt', '戦闘能力値', '',
       `<div class="lh keep" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">生命力</span>', 'full')}${cell('その他', inp('hp.other', '生命力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:hp', 'big'))}<p class="formula" data-o="f:hp"></p></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">気力</span>', 'full')}${cell('その他', inp('mp.other', '気力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:mp', 'big'))}<p class="formula" data-o="f:mp"></p></div>`
+      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">生命力</span><span class="formula inl" data-o="f:hp"></span>', 'full nmf')}${cell('その他', inp('hp.other', '生命力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:hp', 'big'))}</div>`
+      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">気力</span><span class="formula inl" data-o="f:mp"></span>', 'full nmf')}${cell('その他', inp('mp.other', '気力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:mp', 'big'))}</div>`
       + `<div class="lh keep" style="--cols:${btCols};margin-top:12px" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">合計</div></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">イニシアチブ</span>', 'full')}${cell('成長', out('v:rankInit'))}${cell('その他', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }))}${cell('合計', out('v:init', 'big'))}<p class="formula" data-o="f:init"></p></div>`
+      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">イニシアチブ</span><span class="formula inl" data-o="f:init"></span>', 'full nmf')}${cell('成長', out('v:rankInit'))}${cell('その他', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }))}${cell('合計', out('v:init', 'big'))}</div>`
       + `<p class="formula" data-o="f:move"></p>`
       + `<p class="note mt6">成長の記録（振ったポイント×3）と総ランク成長の分は、自動で足されます。</p>`);
 
     // 術技
     h += sec('s-arts', '術技', '合計ランクは「闘技・魔術」のランクを足して自動で出ます',
-      rows('arts', 'minmax(8em,1.4fr) minmax(7em,1fr) 4.5em 3em 5em 5.5em auto',
-        [['術技'], ['対応能力'], ['合計ﾗﾝｸ', 'num'], ['Lv', 'num'], ['判定数', 'num'], ['補正', 'num']],
-        (a, i) => cell('術技', inp(`arts.${i}.n`, `${i + 1}つ目の術技`, { list: 'dl-arts', ph: '例：風術' }), 'full')
+      rows('arts', 'minmax(8em,1.4fr) minmax(7em,1fr) 4.5em 3em 5em auto',
+        [['術技'], ['対応能力'], ['合計ﾗﾝｸ', 'num'], ['Lv', 'num'], ['判定数', 'num']],
+        (a, i) => cell('術技', sel(`arts.${i}.n`, `${i + 1}つ目の術技`, [['', '例：刀術'], ...D.ARTS, ...(a.n && !D.ARTS.includes(a.n) ? [a.n] : [])]), 'full')
           + cell('対応能力', sel(`arts.${i}.ab`, `${a.n || i + 1 + 'つ目の術技'}の対応能力`, ABS))
-          + cell('合計ランク', out(`art:${i}:rank`)) + cell('Lv', out(`art:${i}:lv`)) + cell('判定数', out(`art:${i}:dice`, 'big'))
-          + cell('補正', modInp(`arts.${i}.mod`, `${a.n || '術技'}の補正`)),
+          + cell('合計ランク', out(`art:${i}:rank`)) + cell('Lv', out(`art:${i}:lv`)) + cell('判定数', out(`art:${i}:dice`, 'big')),
         '術技', a => a.n));
 
     // 一般技能
@@ -216,9 +215,9 @@
     // 武器
     h += sec('s-wp', '武器', '対応能力と対応術技を選ぶと、判定数は自動（対応能力の判定数＋術技のレベル）。基準値は左から牽制・通常・渾身', `<div class="items">${s.weapons.map((w, i) => `<div class="item" data-row="weapons-${i}">
       <div class="ihead"><button type="button" class="itog" data-act="tog" data-list="weapons" data-i="${i}" aria-expanded="${S.open.has(w)}" aria-controls="ib-weapons-${i}">${I('chevron-down', 'chev')}<b>${esc(w.n || (i + 1) + 'つ目')}</b><span class="isub">${esc(wpSub(w))}</span></button><button type="button" class="ib goroll" data-act="goRoll" data-k="w:${i}:${esc(w.n)}" aria-label="${esc((w.n || (i + 1) + 'つ目') + 'で判定する')}" title="この武器で判定">${I('dice-5')}</button>${ctl('weapons', i, s.weapons.length, w.n).replace('ctl full', 'ctl')}</div>
-      <div class="g8 ibody" id="ib-weapons-${i}"${S.open.has(w) ? '' : ' hidden'}>${fld('名称', inp(`weapons.${i}.n`, '名称'), 's2')}${fld('対応能力', sel(`weapons.${i}.ab`, '対応能力', ABS), 's2')}${fld('対応術技', artSel(`weapons.${i}.art`, '対応術技', w.art, 'なし'), 's2')}
-      ${fld('判定数', `<div class="wdice"><output class="out big" data-o="wd:${i}"></output>${inp(`weapons.${i}.dice`, '判定数（手で入れる）', { num: true })}</div><span class="hint" data-o="wp:${i}"></span>`, 's2 wdf')}${fld('タイプ', inp(`weapons.${i}.type`, 'タイプ', { ph: '刀、剣など' }), 's2')}${fld('値段', priceCell('weapons', i, w, '武器').replace(/^<div class="" data-l="値段">/, '<div>'), 's2')}${fld('備考', inp(`weapons.${i}.note`, '備考'), 's4')}
-      <div class="s8"><div class="tgdm2" role="group" aria-label="基準値とダメージ"><span></span>${R.STANCES.map(x => `<span class="th">${esc(x.name)}</span>`).join('')}<span class="rh">基準値</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.tg.${k}`, `${x.name}の基準値`, { num: true })).join('')}<span class="rh">ダメージ</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.dm.${k}`, `${x.name}のときの基本ダメージ`, { num: true })).join('')}</div></div></div></div>`).join('')}</div>${s.weapons.length ? '' : '<p class="empty">まだありません</p>'}<div class="row add">${addBtn('weapons', '武器')}${togAll('weapons')}</div>`);
+      <div class="g8 ibody" id="ib-weapons-${i}"${S.open.has(w) ? '' : ' hidden'}>${fld('名称', inp(`weapons.${i}.n`, '名称'), 's4')}${fld('対応能力', sel(`weapons.${i}.ab`, '対応能力', ABS), 's2')}${fld('対応術技', artSel(`weapons.${i}.art`, '対応術技', w.art, 'なし'), 's2')}
+      ${fld('タイプ', inp(`weapons.${i}.type`, 'タイプ', { ph: '刀、剣など' }), 's2')}${fld('値段', priceCell('weapons', i, w, '武器').replace(/^<div class="" data-l="値段">/, '<div>'), 's2')}${fld('備考', inp(`weapons.${i}.note`, '備考'), 's4')}
+      <div class="s6"><div class="tgdm2" role="group" aria-label="基準値とダメージ"><span></span>${R.STANCES.map(x => `<span class="th">${esc(x.name)}</span>`).join('')}<span class="rh">基準値</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.tg.${k}`, `${x.name}の基準値`, { num: true })).join('')}<span class="rh">ダメージ</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.dm.${k}`, `${x.name}のときの基本ダメージ`, { num: true })).join('')}</div></div>${fld('判定数', `<div class="wdice"><output class="out big" data-o="wd:${i}"></output>${inp(`weapons.${i}.dice`, '判定数（手で入れる）', { num: true })}</div>`, 's2 wdf')}</div></div>`).join('')}</div>${s.weapons.length ? '' : '<p class="empty">まだありません</p>'}<div class="row add">${addBtn('weapons', '武器')}${togAll('weapons')}</div>`);
 
     // 連撃表
     h += sec('s-combo', '連撃表', '術技ごとの連撃回数と補正',
@@ -396,9 +395,9 @@
   function formula(k, r, s, A) {
     if (r.hp == null) return k === 'grow' ? '' : '種族を選ぶと計算されます。';
     switch (k) {
-      case 'hp': return `筋力${A('筋力')} ＋ 強靭力${A('強靭力')}×2 ＋ 20 ＋ 成長${r.hpGrow} ＋ ランク成長${r.rankHp} ＋ その他${s.hp.other || 0} ＋ 魔具など${s.hp.item || 0}`;
-      case 'mp': return `感覚${A('感覚')} ＋ 精神力${A('精神力')} ＋ 知力${A('知力')} ＋ 10 ＋ 成長${r.mpGrow} ＋ ランク成長${r.rankMp} ＋ その他${s.mp.other || 0} ＋ 魔具など${s.mp.item || 0}`;
-      case 'init': return `敏捷力${A('敏捷力')}×2 ＋ 感覚${A('感覚')} ＋ ランク成長${r.rankInit} ＋ その他${s.init.other || 0}`;
+      case 'hp': return `筋力${A('筋力')}＋強靭力${A('強靭力')}×2＋20＋成長${r.hpGrow}＋ﾗﾝｸ成長${r.rankHp}＋その他${s.hp.other || 0}＋魔具${s.hp.item || 0}`;
+      case 'mp': return `感覚${A('感覚')}＋精神力${A('精神力')}＋知力${A('知力')}＋10＋成長${r.mpGrow}＋ﾗﾝｸ成長${r.rankMp}＋その他${s.mp.other || 0}＋魔具${s.mp.item || 0}`;
+      case 'init': return `敏捷力${A('敏捷力')}×2＋感覚${A('感覚')}＋ﾗﾝｸ成長${r.rankInit}＋その他${s.init.other || 0}`;
       case 'move': return `全力移動 ${r.moveFull}m（敏捷力×30＋50）・戦闘移動 ${r.moveBattle}m（敏捷力×5${r.armor.penalty ? '−10' : ''}）`;
       case 'armor': return `装甲値 ${r.armor.total}　＝ 防具${r.armor.def} ＋ 強靭力の半分${r.armor.half} ＋ 他補正${r.armor.other}`
         + (r.shieldBonus ? `　／避け ${sgn(r.shieldBonus)}（盾）` : '') + (r.armor.penalty ? '　／重装：敏捷力−2・戦闘移動−10' : '');
