@@ -686,9 +686,33 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 }
 .sgrp.own{margin-top:18px}
 
-/* 能力値の「判定数」、戦闘能力値の「合計」：列の幅いっぱい・行の高さいっぱいまで大きくして、いちばん目立たせる */
-#s-ab .lr.keep>div[data-l="判定数"],#s-bt .lr.keep>div[data-l="合計"]{justify-content:stretch;align-self:stretch;padding-block:2px}
-#s-ab .lr .out.big,#s-bt .lr .out.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:38px;padding:0 4px;
-  font-size:28px;line-height:1;font-weight:800;letter-spacing:.01em;border-radius:8px;
-  background:color-mix(in srgb,var(--brass) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass) 45%,transparent)}
-#s-bt .lr .out.big{font-size:30px;min-height:42px}
+/* ==== 判定数・合計のチップ：どの表でも同じ大きさ・同じ色にそろえる ====
+   列の幅いっぱい・行の高さに合わせる。色は一般技能などと同じ淡い真鍮色、枠なし */
+.lr>div[data-l]:has(> .out.big){justify-content:stretch}
+.lr .out.big,.lr.keep .out.big,.wdice .out.big{display:flex;align-items:center;justify-content:center;width:100%;min-width:2em;min-height:34px;padding:0 4px;
+  font-size:22px;line-height:1;font-weight:800;border-radius:8px;background:color-mix(in srgb,var(--brass) 14%,transparent);box-shadow:none}
+/* 武器の判定数：自動（チップ）でも手入力（入力欄）でも同じ大きさ */
+.wdice{display:flex;min-height:34px}
+.wdice>*{flex:1 1 auto}
+.wdice input{max-width:none!important;width:100%;min-height:34px;font-size:22px;font-weight:800;text-align:center;padding:0 4px;appearance:textfield;-moz-appearance:textfield}
+.wdice input::-webkit-inner-spin-button,.wdice input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.g8 .wdf{display:flex;flex-direction:column;gap:2px;align-self:end}
+.g8>.s6{grid-column:span 6}
+/* 武器の基準値・ダメージ：表を横いっぱいに */
+.g8>.s6 .tgdm2{grid-template-columns:auto repeat(3,minmax(0,1fr));justify-content:stretch}
+@container sec (max-width:560px){.g8>.s6{grid-column:1/-1}}
+
+/* 基本情報 */
+.g8.basic{align-items:start}
+.g8.basic .corrpc{gap:6px 36px}
+.memof textarea{min-height:140px}
+
+/* 戦闘能力値：計算式を名前と同じ行に */
+.lr>div.nmf{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 14px;min-width:0}
+#s-bt .lr.keep{padding-block:4px}
+.formula.inl{margin:0;font-size:12px;line-height:1.5;letter-spacing:-.01em}
+/* 武器の判定数：基準値・ダメージの表の右に、表と同じ高さの大きな枠で */
+.g8 .wdf{align-self:stretch}
+.g8 .wdf .wdice{flex:1 1 auto;align-items:stretch;width:100%}
+.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{height:100%;min-height:72px}
+@container sec (max-width:560px){.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{min-height:40px}}
