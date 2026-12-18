@@ -751,3 +751,12 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 .cksub h4{font-size:12px;font-weight:700;color:var(--sub);margin:0 0 6px;letter-spacing:.04em}
 .cksub .ck .a{display:none}.cksub .ck{min-height:48px}
 .g8.basic .moneyf .moneyv{align-items:baseline;gap:4px}
+
+/* 判定ビルダー：判定の種類・基準値のボタンを横幅いっぱいに */
+#bld .brow>.seg{display:flex;flex:1 1 0;min-width:0}
+#bld .brow>.seg>button{flex:1 1 0}
+/* 基準値ごとのダメージは1行に */
+#bld .dmg{flex-wrap:nowrap}
+#bld .dmg span{flex:1 1 0;text-align:center;white-space:nowrap;padding:3px 6px}
+/* 達成数も、修正値と同じ −／＋ の形 */
+#bld .combo .stepin::placeholder{font-weight:400;color:var(--sub)}
