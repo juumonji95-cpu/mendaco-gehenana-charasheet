@@ -41,7 +41,7 @@ nav a[aria-current=page]{color:var(--onbrass);background:var(--brass);font-weigh
 .pcdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pc,var(--dim));flex:none}
 
 /* 共通部品 */
-main{padding-top:var(--size-4);padding-bottom:80px}
+main{padding-top:var(--size-4);padding-bottom:max(80px,calc(var(--toast-h,0px) + var(--size-3)))}
 main:focus{outline:none}
 .view{display:none} .view.on{display:block}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:var(--size-3) var(--size-4)}
@@ -99,7 +99,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 .ehead h2 .pcdot{width:14px;height:14px}
 .edit{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--size-4);align-items:start}
 .form{display:grid;gap:var(--size-3)}
-.side{position:sticky;top:calc(var(--hdr,115px) + 16px);display:grid;gap:var(--size-3);max-height:calc(100vh - var(--hdr,115px) - 32px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.side{position:sticky;top:calc(var(--hdr,115px) + 16px);display:grid;gap:var(--size-3);max-height:calc(100vh - var(--hdr,115px) - 32px - var(--toast-h,0px));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--size-2)}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:var(--size-2) var(--size-2)}
 .stat>span{display:flex;align-items:center;gap:var(--size-1);font-size:var(--font-size-0);color:var(--sub)}
@@ -293,8 +293,10 @@ details>summary:hover{color:var(--ink)}
 
 /* お知らせ（トースト） */
 .toasts{position:fixed;inset-block-end:16px;inset-inline:0;margin:0 auto;padding:0;list-style:none;display:grid;gap:var(--size-2);width:min(30rem,calc(100% - 24px));z-index:60;pointer-events:none}
-.toast{pointer-events:auto;display:flex;align-items:center;gap:var(--size-2);padding:var(--size-2) var(--size-2) var(--size-2) var(--size-3);background:var(--panel);color:var(--ink);border:1px solid var(--brass);border-radius:12px;box-shadow:0 10px 30px -8px rgb(0 0 0 / .5);animation:toast-in .3s cubic-bezier(.22,1,.36,1);transition:opacity .2s,translate .2s}
+.toast{pointer-events:none;display:flex;align-items:center;gap:var(--size-2);padding:var(--size-2) var(--size-2) var(--size-2) var(--size-3);background:var(--panel);color:var(--ink);border:1px solid var(--brass);border-radius:12px;box-shadow:0 10px 30px -8px rgb(0 0 0 / .5);animation:toast-in .3s cubic-bezier(.22,1,.36,1);transition:opacity .2s,translate .2s}
 .toast>span{flex:1;font-size:var(--font-size-1)}
+/* ふつうの知らせは、×のほかは押し通せる（下のボタンをふさがない）。「元に戻す」つきは、読んで押せるよう全体で受ける */
+.toast button,.toast.has-undo{pointer-events:auto}
 .toast>.ic{color:var(--ok)}
 .toast.leaving{opacity:0;translate:0 8px}
 @keyframes toast-in{from{opacity:0;translate:0 12px}}
@@ -404,6 +406,14 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){.tinfo{grid-template-columns:minmax(0,1fr)}.tinfo div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}}
 .tform h4,.ntform h4{display:flex;align-items:center;gap:var(--size-2);font-size:var(--font-size-2);margin:var(--size-3) 0 0;color:var(--brass2)}
 .ntform h4{margin-top:0}
+/* 控えのおすすめの帯（一覧の上）：真鍮の細い縁。目立ちすぎず、押せばすぐ控えが取れる */
+.bkband{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2) var(--size-3);margin:0 0 var(--size-3);padding:var(--size-2) var(--size-3);border:1px solid var(--line2);border-left:3px solid var(--brass);border-radius:12px;background:var(--panel)}
+.bkband>.ic{width:22px;height:22px;color:var(--brass2);flex:none}
+.bkband>p{flex:1 1 16rem;margin:0;font-size:var(--font-size-1)}
+.bkband>p b{display:block;font-family:var(--mincho)}
+.bkband>p span{color:var(--sub)}
+.bkband .row{gap:var(--size-2)}
+.bkband .btn.pri,.card .btn.pri.bk{margin-left:0;width:auto}
 .emptybox{border:1px dashed var(--line2);border-radius:12px;padding:var(--size-4);text-align:left}
 .emptybox .big{display:flex;align-items:center;gap:var(--size-2);font:600 18px var(--mincho);margin:0 0 var(--size-2)}
 .emptybox .big .ic{width:22px;height:22px;color:var(--brass)}
@@ -856,8 +866,9 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 .toast{animation:toast-in .32s var(--ease-out-5)}
 @keyframes toast-in{from{opacity:0;translate:0 10px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
 
-/* カウントアップ中の数：桁がそろって揺れない */
-.counting{font-variant-numeric:tabular-nums}
+/* 自動計算の数が変わったとき：数はすぐ新しい値にして、真鍮色に一瞬光らせるだけ（途中の数は見せない） */
+.bump{animation:num-glow .6s var(--ease-out-3)}
+@keyframes num-glow{from{color:var(--brass2);text-shadow:0 0 .45em color-mix(in srgb,var(--brass) 55%,transparent)}}
 
 /* 説明の「？」ボタンと、ツールチップ */
 .sec{position:relative}

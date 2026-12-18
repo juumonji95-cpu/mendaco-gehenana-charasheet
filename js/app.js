@@ -531,6 +531,34 @@
   });
 
   // ---- 一覧画面
+  // ---- 控え（まるごとJSON）のおすすめ
+  // 最後の控えのあとにキャラシが変わっていて、控えから3日以上たったら（一度も取っていなければすぐ）、一覧の上に小さな帯で知らせる。
+  // 「あとで」を押したら3日は出さない。ブラウザによっては、しばらく開かないと保存データが消されることがあるため（Safari は7日）
+  const DAY = 864e5, BACKUP_EVERY = 3 * DAY;
+  const lastChange = () => Math.max(0, ...S.db.sheets.map(e => e.updatedAt || 0));
+  const daysAgo = t => Math.floor((Date.now() - t) / DAY);
+  function backupDue() {
+    const now = Date.now(), b = S.db.backupAt || 0;
+    return S.db.sheets.length > 0 && lastChange() > b && now - b >= BACKUP_EVERY && now >= (S.db.backupSnooze || 0);
+  }
+  function backupInfo() {
+    const b = S.db.backupAt || 0;
+    if (!b) return 'まだ、まるごと控えを取っていません。';
+    const d = new Date(b), when = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `最後のまるごと控え：${when}` + (lastChange() > b ? '（そのあとに変更あり）' : '（そのあとの変更なし）') + (S.persisted ? '。このブラウザに、データを消さないよう頼んであります。' : '');
+  }
+  function backupBand() {
+    if (!backupDue()) return '';
+    const b = S.db.backupAt || 0, n = b ? daysAgo(b) : 0;
+    return `<div class="bkband" role="region" aria-label="控えのおすすめ">${I('archive')}<p><b>${b ? `最後の控えから${n}日たちました` : 'まだ控えを取っていません'}</b><span>キャラシはこのブラウザの中にだけあります。消えても戻せるよう、全部の卓とキャラシを1つのファイルにしておきましょう。</span></p>
+      <div class="row"><button type="button" class="btn pri bk" data-act="backup">${I('archive')}まるごと控えを保存</button><button type="button" class="btn" data-act="bkLater">あとで</button></div></div>`;
+  }
+  // 「このサイトのデータを消さないで」とブラウザに頼む（ボタンを押したときだけ。断られても動きは同じ）
+  async function askPersist() {
+    try { if (navigator.storage && navigator.storage.persist) S.persisted = await navigator.storage.persist(); } catch (e) { /* 頼めなくても動く */ }
+  }
+  try { navigator.storage?.persisted?.().then(v => { S.persisted = !!v; }).catch(() => {}); } catch (e) { /* なくても動く */ }
+
   function renderList() {
     requestAnimationFrame(measureSticky);
     $('#v-gm').innerHTML = ''; // 卓の帯は一覧とGM画面の両方にあるので、同じidが2つにならないよう片方は空にする
@@ -542,6 +570,7 @@
     const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
     $('#v-list').innerHTML = `<h2 id="h-list" class="sr">卓とキャラクターシート</h2>
       <ol class="flow" aria-label="使い方の流れ（押すとその区画へ移動）">${[['卓を決める', '卓', '選ぶ・立てる'], ['キャラクターシートを作る', 'キャラシ', '今の卓に作る'], ['GMに渡す', 'GMへ', 'キャラシコードを送る']].map(([a, sh2, b], i) => `<li><button type="button" class="stepbtn" data-act="goStep" data-n="${i + 1}"${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b><span class="lg">${a}</span><span class="smv" aria-hidden="true">${sh2}</span></b><small>${b}</small></span></button></li>`).join('')}</ol>
+      ${backupBand()}
       ${tableBar('stepsec' + cur(1))}
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
@@ -557,7 +586,7 @@
       </section>
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
-        <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどきキャラシコードか「JSON」（カードの「…」）で控えを取っておいてください。</p>
+        <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき下の「まるごと控えを保存」で控えを取っておいてください。</p>
         ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${PCC[e.data.pcNo] || PCC['']}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
@@ -570,9 +599,12 @@
             <label class="fld"><span>貼り付ける場所</span><textarea id="inSheet" rows="4" class="code"></textarea></label>
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
           <p class="msg mt10" id="inMsg" role="status"></p></div>
-        <div class="card"><h3>${ICON.dl}まとめて書き出す</h3>
-          <p class="lead">今の卓（${esc(tbl().name)}）のキャラシ全部を、1つのJSONファイルにします。別のPCに移すときや、念のための控えに。</p>
-          <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}全員分をJSONで保存</button></div>
+        <div class="card"><h3>${ICON.dl}控えを取る・まとめて書き出す</h3>
+          <p class="lead">「まるごと控え」は、すべての卓・キャラシ・GM画面の並びを1つのJSONファイルにします。ブラウザのデータが消えたときは、左の「JSONファイルを選ぶ」でこのファイルを選ぶと戻せます（今あるものは上書きしません）。</p>
+          <div class="row"><button type="button" class="btn pri bk" data-act="backup"${S.db.sheets.length ? '' : ' disabled'}>${I('archive')}まるごと控えを保存</button></div>
+          <p class="msg mt6" id="bkInfo">${esc(backupInfo())}</p>
+          <p class="lead mt10">今の卓（${esc(tbl().name)}）のキャラシだけを1つのJSONにするときは、こちら。別のPCに移すときや、GMにまとめて渡すときに。</p>
+          <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}今の卓の全員分をJSONで保存</button></div>
       </div></section>`;
   }
 
@@ -598,6 +630,7 @@
     let v = ['list', 'edit', 'roll', 'gm'].includes(h) ? h : (entry() ? 'edit' : 'list');
     if ((v === 'edit' || v === 'roll') && !entry()) v = 'list';
     const changed = S.view !== v || !$('#v-' + v).innerHTML;
+    if (S.view !== v) clearToasts();
     S.view = v; requestAnimationFrame(measureSticky);
     ['list', 'edit', 'roll', 'gm'].forEach(x => $('#v-' + x).classList.toggle('on', v === x));
     if (v === 'list') { if (changed) S.step = null; renderList(); }
@@ -645,19 +678,17 @@
   document.addEventListener('input', onEdit);
   document.addEventListener('change', onEdit);
 
-  // 自動計算の数が変わったら、前の数から新しい数へ短くカウントアップ（0.42秒、だんだんゆっくり）。動きを減らす設定では、すぐ切り替える
+  // 自動計算の数が変わったら、新しい数をすぐに出して、数字だけを一瞬光らせる（途中の数は見せない。読み間違いのもとになるため）。
+  // 前は数を数え上げていたが、フレームの時刻が開始より前になると途中の数が −829090 のように暴れたので、数え上げはやめた
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countTo(el, txt) {
-    const num = t => { const x = Number(String(t).replace(/,/g, '')); return String(t).trim() !== '' && Number.isFinite(x) ? x : null; };
-    const from = num(el.textContent), to = num(txt);
-    if (el._cnt) cancelAnimationFrame(el._cnt);
-    if (from == null || to == null || from === to || reduceMotion() || !el.isConnected) { el.textContent = txt; return; }
-    const comma = /,/.test(txt), t0 = performance.now(), dur = 420;
-    const show = x => { el.textContent = comma ? Math.round(x).toLocaleString('ja-JP') : String(Math.round(x)); };
-    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(2, -10 * p);
-      if (p >= 1) { el.textContent = txt; el._cnt = 0; el.classList.remove('counting'); return; }
-      show(from + (to - from) * e); el._cnt = requestAnimationFrame(step); };
-    el.classList.add('counting'); el._cnt = requestAnimationFrame(step);
+    const before = el.textContent;
+    if (before === txt) return;
+    el.textContent = txt;
+    // 初めて描くとき（空・「—」）や、動きを減らす設定では光らせない
+    if (!before || before === '—' || reduceMotion() || !el.isConnected) return;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    clearTimeout(el._bumpT); el._bumpT = setTimeout(() => el.classList.remove('bump'), 700);
   }
 
   // ---- ツールチップ（Floating UI）：[data-tip] にマウスを乗せる・キーボードで選ぶ・タップすると説明が出る。Esc・外を押すと消える
@@ -696,21 +727,28 @@
   window.DH_TOAST = (m, o) => toast(m, o);
   // お知らせ（トースト）：画面の下に出て数秒で消える。「元に戻す」をつけられる。マウスを乗せている間・フォーカス中は消えない。
   // kind：'ok'（できた）・'bad'（できなかった）・'info'（知らせ）でアイコンと色が変わる
-  function toast(msg, { undo, ms = 6000, kind = 'ok' } = {}) {
+  // ボタンをふさがないように：ふつうの知らせは4秒で消え、×以外の所は下のボタンへ押し通せる（「元に戻す」つきは8秒・押し通さない）。
+  // 画面を切り替えたら消す。出ている間は、ページの下に知らせの高さぶんの余白をとって、いちばん下のボタンもスクロールで出せるようにする
+  function toast(msg, { undo, ms = undo ? 8000 : 4000, kind = 'ok' } = {}) {
     const list = $('#toasts'); if (!list) return;
     // 同じ知らせが続いたら、前のものを消して1つにまとめる
     // 「元に戻す」のない知らせは、新しいものに置き換える（重なって画面をふさがないように）
     [...list.children].forEach(x => { if (!x.dataset.undo || (!undo && x.dataset.msg === msg)) x.remove(); });
     while (list.children.length >= 2) list.lastElementChild.remove();
-    const li = document.createElement('li'); li.className = 'toast ' + kind; li.dataset.msg = msg; if (undo) li.dataset.undo = '1';
+    const li = document.createElement('li'); li.className = 'toast ' + kind + (undo ? ' has-undo' : ''); li.dataset.msg = msg; li.dataset.t = Date.now(); if (undo) li.dataset.undo = '1';
     li.innerHTML = `${I(kind === 'bad' ? 'circle-x' : kind === 'info' ? 'info' : 'circle-check')}<span></span>${undo ? `<button type="button" class="btn sm">${I('undo-2')}元に戻す</button>` : ''}<button type="button" class="ib" aria-label="お知らせを閉じる">${I('x')}</button>`;
     li.querySelector('span').textContent = msg;
-    const close = () => { li.classList.add('leaving'); setTimeout(() => li.remove(), 200); };
+    const close = () => { li.classList.add('leaving'); setTimeout(() => { li.remove(); toastRoom(); }, 200); };
     let t = setTimeout(close, ms); const hold = () => clearTimeout(t), resume = () => { clearTimeout(t); t = setTimeout(close, 2500); };
     li.addEventListener('mouseenter', hold); li.addEventListener('mouseleave', resume); li.addEventListener('focusin', hold); li.addEventListener('focusout', resume);
     const [ub, xb] = li.querySelectorAll('button'); if (undo) ub.addEventListener('click', () => { close(); undo(); }); (undo ? xb : ub).addEventListener('click', close);
-    list.prepend(li);
+    list.prepend(li); toastRoom();
   }
+  // 知らせが出ている間の、ページ下の余白（--toast-h）
+  function toastRoom() { const list = $('#toasts'); const h = list && list.children.length ? list.offsetHeight + 16 : 0; document.documentElement.style.setProperty('--toast-h', h + 'px'); }
+  // 画面を切り替えたら、前の画面で出た知らせは消す（切り替えと同時に出したものと、できなかった知らせは残す）
+  function clearToasts() { const list = $('#toasts'); if (!list) return; const now = Date.now();
+    [...list.children].forEach(x => { if (!x.classList.contains('bad') && now - Number(x.dataset.t || 0) > 600) x.remove(); }); toastRoom(); }
   // 数値欄：マウスのホイールで値が変わらないように（フォーカス中にホイールを回したら、入力から外す）
   document.addEventListener('wheel', e => { const el = e.target; if (el.matches && el.matches('input[type=number]') && document.activeElement === el) el.blur(); }, { passive: true });
   document.addEventListener('toggle', e => { if (e.target.id === 'howd') S.howOpen = e.target.open; }, true);
@@ -913,6 +951,15 @@
       case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), PCC[target.data.pcNo] || PCC['']); return;
       case 'json': if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); } return;
       case 'jsonAll': { const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); return; }
+      case 'backup': {
+        if (!S.db.sheets.length) return;
+        const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        try { download(`十文字版CS_まるごと控え_${ymd}`, ST.toBackup(S.db)); }
+        catch (err) { toast('控えを保存できませんでした', { kind: 'bad' }); return; }
+        S.db.backupAt = Date.now(); S.db.backupSnooze = 0; await askPersist(); saveNow(); renderList();
+        toast(`まるごと控えを保存しました（卓${S.db.tables.length}つ・キャラシ${S.db.sheets.length}人分）`); return;
+      }
+      case 'bkLater': S.db.backupSnooze = Date.now() + BACKUP_EVERY; saveNow(); renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'pickFile': $('#inFile').click(); return;
       case 'readCode': {
         const v = $('#inCode').value.trim(); if (!v) return fail('キャラシコードを貼り付けてください');
@@ -932,7 +979,16 @@
   document.addEventListener('change', async e => {
     if (e.target.id !== 'inFile') return;
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { const r = ST.fromJson(await f.text()); addSheets(r, `${r.length}人分を読み込みました：${r.map(s => nm(s.name)).join('、')}`); }
+    try {
+      const text = await f.text(), b = ST.parseBackup(text);
+      if (b) { // まるごと控え：今あるものは残して、ないものだけ戻す
+        const r = ST.mergeBackup(S.db, b);
+        saveNow(); renderList(); navRender();
+        const m = $('#inMsg'); if (m) { m.textContent = ''; m.classList.remove('bad'); }
+        const got = [r.tables && `卓${r.tables}つ`, r.sheets && `キャラシ${r.sheets}人分`, r.gm && `GM画面のPC${r.gm}人分`].filter(Boolean).join('・');
+        toast(got ? `まるごと控えから${got}を戻しました${r.same ? `（もうある${r.same}人分はそのまま）` : ''}` : 'まるごと控えの中身は、もう全部このブラウザにあります', { kind: got ? 'ok' : 'info', ms: 8000 });
+      } else { const r = ST.fromJson(text); addSheets(r, `${r.length}人分を読み込みました：${r.map(s => nm(s.name)).join('、')}`); }
+    }
     catch (err) { fail(err); }
     e.target.value = '';
   });
