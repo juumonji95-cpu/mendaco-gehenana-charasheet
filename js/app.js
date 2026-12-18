@@ -85,7 +85,7 @@
 
   const BLANK = {
     arts: () => ({ n: '', ab: '-', mod: '' }),
-    connections: () => ({ n: 'ｺﾈ:', ab: '-', lv: 0, mod: '' }),
+    connections: () => ({ n: '', ab: '-', lv: 0, mod: '' }),
     spells: () => ({ n: '', art: (sh().arts[0] || {}).n || '', when: '標準', rank: 1, area: '', range: '', time: '', cost: '', eff: '' }),
     weapons: () => ({ n: '', ab: '敏捷力', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '', price: 0 }),
     combos: () => ({ art: '', n: 0, inc: 0, chit: 0, eff: '' }),
@@ -124,7 +124,7 @@
       + fld('種族能力2', inp('raceAbilities.1', '種族能力2'))
       + fld('性別', inp('sex', '性別'))
       + fld('年齢', inp('age', '年齢'))
-      + fld('所属紫杯連', inp('affiliation', '所属紫杯連'))
+      + fld('所属', inp('affiliation', '所属', { ph: '例：所属する組織・陣営' }))
       + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint">収支の記録で計算</a></div>`)
       + s.creeds.map((c, i) => fld(`信条${i + 1}`, `<div class="creed">${inp(`creeds.${i}.n`, `信条${i + 1}`)}${sel(`creeds.${i}.v`, `信条${i + 1}の肯定・否定`, ['肯定', '否定'])}</div>`, 'w2')).join('')
       + fld('堕落P', corruptionBoxes(s), 'w2')
@@ -168,10 +168,10 @@
         const L = D.GENERAL_SKILLS.filter(x => x.ab === a);
         return `<div class="sgrp"><h4>${a}<small>判定数 <span data-o="ab:${a}:dice"></span></small></h4>${skHead}${L.map(x => skRow(`sk:${x.n}`, x.n, null, `skills.${x.n}.lv`, `skills.${x.n}.mod`)).join('')}</div>`;
       }).join('')
-      + `<div class="sgrp"><h4>コネ<small>対応能力を選ぶ（「-」なら判定なし）</small></h4>`
+      + `<div class="sgrp"><h4>コネ<small>名前は自由に書く。対応能力を選ぶ（「-」なら判定なし）</small></h4>`
       + rows('connections', 'minmax(7em,1.2fr) minmax(5.5em,1fr) 3em 5em 3em 3.5em 5em auto',
         [['名前'], ['対応能力'], ['基本', 'num'], ['作成時'], ['成長', 'num'], ['判定数', 'num'], ['補正']],
-        (c, i) => cell('名前', inp(`connections.${i}.n`, `${i + 1}つ目のコネの名前`), 'full') + cell('対応能力', sel(`connections.${i}.ab`, `${c.n}の対応能力`, ABS))
+        (c, i) => cell('名前', inp(`connections.${i}.n`, `${i + 1}つ目のコネの名前`, { ph: '例：ｺﾈ:所属の組織、部下' }), 'full') + cell('対応能力', sel(`connections.${i}.ab`, `${c.n || i + 1 + 'つ目のコネ'}の対応能力`, ABS))
           + cell('基本', out(`cn:${i}:base`)) + cell('作成時', inp(`connections.${i}.lv`, `${c.n}の作成時のレベル`, { num: true, blank0: true })) + cell('成長', out(`cn:${i}:lvGrow`, 'grow'))
           + cell('判定数', out(`cn:${i}:dice`, 'big')) + cell('補正', inp(`connections.${i}.mod`, `${c.n}の補正`)),
         'コネ', c => c.n) + `</div>`);

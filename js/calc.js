@@ -36,7 +36,7 @@
       growth: [],                        // 成長の記録 [{fp, hp, mp, skill, combat, reset, rank, memo}]
       rankGrowth: [],                    // 総ランク成長 [{rank, hp, mp, init, ab1, ab2, note}]
       skills,                            // 一般技能 {名前: {lv（作成時）, mod}}
-      connections: D.CONNECTIONS.map(c => ({ n: c, ab: '-', lv: 0, mod: '' })),
+      connections: Array.from({ length: D.CONNECTION_ROWS }, () => ({ n: '', ab: '-', lv: 0, mod: '' })), // コネ（名前は自由に書く）
       combat,                            // 戦闘技能 {名前: {lv, mod}}
       arts: [],                          // 術技 [{n, ab, mod}]（ランクは闘技/魔術から集計）
       spells: [],                        // 闘技/魔術 [{n, art, when, rank, area, range, time, cost, eff}]

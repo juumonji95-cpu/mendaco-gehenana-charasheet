@@ -70,8 +70,8 @@
     ['水泳', '強靭力'], ['船乗り', '敏捷力'], ['操船術', '知力'],
   ].map(([n, ab]) => ({ n, ab }));
 
-  // コネ：対応能力をPLが選ぶ（'-' なら判定なし）
-  const CONNECTIONS = ['ｺﾈ:所属紫杯連', 'ｺﾈ:部下', 'ｺﾈ:術技ｷﾞﾙﾄﾞ'];
+  // コネ：名前は自由に書く（シナリオごとに違うので、決まった名前は入れない）。新しいキャラシは空の行をこの数だけ用意する。対応能力をPLが選ぶ（'-' なら判定なし）
+  const CONNECTION_ROWS = 3;
 
   // 戦闘技能。shield=true なら盾の修正を基本に足す
   const COMBAT_SKILLS = [
@@ -83,7 +83,7 @@
   ];
 
   const DATA = { ABILITIES, RACES, START_MONEY, GROWTH, RANK_GROWTH, CORRUPTION_MAX, ARMORS, ARMOR_PENALTY, SHIELDS, ART_LEVELS, ARTS,
-    GENERAL_SKILLS, CONNECTIONS, COMBAT_SKILLS };
+    GENERAL_SKILLS, CONNECTION_ROWS, COMBAT_SKILLS };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
   else root.DH_DATA = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -220,3 +220,11 @@ test('総ランク成長：生命力・気力・イニシアチブが足され�
   assert.equal(r.abilities['敏捷力'].dice, before.abilities['敏捷力'].dice + 2);
   assert.equal(r.init - before.init, 1 + 4, 'イニシアチブ＋1、敏捷力+2で×2');
 });
+
+test('コネ・所属：新しいキャラシは、コネの名前が空の3行（シナリオごとの名前は入れない）', () => {
+  const s = newSheet();
+  assert.deepEqual(s.connections, [{ n: '', ab: '-', lv: 0, mod: '' }, { n: '', ab: '-', lv: 0, mod: '' }, { n: '', ab: '-', lv: 0, mod: '' }]);
+  assert.equal(s.affiliation, '');
+  s.race = '人間'; s.connections[0] = { n: 'ｺﾈ:月夜の館', ab: '精神力', lv: 2, mod: '' };
+  assert.equal(calc(s).connections[0].dice, 1 + 2);
+});
