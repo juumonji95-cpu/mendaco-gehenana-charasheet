@@ -668,3 +668,16 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
   .lr.mg>[data-l="名称"],.lr.mg>[data-l="効果"]{grid-column:1/-1}
 }
 .tgdm2 .rh{white-space:nowrap}
+
+/* 一般技能：能力値ごとのまとまりを、節が広いときは2列に並べる（技能名と数字の距離を詰め、表を短く） */
+.sgrid .sgrp:first-child{margin-top:4px}
+@container sec (min-width:640px){
+  .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
+  .sgrid .sgrp{margin-top:14px}
+  .sgrid .sgrp:nth-child(-n+2){margin-top:4px}
+  .sgrid .lh,.sgrid .lr{--cols:minmax(4em,1fr) 2em 2.8em 2.2em 2.8em 3.6em!important;grid-template-columns:var(--cols)}
+  /* 列の見出しは上の2つのまとまりにだけ出す */
+  .sgrid .sgrp:nth-child(n+3) .lh{display:none}
+  .sgrid .sgrp:nth-child(n+3) h4{padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:0}
+}
+.sgrp.own{margin-top:18px}
