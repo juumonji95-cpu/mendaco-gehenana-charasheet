@@ -142,7 +142,7 @@
     h += sec('s-basic', '基本情報', '', `<div class="g8 basic">`
       + fld('PC名', inp('name', 'PC名', { ph: '名前なし' }), 's3')
       + fld('PL名', inp('pl', 'PL名'), 's3')
-      + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint">収支の記録で計算</a></div>`, 's2')
+      + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint" title="所持金は収支の記録から計算されます">収支の記録へ</a></div>`, 's2')
       + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]), 's2')
       + fld('性別', inp('sex', '性別'), 's2')
       + fld('年齢', inp('age', '年齢'), 's2')
@@ -162,15 +162,16 @@
       + `<p class="formula" data-o="pinfo"></p>`);
 
     // 戦闘能力値
-    const btCols = 'minmax(6.5em,1fr) 3.6em 3.6em 4.4em;--mcols:6.4rem 3.2rem 3.2rem minmax(3.4rem,1fr)';
+    const btCols = 'minmax(6.5em,1fr) 3.2em 3.6em 3.6em 4.4em;--mcols:minmax(5rem,1fr) 2.6rem 3rem 3rem 3.4rem';
+    // 生命力・気力・イニシアチブを同じ列（成長・その他・魔具など・合計）で並べる。成長＝成長の記録＋総ランク成長
+    const btRow = (nm, f, grow, other, item, total) => `<div class="lr keep" style="--cols:${btCols}">${cell('', `<span class="nm">${nm}</span><span class="formula inl" data-o="f:${f}"></span>`, 'full nmf')}${cell('成長', out(grow))}${cell('その他', other)}${cell('魔具など', item)}${cell('合計', out(total, 'big'))}</div>`;
     h += sec('s-bt', '戦闘能力値', '',
-      `<div class="lh keep" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">生命力</span><span class="formula inl" data-o="f:hp"></span>', 'full nmf')}${cell('その他', inp('hp.other', '生命力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:hp', 'big'))}</div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">気力</span><span class="formula inl" data-o="f:mp"></span>', 'full nmf')}${cell('その他', inp('mp.other', '気力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:mp', 'big'))}</div>`
-      + `<div class="lh keep" style="--cols:${btCols};margin-top:12px" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">合計</div></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">イニシアチブ</span><span class="formula inl" data-o="f:init"></span>', 'full nmf')}${cell('成長', out('v:rankInit'))}${cell('その他', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }))}${cell('合計', out('v:init', 'big'))}</div>`
+      `<div class="lh keep" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
+      + btRow('生命力', 'hp', 'v:hpGrowAll', inp('hp.other', '生命力のその他', { num: true, blank0: true }), inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }), 'v:hp')
+      + btRow('気力', 'mp', 'v:mpGrowAll', inp('mp.other', '気力のその他', { num: true, blank0: true }), inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }), 'v:mp')
+      + btRow('イニシアチブ', 'init', 'v:rankInit', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }), '', 'v:init')
       + `<p class="formula" data-o="f:move"></p>`
-      + `<p class="note mt6">成長の記録（振ったポイント×3）と総ランク成長の分は、自動で足されます。</p>`);
+      + `<p class="note mt6">合計＝能力値の部分＋成長＋その他＋魔具など。成長は、成長の記録（振ったポイント×3）と総ランク成長の分が自動で入ります。</p>`);
 
     // 術技
     h += sec('s-arts', '術技', '合計ランクは「闘技・魔術」のランクを足して自動で出ます',
@@ -395,9 +396,10 @@
   function formula(k, r, s, A) {
     if (r.hp == null) return k === 'grow' ? '' : '種族を選ぶと計算されます。';
     switch (k) {
-      case 'hp': return `筋力${A('筋力')}＋強靭力${A('強靭力')}×2＋20＋成長${r.hpGrow}＋ﾗﾝｸ成長${r.rankHp}＋その他${s.hp.other || 0}＋魔具${s.hp.item || 0}`;
-      case 'mp': return `感覚${A('感覚')}＋精神力${A('精神力')}＋知力${A('知力')}＋10＋成長${r.mpGrow}＋ﾗﾝｸ成長${r.rankMp}＋その他${s.mp.other || 0}＋魔具${s.mp.item || 0}`;
-      case 'init': return `敏捷力${A('敏捷力')}×2＋感覚${A('感覚')}＋ﾗﾝｸ成長${r.rankInit}＋その他${s.init.other || 0}`;
+      // 戦闘能力値：成長・その他・魔具などは右の列に出るので、ここは元になる能力値の部分だけ
+      case 'hp': return `筋力${A('筋力')}＋強靭力${A('強靭力')}×2＋20`;
+      case 'mp': return `感覚${A('感覚')}＋精神力${A('精神力')}＋知力${A('知力')}＋10`;
+      case 'init': return `敏捷力${A('敏捷力')}×2＋感覚${A('感覚')}`;
       case 'move': return `全力移動 ${r.moveFull}m（敏捷力×30＋50）・戦闘移動 ${r.moveBattle}m（敏捷力×5${r.armor.penalty ? '−10' : ''}）`;
       case 'armor': return `装甲値 ${r.armor.total}　＝ 防具${r.armor.def} ＋ 強靭力の半分${r.armor.half} ＋ 他補正${r.armor.other}`
         + (r.shieldBonus ? `　／避け ${sgn(r.shieldBonus)}（盾）` : '') + (r.armor.penalty ? '　／重装：敏捷力−2・戦闘移動−10' : '');

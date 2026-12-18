@@ -160,6 +160,7 @@
       corruptionMax, money: moneyOf(sheet),
       abilities, pFree, pUsed, pLeft: race ? pFree - pUsed : null,
       hp, mp, init, moveFull, moveBattle, hpGrow, mpGrow, rankHp, rankMp, rankInit,
+      hpGrowAll: hpGrow + rankHp, mpGrowAll: mpGrow + rankMp,
       growthUse: (sheet.growth || []).map(growthUse),
       rankGrowthDue: Math.max(0, Math.floor(arts.reduce((t, a) => t + a.rank, 0) / D.RANK_GROWTH.every) - resets), // 入れるべき総ランク成長の回数（堕落リセットの分を引く）
       rankGrowthCut: resets,
