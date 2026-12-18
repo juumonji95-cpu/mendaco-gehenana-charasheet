@@ -971,3 +971,29 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 /* とても狭い画面（320px）でも、色の選択と基準値のボタンがはみ出さないように */
 .swatches .row{flex-wrap:wrap}
 #bld .seg>button{min-width:0;padding-inline:var(--size-1)}
+
+/* 2回目の壊し試験で見つけたもの */
+/* GM画面：表の中の読み上げ用の文字が、横スクロールの枠の外へはみ出してページが横に動いていた */
+.scroll{position:relative}
+/* GM画面：とても長い名前のPCのタブが4行に膨らんでいた。1行で切って、全部は title で */
+.gtab{max-width:100%}
+/* GM画面の早見表：行の名前（イニシアチブなど）が1〜2文字ずつ折れていた */
+.cmp tbody th{min-width:7.5em;max-width:10em;overflow-wrap:anywhere}
+/* 横にスクロールしても、行の名前は左に残す */
+.cmp tbody th,.cmp thead th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+.gtab .tx{min-width:0;max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* スマホ幅320pxの編集画面：能力値の判定数・戦闘能力値の合計・所持金・自動計算の大きな数が、枠の外へ切れていた */
+@container sec (max-width:330px){
+  .lh.keep.ab,.lr.keep.ab{grid-template-columns:3.2rem 1.4rem 2.6rem 1.8rem 2.6rem minmax(2.4rem,1fr)!important;gap:var(--size-1)}
+  .lh.keep.bt,.lr.keep.bt{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:var(--size-1) var(--size-2)}
+  .lh.keep.bt>div:first-child{display:none}
+  .lr.keep.bt>.nmf{grid-column:1/-1}
+  .lh.keep.sk,.lr.keep.sk{grid-template-columns:minmax(3.6rem,1fr) 1.8rem 2.6rem 1.8rem 2.6rem 3rem!important;gap:var(--size-1)}
+  .g8.basic .moneyf .moneyv .out.big{font-size:var(--font-size-3)}
+  .corrpc>.swatches{flex:1 1 100%;min-width:0}
+  .swatches .row>.hint{flex:1 1 5em;min-width:0}
+}
+@media(max-width:360px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats .stat.s{grid-column:1/-1}
+}

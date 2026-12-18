@@ -12,6 +12,8 @@
   // 今の卓で空いている、いちばん小さいPC番号（PC1ピンク・PC2青・PC3緑…）
   const nextPcNo = () => { const used = new Set(tSheets().map(e => String(e.data.pcNo || ''))); for (let k = 1; k <= 5; k++) if (!used.has(String(k))) return String(k); return ''; };
   const short = n => String(n || '').split('/')[0].trim();
+  // 通知に出す名前：長すぎるときは途中で切る（スマホで通知が画面をふさがないように）
+  const nm = n => { const t = short(n) || '名前なし'; return t.length > 16 ? t.slice(0, 15) + '…' : t; };
   const fmt = v => (v == null || v === '' ? '—' : String(v));
   const sgn = v => { const x = Number(v); return !Number.isFinite(x) || x === 0 ? '0' : x > 0 ? '+' + x : '−' + Math.abs(x); };
 
@@ -165,16 +167,16 @@
     // 能力値
     const abCols = 'minmax(5em,1fr) 3em 3.6em 3em 3.6em 5em', abM = '4rem 2rem 2.8rem 2rem 2.8rem minmax(3rem,1fr)';
     h += sec('s-ab', '能力値', '判定数＝基礎＋P＋成長＋その他。成長は「総ランク成長」（ランク50以上）から自動で入ります',
-      `<div class="abwrap"><div class="abtab"><div class="lh keep" style="--cols:${abCols};--mcols:${abM}" aria-hidden="true"><div>能力値</div><div class="num">基礎</div><div class="num">P</div><div class="num">成長</div><div class="num">その他</div><div class="num">判定数</div></div>`
-      + D.ABILITIES.map(a => `<div class="lr keep" style="--cols:${abCols};--mcols:${abM}">${cell('', `<span class="nm">${a}</span>`, 'full')}${cell('基礎', out(`ab:${a}:base`))}${cell('P', inp(`abilities.${a}.p`, `${a}のP`, { num: true, blank0: true }))}${cell('成長', out(`ab:${a}:grow`))}${cell('その他', inp(`abilities.${a}.other`, `${a}のその他`, { num: true, blank0: true }))}${cell('判定数', out(`ab:${a}:dice`, 'big'))}</div>`).join('')
+      `<div class="abwrap"><div class="abtab"><div class="lh keep ab" style="--cols:${abCols};--mcols:${abM}" aria-hidden="true"><div>能力値</div><div class="num">基礎</div><div class="num">P</div><div class="num">成長</div><div class="num">その他</div><div class="num">判定数</div></div>`
+      + D.ABILITIES.map(a => `<div class="lr keep ab" style="--cols:${abCols};--mcols:${abM}">${cell('', `<span class="nm">${a}</span>`, 'full')}${cell('基礎', out(`ab:${a}:base`))}${cell('P', inp(`abilities.${a}.p`, `${a}のP`, { num: true, blank0: true }))}${cell('成長', out(`ab:${a}:grow`))}${cell('その他', inp(`abilities.${a}.other`, `${a}のその他`, { num: true, blank0: true }))}${cell('判定数', out(`ab:${a}:dice`, 'big'))}</div>`).join('')
       + `<p class="formula" data-o="pinfo"></p></div><figure class="radar" data-radar></figure></div>`);
 
     // 戦闘能力値
     const btCols = 'minmax(6.5em,1fr) 3.2em 3.6em 3.6em 4.4em;--mcols:minmax(5rem,1fr) 2.6rem 3rem 3rem 3.4rem';
     // 生命力・気力・イニシアチブを同じ列（成長・その他・魔具など・合計）で並べる。成長＝成長の記録＋総ランク成長
-    const btRow = (nm, f, grow, other, item, total) => `<div class="lr keep" style="--cols:${btCols}">${cell('', `<span class="nm">${nm}</span><span class="formula inl" data-o="f:${f}"></span>`, 'full nmf')}${cell('成長', out(grow))}${cell('その他', other)}${cell('魔具など', item)}${cell('合計', out(total, 'big'))}</div>`;
+    const btRow = (nm, f, grow, other, item, total) => `<div class="lr keep bt" style="--cols:${btCols}">${cell('', `<span class="nm">${nm}</span><span class="formula inl" data-o="f:${f}"></span>`, 'full nmf')}${cell('成長', out(grow))}${cell('その他', other)}${cell('魔具など', item)}${cell('合計', out(total, 'big'))}</div>`;
     h += sec('s-bt', '戦闘能力値', '',
-      `<div class="lh keep" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
+      `<div class="lh keep bt" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
       + btRow('生命力', 'hp', 'v:hpGrowAll', inp('hp.other', '生命力のその他', { num: true, blank0: true }), inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }), 'v:hp')
       + btRow('気力', 'mp', 'v:mpGrowAll', inp('mp.other', '気力のその他', { num: true, blank0: true }), inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }), 'v:mp')
       + btRow('イニシアチブ', 'init', 'v:rankInit', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }), '', 'v:init')
@@ -192,8 +194,8 @@
 
     // 一般技能
     const skCols = 'minmax(6em,1fr) 3em 3.4em 3em 5em 5.5em;--mcols:minmax(4.2rem,1fr) 1.8rem 2.6rem 1.8rem 3rem 4rem';
-    const skHead = `<div class="lh keep" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div class="num">補正</div></div>`;
-    const skRow = (k, n, base, lvP, modP) => `<div class="lr keep" style="--cols:${skCols}">${cell('', `<span class="nm">${esc(n)}</span>`, 'full')}${cell('基本', out(`${k}:base`))}${cell('作成時', inp(lvP, `${n}の作成時のレベル`, { num: true, blank0: true }))}${cell('成長', out(`${k}:lvGrow`, 'grow'))}${cell('判定数', out(`${k}:dice`, 'big'))}${cell('補正', modInp(modP, `${n}の補正`))}</div>`;
+    const skHead = `<div class="lh keep sk" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div class="num">補正</div></div>`;
+    const skRow = (k, n, base, lvP, modP) => `<div class="lr keep sk" style="--cols:${skCols}">${cell('', `<span class="nm">${esc(n)}</span>`, 'full')}${cell('基本', out(`${k}:base`))}${cell('作成時', inp(lvP, `${n}の作成時のレベル`, { num: true, blank0: true }))}${cell('成長', out(`${k}:lvGrow`, 'grow'))}${cell('判定数', out(`${k}:dice`, 'big'))}${cell('補正', modInp(modP, `${n}の補正`))}</div>`;
     h += sec('s-sk', '一般技能', 'レベル＝作成時（術技で習得したものなど）＋成長（成長の記録から自動）。補正は判定のときの修正値になります',
       // 左の列＝筋力・敏捷力・精神力、右の列＝強靭力・感覚・知力。列ごとに上から詰めて、短いまとまりの下に隙間ができないようにする
       // （1列のときは order で元の順「筋力→強靭力→敏捷力…」に戻す）
@@ -509,7 +511,7 @@
       const from = en.table; en.table = to.id;
       if (S.db.current === en.id) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
       saveNow(); renderList(); navRender();
-      toast(`「${short(en.data.name) || '名前なし'}」を「${to.name}」へ移しました`, { undo: () => { en.table = from; saveNow(); renderList(); navRender(); } });
+      toast(`「${nm(en.data.name)}」を「${to.name}」へ移しました`, { undo: () => { en.table = from; saveNow(); renderList(); navRender(); } });
     }
   });
   // 卓の設定の入力（名前・シナリオ・初期所持金）
@@ -717,7 +719,7 @@
     if (skipped) {
       list = list.slice(0, room());
       if (!list.length) return fail(`PCの人数（${tbl().slots}人）がいっぱいです。人数を増やすか、いらないキャラシを削除してから読み込んでください`);
-      msg = `${list.length}人分を読み込みました（人数の上限のため、残り${skipped}人は読み込んでいません）：${list.map(s => short(s.name) || '名前なし').join('、')}`;
+      msg = `${list.length}人分を読み込みました（人数の上限のため、残り${skipped}人は読み込んでいません）：${list.map(s => nm(s.name)).join('、')}`;
     }
     list.forEach(s => { const d = ST.normalize(s); if (!d.pcNo || tSheets().some(e => e.data.pcNo === d.pcNo)) d.pcNo = nextPcNo(); S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: d }); });
     S.db.current = S.db.sheets[S.db.sheets.length - list.length].id;
@@ -861,7 +863,7 @@
       case 'gmRemove': {
         const e = gmEntry(); if (!e) return; const at = tbl().gm.indexOf(e);
         tbl().gm = tbl().gm.filter(x => x !== e); S.gmTab = (tbl().gm[0] || {}).id || 'table'; saveNow(); renderGm(); $('#v-gm [data-act="gmTab"]')?.focus();
-        toast(`「${short(e.data.name) || '名前なし'}」をGM画面から外しました`, { undo: () => { if (tbl().gm.length >= tbl().slots) return; tbl().gm.splice(at, 0, e); S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
+        toast(`「${nm(e.data.name)}」をGM画面から外しました`, { undo: () => { if (tbl().gm.length >= tbl().slots) return; tbl().gm.splice(at, 0, e); S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
         return;
       }
       case 'gmClear': { const t = tbl(), was = t.gm, tab = S.gmTab; t.gm = []; S.gmTab = null; saveNow(); renderGm();
@@ -877,10 +879,10 @@
         S.db.sheets = S.db.sheets.filter(x => x !== target);
         if (wasCur) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
         saveNow(); renderList(); navRender(); $('#v-list [data-act="new"]')?.focus();
-        toast(`「${short(target.data.name) || '名前なし'}」を削除しました`, { ms: 10000, undo: () => {
+        toast(`「${nm(target.data.name)}」を削除しました`, { ms: 10000, undo: () => {
           if (S.db.sheets.includes(target)) return;
           S.db.sheets.splice(Math.min(at, S.db.sheets.length), 0, target); if (wasCur) { S.db.current = target.id; $('#v-edit').innerHTML = ''; }
-          saveNow(); renderList(); navRender(); toast(`「${short(target.data.name) || '名前なし'}」を元に戻しました`);
+          saveNow(); renderList(); navRender(); toast(`「${nm(target.data.name)}」を元に戻しました`);
         } });
         return;
       }
@@ -896,7 +898,7 @@
       case 'pickFile': $('#inFile').click(); return;
       case 'readCode': {
         const v = $('#inCode').value.trim(); if (!v) return fail('キャラシコードを貼り付けてください');
-        try { const s = await ST.decode(v); addSheets([s], `「${short(s.name) || '名前なし'}」を読み込みました`); }
+        try { const s = await ST.decode(v); addSheets([s], `「${nm(s.name)}」を読み込みました`); }
         catch (err) { fail(err); }
         return;
       }
@@ -912,7 +914,7 @@
   document.addEventListener('change', async e => {
     if (e.target.id !== 'inFile') return;
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    try { const r = ST.fromJson(await f.text()); addSheets(r, `${r.length}人分を読み込みました：${r.map(s => short(s.name) || '名前なし').join('、')}`); }
+    try { const r = ST.fromJson(await f.text()); addSheets(r, `${r.length}人分を読み込みました：${r.map(s => nm(s.name)).join('、')}`); }
     catch (err) { fail(err); }
     e.target.value = '';
   });
@@ -1084,7 +1086,7 @@
     $('#v-list').innerHTML = '';
     const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
-    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${e.id}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i>${esc(short(e.data.name) || '名前なし')}</button>`).join('')
+    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${e.id}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar()}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>
