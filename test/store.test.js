@@ -109,3 +109,9 @@ test('PCの色：「なし」のキャラシには、卓の中で作った順に
     sheets: [mk('a', 't1', ''), mk('b', 't1', '1'), mk('c', 't1', ''), mk('d', 't2', '')] });
   assert.deepEqual(db.sheets.map(e => e.data.pcNo), ['2', '1', '3', '1'], '使われている色は避け、卓ごとに数える');
 });
+
+test('読み込み：何も書いていない「足した一般技能」の行は捨て、書いてある行は残す', () => {
+  const ST = require('../js/store.js');
+  const o = ST.normalize({ connections: [{ n: '', ab: '-', lv: 0, mod: '' }, { n: 'ｺﾈ:部下', ab: '精神力', lv: 1, mod: '' }, { n: '', ab: '-', lv: 0, mod: '' }] });
+  assert.deepEqual(o.connections.map(c => c.n), ['ｺﾈ:部下']);
+});

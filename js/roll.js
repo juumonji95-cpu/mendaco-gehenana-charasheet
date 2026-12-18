@@ -5,6 +5,7 @@
   const C = isNode ? require('./calc.js') : root.DH_CALC;
 
   const short = n => String(n || '').split('/')[0].trim();
+  const nameOf = s => short(s.name) || '名前なし';
   // 修正値の文字（"+1"、"+1+2"、"-1"、"−1" など）→ 数
   function parseMod(v) {
     const m = String(v ?? '').replace(/[−ー－]/g, '-').replace(/＋/g, '+').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).match(/[+-]?\s*\d+/g);
@@ -41,7 +42,7 @@
     const L = [];
     const weapons = (sheet.weapons || []).filter(w => w && w.n);
     D.ABILITIES.forEach(a => { const x = r.abilities[a]; if (x.dice != null) L.push({ g: '能力値', k: 'a:' + a, n: a, v: lab(a), dice: x.dice, mod: 0, kind: 'G', br: ['【', '】'] }); });
-    [...r.skills, ...r.connections].forEach(s => { if (s.dice != null) L.push({ g: '一般技能', k: 's:' + s.n, n: s.n, v: lab(s.n), ab: s.ab, dice: s.dice, mod: parseMod(s.mod), kind: 'G', br: ['《', '》'] }); });
+    [...r.skills.map(s => [s, false]), ...r.connections.map(s => [s, true])].forEach(([s, extra]) => { if (s.dice != null) L.push({ g: '一般技能', k: 's:' + s.n, n: s.n, v: lab(s.n), ab: s.ab, lv: s.lv, extra, dice: s.dice, mod: parseMod(s.mod), kind: 'G', br: ['《', '》'] }); });
     r.combat.forEach(s => { if (s.dice == null) return; const fixed = /基準③/.test(s.n) ? 3 : null;
       L.push({ g: '戦闘技能', k: 'c:' + s.n, n: lab(s.n), v: lab(s.n), ab: s.ab, dice: s.dice, mod: parseMod(s.mod), kind: 'G', fixed, br: ['《', '》'] }); });
     const comboOf = art => (sheet.combos || []).find(x => x && x.art && x.art === art) || null;
@@ -55,18 +56,24 @@
     // 闘技・魔術：その術技の判定数・判定の種類で振る（術技の欄にない術技の闘技・魔術は出さない）
     (sheet.spells || []).forEach((sp, i) => { const a = artChecks[sp.art]; if (!sp.n || !a) return;
       L.push(Object.assign({}, a, { g: '闘技・魔術', k: 'm:' + i, n: sp.n, ab: `${sp.art}・ランク${sp.rank || 0}`, spell: sp })); });
-    (sheet.weapons || []).forEach((w, i) => { const d = num(w.dice); if (!w.n || d == null) return;
+    (sheet.weapons || []).forEach((w, i) => { const d = weaponDice(w, r).dice; if (!w.n || d == null) return;
       const a = w.art ? r.arts.find(x => x.n === w.art) : null;
       L.push({ g: '武器', k: 'w:' + i + ':' + w.n, n: w.n, v: lab(w.n), art: w.art || '', ab: (w.ab || '') + (w.type ? '・' + w.type : ''), lv: a ? a.lv : 0, dice: d, mod: 0, kind: 'GA',
         tg: (w.tg || []).map(num), dm: (w.dm || []).map(num), br: ['〈', '〉'], combo: w.art ? comboOf(w.art) : null }); });
     return L;
   }
 
+  // 武器の判定数：対応能力と対応術技を選んでいれば自動（対応能力の判定数＋術技のレベル）。どちらかがなければ手で入れた数
+  function weaponDice(w, r) {
+    const ab = w && w.ab && w.ab !== '-' ? r.abilities[w.ab] : null, art = w && w.art ? r.arts.find(a => a.n === w.art) : null;
+    if (ab && ab.dice != null && art) return { dice: ab.dice + art.lv, auto: true, abDice: ab.dice, art };
+    return { dice: num(w && w.dice), auto: false };
+  }
   // 連撃表：達成数から、連撃表の補正（増加値補正・チット補正）込みの連撃増加値・闘技チット・ダメージ修正（術技Lv5以上）を出す
   function comboFor(c, achieved) {
     const combo = c.combo || {};
     const row = C.comboRow(achieved, combo, c.lv || 0);
-    return Object.assign(row, { count: combo.n || '', eff: combo.eff || '', incMod: num(combo.inc) || 0, chitMod: num(combo.chit) || 0, art: combo.art || c.art || '' });
+    return Object.assign(row, { count: combo.n || '', incMod: num(combo.inc) || 0, chitMod: num(combo.chit) || 0, art: combo.art || c.art || '' });
   }
   // 連撃表の早見（達成数の区切りごと）[{from, to, inc, chit, dmg}]
   function comboTable(c) {
@@ -85,19 +92,28 @@
     if (o.kind === 'GA') return `(${c.dice}${x < 0 ? '-' : '+'}${Math.abs(x)})GA${tail}`;
     return `${Math.max(1, c.dice + x)}G${tail}`;
   }
-  // ココフォリアの変数を使う形：{隠密}G4+{修正}、戦闘判定は ({刀術}+{増加})GA3+{修正}
+  // ココフォリアの変数を使う形：判定数だけ変数（{隠密}）にして、増加と修正はツールで決めた数をそのまま入れる
+  //   通常判定 {隠密}G4+0、戦闘判定 ({刀術}+0)GA3+0（＋0 も書く。ココフォリアでその数を書きかえやすいように）
+  const signed = n => (n < 0 ? '-' : '+') + Math.abs(n);
   function varCommand(c, o) {
     const t = c.fixed || (o.kind === 'GA' ? (o.t || defaultTarget(c, 'GA')) : NORMAL_T);
-    const head = o.kind === 'GA' ? `({${c.v}}+{増加})` : `{${c.v}}`;
-    return `${head}${o.kind}${t}+{修正}${sgnStr(c.mod)} ${c.br[0]}${c.n}${c.br[1]}`;
+    const m = c.mod + (o.m || 0), x = o.x || 0;
+    const head = o.kind === 'GA' ? `({${c.v}}${signed(x)})` : `{${c.v}}`;
+    return `${head}${o.kind}${t}${signed(m)} ${c.br[0]}${c.n}${c.br[1]}`;
   }
+  // 一般技能のうち、ふつう（能力値そのまま）から変わっているもの：レベルがある・補正がある・自分で足した技能
+  const varied = c => c.g !== '一般技能' || c.extra || c.lv > 0 || c.mod !== 0;
+  // 闘技・魔術の1行（名称・機会・消費・効果）
+  const oneLine = v => String(v || '').replace(/\s*\n\s*/g, '　').trim();
+  const spellLine = sp => [`《${sp.n}》`, sp.when, sp.cost, oneLine(sp.eff)].filter(Boolean).join('／');
   function palette(sheet, r) {
-    const L = checks(sheet, r), out = [`◆${short(sheet.name)}（判定の前に、コマの「修正」と、戦闘なら「増加」を書きかえてね）`];
+    const L = checks(sheet, r), out = [`◆${nameOf(sheet)}（増加・修正は、振る前に＋0のところを書きかえてね）`];
     GRP.forEach(g => {
-      const G = L.filter(c => c.g === g); if (!G.length) return;
+      const G = L.filter(c => c.g === g && varied(c)); if (!G.length) return;
       out.push(`■${g}`);
       G.forEach(c => {
-        if (c.kind === 'GA') targetsFor(c, 'GA').forEach(x => out.push(`${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`));
+        if (c.g === '闘技・魔術') out.push(spellLine(c.spell));
+        else if (c.kind === 'GA') targetsFor(c, 'GA').forEach(x => out.push(`${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`));
         else out.push(varCommand(c, { kind: c.kind }));
       });
     });
@@ -114,18 +130,18 @@
   function koma(sheet, r) {
     r = r || C.calc(sheet);
     const L = checks(sheet, r), seen = new Set();
-    const params = [{ label: '修正', value: '0' }, { label: '増加', value: '0' }, { label: '装甲値', value: String(r.armor.total ?? '') }];
+    const params = [{ label: '装甲値', value: String(r.armor.total ?? '') }];
     L.forEach(c => { if (seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(c.dice) }); });
     const creeds = (sheet.creeds || []).filter(c => c.n);
     const gear = gearText(sheet, r);
     const memo = [`PL：${sheet.pl || '-'}　種族：${sheet.race || '-'}　総ランク：${r.rankTotal ?? '-'}`,
       creeds.length ? '信条：' + creeds.map(c => `${c.n}（${c.v}）`).join('・') : '', gear ? '防具：' + gear : ''].filter(Boolean).join('\n');
-    return { kind: 'character', data: { name: short(sheet.name), memo, initiative: +r.init || 0,
+    return { kind: 'character', data: { name: nameOf(sheet), memo, initiative: +r.init || 0,
       status: [{ label: '生命力', value: +r.hp || 0, max: +r.hp || 0 }, { label: '気力', value: +r.mp || 0, max: +r.mp || 0 }],
       params, commands: palette(sheet, r) } };
   }
 
-  const API = { comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
+  const API = { weaponDice, spellLine, varied, comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
   if (isNode) module.exports = API;
   else root.DH_ROLL = API;
 })(typeof window !== 'undefined' ? window : globalThis);

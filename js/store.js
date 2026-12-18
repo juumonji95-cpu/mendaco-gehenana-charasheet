@@ -23,7 +23,9 @@
     o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2);
     o.corruption = arr(x.corruption, 6, () => false).slice(0, 6).map(Boolean);
     o.raceAbilities = arr(x.raceAbilities, 2, () => '');
-    o.connections = Array.isArray(x.connections) ? x.connections : b.connections;
+    // 自分で足した一般技能（コネなど）：何も書いていない行は捨てる（前は空の3行から始めていたため）
+    const blankCn = c => !c || (!String(c.n || '').trim() && (!c.ab || c.ab === '-') && !Number(c.lv) && !String(c.mod || '').trim());
+    o.connections = (Array.isArray(x.connections) ? x.connections : b.connections).filter(c => !blankCn(c));
     ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = arr(x[k]); });
     // 収支の記録：ない（古い形）なら、今の所持金から作る。所持金は記録の合計で決まるので、money は持たない
     o.ledger = Array.isArray(x.ledger) ? x.ledger.map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))

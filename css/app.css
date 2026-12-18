@@ -501,3 +501,80 @@ h1,h2,h3,h4,.stepbtn b,.cs h3,.lb2{word-break:auto-phrase}
   .mode #modeT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .logo h1{font-size:18px}
 }
+
+/* 機能修正：基本情報の並び（PCでは4列。スマホでは2列で、w2 は1行ぜんぶ） */
+.grid.basic{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.grid.basic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grid.basic textarea[data-lines]{min-height:3.6em}
+.corrpc{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 20px}
+.corrpc>.fld{flex:none}
+
+/* 右の自動計算：大（生命力・気力）・中（イニシアチブ・装甲値）・小（そのほか） */
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats .stat:last-child{grid-column:auto}
+.stats .stat.s{grid-column:1/-1}
+.stat.l{padding:10px 14px;border-color:var(--line2)}
+.stat.l b{font-size:38px;line-height:1.1;font-weight:800}
+.stat.m b{font-size:26px}
+.stat.s{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 12px;background:none;border-color:transparent;border-bottom:1px solid var(--line);border-radius:0}
+.stat.s b{font-size:16px;font-weight:700}
+.stat>span{white-space:nowrap}
+@media(max-width:960px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stats .stat.s{grid-column:span 2}
+}
+@media(max-width:600px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stat.l b{font-size:28px}
+  .stat.m b{font-size:20px}
+  .stats .stat.s{grid-column:span 2;padding:2px 4px}
+  .stat.s b{font-size:14px}
+}
+
+/* 行の文字の高さをそろえる：どのセルも縦の中央に、行の高さは中身でそろえる */
+.lr>div{display:flex;align-items:center;min-height:36px;min-width:0}
+.lr>div>input,.lr>div>select,.lr>div>.modin,.lr>div>.pricec{flex:1;min-width:0}
+.lr>div[data-l]:has(> .out){justify-content:flex-end}
+.lr>.line,.lr>.full.line{display:flex}
+.lr .nm{line-height:1.3;white-space:nowrap}
+.lr .out{line-height:1.3}
+.lr>.ctl{min-height:0}
+@container sec (max-width:760px){
+  .lr:not(.keep)>div[data-l]{flex-direction:column;align-items:stretch;justify-content:flex-start}
+  .lr:not(.keep)>div[data-l]:has(> .out){justify-content:flex-start}
+  .lr:not(.keep)>div[data-l]>.out{align-self:flex-start}
+}
+
+/* 判定数は主役：大きく。小さな入力欄（P・その他・作成時）は控えめに */
+.lr .out.big{font-size:24px;min-width:2.2em}
+.lr.keep input[type=number]{text-align:right}
+@container sec (max-width:760px){.lr.keep .out.big{font-size:20px;min-width:1.8em;padding:1px 6px}}
+
+/* 補正：欄の前に「+」。判定数のとなりで目立たせる */
+.modin{display:flex;align-items:center;gap:3px}
+.modin>span{font-weight:800;color:var(--brass2);font-size:17px}
+.modin input{font-weight:700;text-align:left;min-width:0;width:100%;padding-left:4px}
+.lr .modin input:placeholder-shown:not(:focus){border-bottom-style:solid}
+
+/* 武器の判定数：自動のときは数だけ、手入力のときは欄 */
+.wdice{display:flex;align-items:center;gap:8px;min-height:44px}
+.wdice .out.big{display:inline-block;min-width:2.2em;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--brass) 14%,transparent);font-size:24px;font-weight:800;text-align:center}
+
+/* 判定・ココフォリア：たためる群と欄 */
+details.grp>summary,details.ccf>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;border-radius:10px}
+details.grp>summary::-webkit-details-marker,details.ccf>summary::-webkit-details-marker{display:none}
+details.grp>summary h3{flex:1;margin:0}
+details.ccf>summary h3{flex:1;margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+details.grp>summary .chev,details.ccf>summary .chev{color:var(--brass);flex:none;transition:rotate .2s cubic-bezier(.22,1,.36,1)}
+details.grp:not([open])>summary .chev,details.ccf:not([open])>summary .chev{rotate:-90deg}
+details.grp>summary:focus-visible,details.ccf>summary:focus-visible{outline:2px solid var(--brass2);outline-offset:3px}
+details.grp[open]>summary{margin-bottom:6px}
+details.grp:not([open]){margin-bottom:6px}
+.grp h3 .cnt{font:600 12px var(--gothic);color:var(--sub);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+details.ccf[open]>summary{margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){details.grp>summary .chev,details.ccf>summary .chev{transition:none}}
+/* 連撃表：スマホでは ↑↓🗑 を次の行へ（術技・回数・補正は1行のまま） */
+@container sec (max-width:760px){
+  .lr.keep.cmb>.ctl{grid-column:1/-1;justify-content:flex-end;min-height:0}
+  .lh.keep.cmb>div:last-child:empty{display:none}
+}
