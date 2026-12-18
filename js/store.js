@@ -63,7 +63,9 @@
       L.forEach(e => { if (e.data.pcNo) return; for (let k = 1; k <= SLOTS_MAX; k++) if (!used.has(String(k))) { e.data.pcNo = String(k); used.add(String(k)); return; } });
     });
     const table = ids.has(db.table) ? db.table : first;
-    return { tables, table, sheets, current: db.current || null };
+    // 控え（まるごとJSON）を最後に取った時刻と、「あとで」で知らせを休ませる期限
+    const ms = v => Math.max(0, Number(v) || 0);
+    return { tables, table, sheets, current: db.current || null, backupAt: ms(db.backupAt), backupSnooze: ms(db.backupSnooze) };
   }
 
   // ---- ブラウザ保存（読み書きは必ず try/catch）
@@ -76,7 +78,7 @@
     }
   }
   function save(db) {
-    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current })); return true; }
+    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current, backupAt: db.backupAt || 0, backupSnooze: db.backupSnooze || 0 })); return true; }
     catch (e) { return false; }
   }
 
@@ -115,6 +117,7 @@
     : { app: APP, version: 1, sheet: normalize(sheets) }, null, 2);
   function fromJson(text) {
     const j = JSON.parse(text);
+    if (isBackupObj(j)) throw new Error('まるごと控えのファイルです。「JSONファイルを選ぶ」から読み込んでください');
     if (Array.isArray(j)) return j.map(normalize);
     if (isObj(j) && Array.isArray(j.sheets)) return j.sheets.map(normalize);
     if (isObj(j) && isObj(j.sheet)) return [normalize(j.sheet)];
@@ -122,7 +125,36 @@
     throw new Error('このアプリのJSONファイルではないようです');
   }
 
-  const API = { KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson };
+  // ---- まるごと控え：すべての卓・キャラシ・GM画面の並びを1つのJSONに。ブラウザのデータが消えたときに戻すためのもの
+  const isBackupObj = j => isObj(j) && j.app === APP && j.kind === 'backup' && Array.isArray(j.sheets);
+  const toBackup = (db, now = Date.now()) => JSON.stringify({ app: APP, kind: 'backup', version: 1, savedAt: now, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current }, null, 2);
+  // まるごと控えなら、今の形にそろえた中身を返す。ほかのJSONなら null
+  function parseBackup(text) {
+    let j; try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!isBackupObj(j)) return null;
+    const b = shape(j);
+    return { tables: b.tables, table: b.table, sheets: b.sheets, current: b.current, savedAt: Number(j.savedAt) || 0 };
+  }
+  // 控えを今のデータに足す。今あるもの（同じid）は上書きしない。足した数と、もうあったので残した数を返す
+  function mergeBackup(db, b) {
+    const r = { tables: 0, sheets: 0, same: 0, gm: 0 };
+    const tIds = new Set(db.tables.map(t => t.id));
+    b.tables.forEach(t => {
+      if (!tIds.has(t.id)) { db.tables.push(t); tIds.add(t.id); r.tables++; return; }
+      const mine = db.tables.find(x => x.id === t.id), have = new Set(mine.gm.map(e => e.id));
+      t.gm.forEach(e => { if (!have.has(e.id)) { mine.gm.push(e); r.gm++; } });
+    });
+    const sIds = new Set(db.sheets.map(e => e.id)), wasEmpty = !db.sheets.length;
+    b.sheets.forEach(e => {
+      if (sIds.has(e.id)) { r.same++; return; }
+      db.sheets.push(Object.assign({}, e, { table: tIds.has(e.table) ? e.table : db.table })); sIds.add(e.id); r.sheets++;
+    });
+    // からっぽのブラウザに戻したときは、控えを取ったときに開いていた卓とキャラシを開く
+    if (wasEmpty && r.sheets) { if (tIds.has(b.table)) db.table = b.table; db.current = sIds.has(b.current) ? b.current : null; }
+    return r;
+  }
+
+  const API = { KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
