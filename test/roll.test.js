@@ -1,0 +1,175 @@
+// 判定ビルダー・ココフォリア出力のテスト。判定ツール現行版の関数をそのまま取り出して、同じ結果になるか比べる。
+// 参考ファイル（reference/）は公開しないので、リポジトリには入っていない。ないときは、このファイルのテストを省略する
+if (!require('fs').existsSync(require('path').join(__dirname, '..', 'reference', 'キャラシ_値.csv'))) {
+  require('node:test')('参考ファイル（reference/）がないので省略（手元に置けば動きます）', { skip: true }, () => {});
+  return;
+}
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const R = require('../js/roll.js');
+const { importSheets } = require('../js/sheet-import.js');
+
+const ref = f => fs.readFileSync(path.join(__dirname, '..', 'reference', f), 'utf8');
+const pcs = importSheets(ref('キャラシ_値.csv')).map(p => p.sheet);
+const sample = JSON.parse(ref('PCデータ_見本.json'));
+
+// 現行版の「判定の一覧」〜「コマ」の部分を取り出して動かす
+const html = ref('判定ツール_現行版.html');
+const src = html.slice(html.indexOf('// ---- 判定の一覧'), html.indexOf('// ---- 表示'));
+const OLD = new Function(`
+  const short=n=>String(n||'').split('/')[0].trim();
+  const ni=v=>{ const n=parseInt(String(v??'').replace(/[^\\d-]/g,''),10); return isNaN(n)?null:n; };
+  ${src}
+  return {checks, command, varCommand, palette, koma};`)();
+
+// 意図して変えたところ（GM確認済み）
+// ・水泳は強靭力 ・術技の補正（アードゥの炎術+1）も反映する
+// ・通常判定の目標値は4で固定（現行版は {目標} の変数） ・パレットの1行目の案内文と、最後の {目標} の行はなくした
+// ・戦闘判定（GA）は ({判定数}+{増加})GA基準値 の形で、牽制・通常・渾身の行を出す
+const known = (pc, line) => /\{水泳\}/.test(line) || (pc === 'アードゥ/Adox' && /《炎術》/.test(line)) || /GA/.test(line) || line.startsWith('◆') || line === '{目標}';
+const oldToNew = line => line.replace('G{目標}', 'G4');
+// 術技（武器と結びついていなければ通常判定）と、新しく足した「闘技・魔術」の節は、現行版と比べずに下のテストで確かめる
+const sectionOf = lines => { let h = ''; return lines.map(l => { if (l.startsWith('■')) h = l; return h; }); };
+const skipNew = lines => { const sec = sectionOf(lines); return lines.filter((l, i) => !['■術技', '■闘技・魔術'].includes(sec[i])); };
+
+test('parseMod：修正値の文字を数にする', () => {
+  assert.equal(R.parseMod('+1'), 1);
+  assert.equal(R.parseMod('+1+2'), 3);
+  assert.equal(R.parseMod('-1'), -1);
+  assert.equal(R.parseMod('−2'), -2);
+  assert.equal(R.parseMod('＋１'), 1);
+  assert.equal(R.parseMod(''), 0);
+  assert.equal(R.parseMod(null), 0);
+});
+
+for (const s of pcs) {
+  const old = sample.find(p => p.name === s.name);
+
+  test(`${s.name}：チャットパレットが現行版と同じ（意図した違いを除く）`, () => {
+    // 並び順だけは変えた（現行版はシートの左右の列を交互に読んだ順、新しい版は能力値ごと）。中身は同じか比べる
+    const a = skipNew(R.palette(s).split('\n')), b = skipNew(OLD.palette(old).split('\n').map(oldToNew));
+    const sa = a.filter(l => !known(s.name, l)).sort(), sb = b.filter(l => !known(s.name, l)).sort();
+    assert.deepEqual(sa, sb);
+    // 見出し（■）の順番は同じ（新しく足した「闘技・魔術」を除く）
+    assert.deepEqual(R.palette(s).split('\n').filter(l => l.startsWith('■') && l !== '■闘技・魔術'), OLD.palette(old).split('\n').filter(l => l.startsWith('■')));
+  });
+
+  test(`${s.name}：コマ（ステータス・変数・イニシアチブ・メモ）が現行版と同じ`, () => {
+    const a = R.koma(s).data, b = OLD.koma(old).data;
+    assert.equal(a.name, b.name);
+    assert.equal(a.initiative, b.initiative);
+    assert.deepEqual(a.status, b.status);
+    const pa = Object.fromEntries(a.params.map(p => [p.label, p.value])), pb = Object.fromEntries(b.params.map(p => [p.label, p.value]));
+    assert.deepEqual(Object.keys(pa).filter(k => k !== '増加').sort(), Object.keys(pb).filter(k => k !== '目標').sort(), '変数の名前');
+    for (const k of Object.keys(pb)) if (!['水泳', '目標'].includes(k)) assert.equal(pa[k], pb[k], k);
+    assert.equal(pa['増加'], '0', '戦闘判定の増加（連撃など）');
+    assert.ok(!('目標' in pa), '目標値は4で固定なので変数はいらない');
+    assert.equal(a.memo, b.memo);
+  });
+
+  test(`${s.name}：判定コマンドが現行版と同じ`, () => {
+    const na = R.checks(s), nb = OLD.checks(old);
+    for (const c of nb) {
+      if (c.n === '水泳' || (s.name === 'アードゥ/Adox' && c.n === '炎術')) continue;
+      const n = na.find(x => x.g === c.g && x.n === c.n); assert.ok(n, c.n);
+      // 通常判定のコマンドは現行版と同じ（目標値4のとき）。戦闘判定は形を変えたので下のテストで確かめる
+      for (const o of [{ kind: 'G', t: 4, x: 0, m: 0 }, { kind: 'G', t: 4, x: 2, m: -1 }, { kind: 'G', t: 4, x: -20, m: 3 }])
+        assert.equal(R.command(n, o), OLD.command(c, o), `${c.n} ${JSON.stringify(o)}`);
+      if (c.kind === 'G') assert.equal(R.varCommand(n, { kind: 'G' }), oldToNew(OLD.varCommand(c, { kind: 'G' })));
+    }
+  });
+}
+
+test('コマンドの形：防御・避けは目標値3で固定、補正は修正値に足す、ダイスは最低1個', () => {
+  const L = R.checks(pcs[0]);
+  const def = L.find(c => c.n === '防御');
+  assert.equal(R.command(def, { kind: 'G', t: 5, x: 0, m: 0 }), '2G3 《防御》');
+  const mech = L.find(c => c.n === '機械工作');
+  assert.equal(R.command(mech, { kind: 'G', t: 4, x: 0, m: 0 }), '5G4+1 《機械工作》');
+  assert.equal(R.command(mech, { kind: 'G', t: 4, x: 0, m: -3 }), '5G4-2 《機械工作》');
+  assert.equal(R.command(mech, { kind: 'G', t: 4, x: -99, m: -1 }), '1G4 《機械工作》');
+  const wind = L.find(c => c.n === '風術');
+  assert.equal(wind.kind, 'G', '武器と結びついていない術技は通常判定');
+  assert.equal(R.command(wind, { kind: wind.kind, t: 4 }), '9G4 《風術》');
+  assert.equal(R.command(wind, { kind: 'GA', t: 3 }), '(9+0)GA3 《風術》');
+  assert.equal(R.command(wind, { kind: 'GA', t: 4, x: 2 }), '(9+2)GA4 《風術》');
+  assert.equal(R.command(wind, { kind: 'GA', t: 5, x: -1, m: 1 }), '(9-1)GA5+1 《風術》');
+  const adox = R.checks(pcs[1]).find(c => c.n === '炎術');
+  assert.equal(R.command(adox, { kind: 'GA', t: 3 }), '(9+0)GA3+1 《炎術》');
+});
+
+test('武器：牽制・通常・渾身ごとにパレットの行ができる（基準値とダメージは武器欄から）', () => {
+  const pal = R.palette(pcs[2]);
+  assert.ok(pal.includes('({銘刀（2段階）}+{増加})GA3+{修正} 〈銘刀（2段階）〉牽制（基準値3）／ダメージ9'));
+  assert.ok(pal.includes('({銘刀（2段階）}+{増加})GA4+{修正} 〈銘刀（2段階）〉通常（基準値4）／ダメージ11'));
+  assert.ok(pal.includes('({銘刀（2段階）}+{増加})GA5+{修正} 〈銘刀（2段階）〉渾身（基準値5）／ダメージ15'));
+  assert.ok(pal.includes('{刀術}G4+{修正} 《刀術》'), '武器と結びついていない術技は通常判定');
+  assert.ok(pal.includes('{隠密}G4+{修正} 《隠密》'));
+  assert.ok(pal.includes('{避け}G3+{修正} 《避け》'));
+});
+
+test('目標値と基準値：通常判定は4で固定、防御・避けは3、戦闘判定は牽制から', () => {
+  const L = R.checks(pcs[2]);
+  const hide = L.find(c => c.n === '隠密'), dodge = L.find(c => c.n === '避け'), art = L.find(c => c.n === '刀術'), wp = L.find(c => c.g === '武器');
+  assert.deepEqual(R.targetsFor(hide, 'G').map(x => x.t), [4]);
+  assert.equal(R.defaultTarget(hide, 'G'), 4);
+  assert.equal(R.defaultTarget(dodge, 'G'), 3);
+  assert.deepEqual(R.targetsFor(dodge, 'GA').map(x => x.t), [3]);
+  assert.deepEqual(R.targetsFor(wp, 'GA').map(x => `${x.name}${x.t}:${x.dm}`), ['牽制3:9', '通常4:11', '渾身5:15']);
+  assert.equal(R.defaultTarget(wp, 'GA'), 3, '初めは牽制');
+  // 武器がない術技は 3/4/5
+  assert.deepEqual(R.targetsFor(art, 'GA').map(x => x.name + x.t), ['牽制3', '通常4', '渾身5']);
+  assert.equal(art.via, '');
+});
+
+test('武器ごとの基準値：武器欄の値がそのまま判定に出る／対応術技を選んだ武器の基準値を術技でも使う', () => {
+  const s = JSON.parse(JSON.stringify(pcs[2]));
+  s.weapons[0].tg = [2, 4, 6]; s.weapons[0].dm = [7, 12, 20]; s.weapons[0].art = '刀術';
+  const L = R.checks(s);
+  const wp = L.find(c => c.g === '武器' && c.n.startsWith('銘刀')), art = L.find(c => c.n === '刀術');
+  assert.deepEqual(R.targetsFor(wp, 'GA').map(x => `${x.name}${x.t}:${x.dm}`), ['牽制2:7', '通常4:12', '渾身6:20']);
+  assert.deepEqual(R.targetsFor(art, 'GA').map(x => `${x.name}${x.t}:${x.dm}`), ['牽制2:7', '通常4:12', '渾身6:20']);
+  assert.equal(art.via, '銘刀（2段階）');
+  assert.equal(R.defaultTarget(art, 'GA'), 2);
+  assert.equal(R.command(wp, { kind: 'GA', t: 6, x: 3 }), '(8+3)GA6 〈銘刀（2段階）〉');
+  assert.ok(R.palette(s).includes('({刀術}+{増加})GA6+{修正} 《刀術》渾身（基準値6）／ダメージ20'));
+});
+
+test('術技：武器欄で結びついた武器（基準値つき）があれば戦闘判定、なければ通常判定', () => {
+  const s = JSON.parse(JSON.stringify(pcs[2]));
+  assert.equal(R.checks(s).find(c => c.n === '刀術').kind, 'G');
+  s.weapons[0].art = '刀術';
+  const c = R.checks(s).find(x => x.n === '刀術');
+  assert.equal(c.kind, 'GA'); assert.equal(c.via, '銘刀（2段階）');
+  s.weapons[0].tg = [null, null, null];
+  assert.equal(R.checks(s).find(x => x.n === '刀術').kind, 'G', '基準値が空なら通常判定');
+});
+
+test('闘技・魔術：書いたものが判定の一覧に並び、その術技の判定数と判定の種類で振る', () => {
+  const L = R.checks(pcs[0]);
+  const sp = L.filter(c => c.g === '闘技・魔術');
+  assert.equal(sp.length, pcs[0].spells.length);
+  const thunder = sp.find(c => c.n === '雷をもたらす風');
+  assert.equal(thunder.dice, 9); assert.equal(thunder.kind, 'G'); assert.equal(thunder.art, '風術');
+  assert.equal(thunder.spell.cost, '気力：5/9/14/20');
+  assert.equal(R.command(thunder, { kind: 'G', t: 4 }), '9G4 《雷をもたらす風》');
+  assert.ok(R.palette(pcs[0]).includes('■闘技・魔術\n{風術}G4+{修正} 《助け手を貸す風》'));
+  // 術技の欄にない術技の闘技・魔術は出さない
+  const s = JSON.parse(JSON.stringify(pcs[0])); s.spells[0].art = 'ない術技';
+  assert.equal(R.checks(s).filter(c => c.g === '闘技・魔術').length, pcs[0].spells.length - 1);
+});
+
+test('連撃表：達成数から、連撃表の補正込みの増加値・チット・ダメージ修正を出す', () => {
+  const adox = R.checks(pcs[1]).find(c => c.n === '炎術');
+  assert.deepEqual(R.comboFor(adox, 17), { inc: 8, chit: 3, dmg: 0, count: 3, eff: '3', incMod: 1, chitMod: 0, art: '炎術' });
+  assert.equal(R.comboFor(adox, 2).inc, null, '達成数2以下は増加なし');
+  const amal = R.checks(pcs[2]).find(c => c.n === '魂装術');
+  assert.equal(R.comboFor(amal, 7).chit, 3, 'チット補正+1');
+  const lv5 = Object.assign({}, adox, { lv: 5 });
+  assert.equal(R.comboFor(lv5, 23).dmg, 10);
+  const t = R.comboTable(adox);
+  assert.deepEqual(t[0], { from: 0, to: 2, inc: null, chit: 1, dmg: 0 });
+  assert.equal(t[t.length - 1].to, null);
+});

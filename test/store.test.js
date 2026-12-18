@@ -1,0 +1,87 @@
+// キャラシコード・JSON・normalize のテスト
+// 参考ファイル（reference/）は公開しないので、リポジトリには入っていない。ないときは、このファイルのテストを省略する
+if (!require('fs').existsSync(require('path').join(__dirname, '..', 'reference', 'キャラシ_値.csv'))) {
+  require('node:test')('参考ファイル（reference/）がないので省略（手元に置けば動きます）', { skip: true }, () => {});
+  return;
+}
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const ST = require('../js/store.js');
+const { calc, newSheet } = require('../js/calc.js');
+const { importSheets } = require('../js/sheet-import.js');
+
+const pcs = importSheets(fs.readFileSync(path.join(__dirname, '..', 'reference', 'キャラシ_値.csv'), 'utf8')).map(p => p.sheet);
+
+test('キャラシコード：書き出して読み込むと同じキャラシに戻る（3人分）', async () => {
+  for (const s of pcs) {
+    const code = await ST.encode(s);
+    assert.match(code, /^DH1:[A-Za-z0-9_-]+$/);
+    assert.ok(!code.includes('\n'), '1行');
+    const back = await ST.decode(code);
+    assert.deepEqual(back, ST.normalize(s));
+    assert.deepEqual(calc(back), calc(s));
+  }
+});
+
+test('キャラシコード：前後の空白や改行があっても読める／違う文字はエラー', async () => {
+  const code = await ST.encode(pcs[0]);
+  const back = await ST.decode('  ' + code.slice(0, 20) + '\n' + code.slice(20) + ' ');
+  assert.equal(back.name, pcs[0].name);
+  await assert.rejects(ST.decode('こんにちは'), /キャラシコード/);
+});
+
+test('JSON：1人分・複数人分の両方を読み込める', () => {
+  assert.equal(ST.fromJson(ST.toJson(pcs[1]))[0].name, pcs[1].name);
+  assert.deepEqual(ST.fromJson(ST.toJson(pcs)).map(s => s.name), pcs.map(s => s.name));
+  assert.throws(() => ST.fromJson('{"foo":1}'), /JSON/);
+});
+
+test('normalize：足りない項目は新規の形で埋める', () => {
+  const s = ST.normalize({ name: 'テスト', race: '人間', abilities: { 筋力: { p: 3 } } });
+  assert.equal(s.abilities['筋力'].p, 3);
+  assert.equal(s.abilities['筋力'].grow, 0);
+  assert.equal(s.abilities['知力'].p, 0);
+  assert.equal(s.creeds.length, 2);
+  assert.equal(s.corruption.length, 6);
+  assert.deepEqual(Object.keys(s.skills), Object.keys(newSheet().skills));
+  assert.equal(calc(s).abilities['筋力'].dice, 4);
+});
+
+test('PCの人数：1〜5に収まり、決まっていなければ4', () => {
+  assert.equal(ST.clampSlots(0), 1);
+  assert.equal(ST.clampSlots(9), 5);
+  assert.equal(ST.clampSlots('3'), 3);
+  assert.equal(ST.clampSlots('abc'), 4);
+  assert.equal(ST.load().slots, 4); // Node には localStorage がないので初期値
+});
+
+test('GM：まとめて貼った文章からキャラシコードを全部取り出せる', async () => {
+  const codes = await Promise.all(pcs.map(s => ST.encode(s)));
+  const pasted = `アティクです\n${codes[0]}\n\nアードゥ→ ${codes[1]}　${codes[2]}（アマル）`;
+  const found = ST.findCodes(pasted);
+  assert.equal(found.length, 3);
+  const back = await Promise.all(found.map(c => ST.decode(c)));
+  assert.deepEqual(back.map(s => s.name), pcs.map(s => s.name));
+  assert.deepEqual(ST.findCodes('なにもない'), []);
+});
+
+test('所持金：古い形（money だけ）のキャラシを読み込むと、収支の記録に変わる', () => {
+  const s = ST.normalize({ name: '古い形', money: 800 });
+  assert.deepEqual(s.ledger, [{ kind: 'in', amount: 1000, note: '初期' }, { kind: 'out', amount: 200, note: 'これまでの収支（移したときの差額）' }]);
+  assert.equal(calc(s).money, 800);
+  assert.ok(!('money' in s));
+  assert.equal(calc(ST.normalize({ name: '新規' })).money, 1000);
+});
+
+test('成長：古い形（技能の lv が合計）を読み込むと「作成時」に直り、判定数は変わらない。新しい行の入手FPは3', () => {
+  const old = { name: '古い', race: '人間', skills: { 隠密: { lv: 3, mod: '' } }, growth: [{ hp: 1, mp: 0, skill: '隠密', combat: '' }, { hp: 0, mp: 1, skill: '隠密', combat: '' }] };
+  const s = ST.normalize(old);
+  assert.equal(s.version, 2);
+  assert.equal(s.skills['隠密'].lv, 1);
+  assert.equal(calc(s).skills.find(x => x.n === '隠密').lv, 3);
+  assert.deepEqual(s.growth.map(g => g.fp), [3, 3], '使った分が3以下ならルールの3');
+  assert.deepEqual(ST.normalize(s), s, '2回読み込んでも変わらない');
+  assert.equal(ST.normalize({ version: 2, growth: [{ hp: 1 }] }).growth[0].fp, 3);
+});

@@ -1,1 +1,24 @@
-# mendaco-gehenana-charasheet
+# ゲヘナ～アナスタシス～　十文字版CS
+
+TRPG『ゲヘナ～アナスタシス～』のシナリオ「新ドキドキサバイバル 海と欲望のDEAD HEAT！！〜All In on Baccarat〜」で使う、キャラクターシート兼判定ツールです。
+
+- サーバーもログインも使わない、HTML・CSS・JS だけのページです。
+- キャラシは、開いたブラウザの中（localStorage）にだけ保存されます。外へは送りません。
+- 「キャラシコード」（1行の文字）か JSON ファイルで、書き出し・読み込みができます。GM は受け取ったコードを GM 画面に貼って、全員分と判定数の早見表を見られます。
+- 判定ビルダーは、ココフォリアのダイスボット（BCDice「GehennaAn」）用のコマンドを作ります。コマやチャットパレットもコピーできます。
+
+## 使い方
+
+公開ページ：https://juumonji95-cpu.github.io/mendaco-gehenana-charasheet/
+
+手元で使うときは、`index.html` をブラウザで開くだけです。
+
+## 開発
+
+```bash
+npm test
+```
+
+計算のしくみは `計算のしくみ.md` にまとめています。参考にした元のスプレッドシートのデータ（`reference/`）は公開していないので、それを使うテストは省略されます。
+
+使っているアイコン：[Lucide](https://lucide.dev)（ISC ライセンス、`js/icons.js` に同梱）

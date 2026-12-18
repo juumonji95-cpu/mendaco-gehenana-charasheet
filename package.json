@@ -1,0 +1,5 @@
+{
+  "name": "deadheat-charasheet",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}
