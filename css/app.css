@@ -460,3 +460,12 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
   .lr.keep{padding:4px 0}
   .lr.keep input,.lr.keep select{min-height:36px;height:36px;padding-top:2px;padding-bottom:2px}
 }
+
+/* デザイン修正2：空の入力欄は控えめに、自動で出る数字を主役に */
+.lr input:placeholder-shown:not(:focus),.gline input:placeholder-shown:not(:focus){background:transparent;border-color:transparent;border-bottom:1px dashed var(--line2);border-radius:0}
+.lr input,.lr select{font-weight:400}
+.lr .out{font-variant-numeric:tabular-nums;color:var(--sub);font-weight:500}
+.lr .out.big,.lr .out.grow{color:var(--ink)}
+.lr .out.big{display:inline-block;min-width:2.4em;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--ink);font-size:20px;font-weight:800;text-align:center;line-height:1.3}
+.lr>div[data-l]:has(> .out.big){text-align:right}
+.lr input[type=number],.lr .out{font-variant-numeric:tabular-nums}

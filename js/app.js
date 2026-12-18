@@ -48,8 +48,9 @@
   const STATICON = { '生命力': 'heart', '気力': 'flame', 'イニシアチブ': 'timer', '装甲値': 'shield', '総ランク': 'award', '能力値P 残り': 'coins', '戦闘移動': 'footprints', '全力移動': 'wind', '所持金': 'wallet' };
   function inp(p, label, o = {}) {
     let v = getP(sh(), p);
-    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input type="number" step="1" data-p="${esc(p)}" data-num value="${esc(v ?? '')}" aria-label="${esc(label)}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`; }
-    return `<input type="text" data-p="${esc(p)}" value="${esc(v ?? '')}" aria-label="${esc(label)}" autocomplete="off"${o.list ? ` list="${o.list}"` : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>`;
+    // placeholder は空でも必ずつける（空の欄を CSS の :placeholder-shown で控えめに見せるため）
+    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input type="number" step="1" data-p="${esc(p)}" data-num value="${esc(v ?? '')}" aria-label="${esc(label)}" placeholder="${esc(o.ph || ' ')}">`; }
+    return `<input type="text" data-p="${esc(p)}" value="${esc(v ?? '')}" aria-label="${esc(label)}" autocomplete="off"${o.list ? ` list="${o.list}"` : ''} placeholder="${esc(o.ph || ' ')}">`;
   }
   function sel(p, label, opts) {
     const v = getP(sh(), p) ?? '';
