@@ -24,8 +24,9 @@ header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 9
 .logo h1 span{font-size:.62em;letter-spacing:.1em;color:var(--brass2)}
 .logo small{font-size:13px;color:var(--sub);letter-spacing:.06em;white-space:nowrap}
 .st{margin-left:auto;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
-.st i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
-.st.ok i{background:var(--ok)} .st.bad i{background:var(--danger)} .st.bad{color:var(--danger)}
+.st #stI{display:inline-flex}
+.st #stI .ic{width:16px;height:16px}
+.st.ok #stI{color:var(--ok)} .st.bad,.st.bad #stI{color:var(--danger)}
 .mode{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--sub);font-size:13px;cursor:pointer}
 .mode:hover{color:var(--ink)}
 .mode svg{width:16px;height:16px}
@@ -489,3 +490,14 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .shead h3>span:not(.stepno){min-width:0}
 @media(max-width:600px){.shead h3{font-size:17px;flex-wrap:wrap}.shead h3 .stepno{flex:none}.shead h3>span:not(.stepno){flex:1 1 0}.shead .btn.pri{margin-left:0;width:100%}}
 h1,h2,h3,h4,.stepbtn b,.cs h3,.lb2{word-break:auto-phrase}
+
+/* デザイン修正4：スマホのヘッダーは1行（タイトル・保存の印・明るさ） */
+@media(max-width:600px){
+  .hb{flex-wrap:nowrap}
+  .st{order:0;flex-basis:auto;margin-left:auto}
+  .st #stT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .st #stI .ic{width:20px;height:20px}
+  .mode{margin-left:0;width:44px;padding:0;justify-content:center}
+  .mode #modeT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .logo h1{font-size:18px}
+}

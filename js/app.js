@@ -25,12 +25,15 @@
   const sh = () => (entry() || {}).data;
 
   // ---- 保存
-  const status = (t, cls) => { $('#stT').textContent = t; $('#st').className = 'st ' + (cls || ''); };
+  // ヘッダーの保存の状態は短く（「✓ 保存済み 15:40」）。くわしい説明はお知らせで出す
+  const status = (t, cls) => { $('#stT').textContent = t; $('#st').className = 'st ' + (cls || ''); const ic = $('#stI'); if (ic) ic.innerHTML = I(cls === 'bad' ? 'circle-x' : 'circle-check'); };
+  const hhmm = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  let saveFailToasted = false;
   function saveNow() {
     clearTimeout(S.saveT); S.saveT = null;
     const ok = ST.save(S.db);
-    if (ok) { const d = new Date(); status(`このブラウザに保存しました（${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}）`, 'ok'); }
-    else status('ブラウザに保存できません。キャラシコードかJSONで書き出してください', 'bad');
+    if (ok) { status(`保存済み ${hhmm(new Date())}`, 'ok'); saveFailToasted = false; }
+    else { status('保存できません', 'bad'); if (!saveFailToasted) { saveFailToasted = true; toast('ブラウザに保存できません。キャラシコードかJSONで書き出してください', { ms: 12000 }); } }
     return ok;
   }
   function touch() { const e = entry(); if (e) e.updatedAt = Date.now(); clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400); }
@@ -1069,7 +1072,11 @@
   // ---- はじまり
   // 開いていたキャラシが今の卓にないときは、今の卓の最初のキャラシにする
   if (entry() && entry().table !== tbl().id) S.db.current = (tSheets()[0] || {}).id || null;
-  if (S.db.ok) status(S.db.sheets.length ? 'このブラウザに保存されたキャラシを開きました' : 'キャラシはこのブラウザに自動で保存されます', 'ok');
-  else status('ブラウザに保存できない設定です。書き出しを忘れずに', 'bad');
+  if (S.db.ok) {
+    status('保存済み', 'ok');
+    // はじめて開いたときだけ、保存のしくみを1回お知らせする
+    let seen = true; try { seen = !!localStorage.getItem('dh-intro-seen'); localStorage.setItem('dh-intro-seen', '1'); } catch (e) { /* 覚えられなくても動く */ }
+    if (!seen) setTimeout(() => toast('キャラシはこのブラウザに自動で保存されます（ほかの人には見えません）', { ms: 8000 }), 400);
+  } else { status('保存できません', 'bad'); setTimeout(() => toast('このブラウザでは保存できない設定です。キャラシコードかJSONで書き出すのを忘れずに', { ms: 12000 }), 400); }
   route();
 })();
