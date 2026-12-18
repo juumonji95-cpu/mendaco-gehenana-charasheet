@@ -187,10 +187,13 @@
     const skHead = `<div class="lh keep" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div class="num">補正</div></div>`;
     const skRow = (k, n, base, lvP, modP) => `<div class="lr keep" style="--cols:${skCols}">${cell('', `<span class="nm">${esc(n)}</span>`, 'full')}${cell('基本', out(`${k}:base`))}${cell('作成時', inp(lvP, `${n}の作成時のレベル`, { num: true, blank0: true }))}${cell('成長', out(`${k}:lvGrow`, 'grow'))}${cell('判定数', out(`${k}:dice`, 'big'))}${cell('補正', modInp(modP, `${n}の補正`))}</div>`;
     h += sec('s-sk', '一般技能', 'レベル＝作成時（術技で習得したものなど）＋成長（成長の記録から自動）。補正は判定のときの修正値になります',
-      '<div class="sgrid">' + D.ABILITIES.map(a => {
+      // 左の列＝筋力・敏捷力・精神力、右の列＝強靭力・感覚・知力。列ごとに上から詰めて、短いまとまりの下に隙間ができないようにする
+      // （1列のときは order で元の順「筋力→強靭力→敏捷力…」に戻す）
+      '<div class="sgrid">' + [0, 1].map(col => '<div class="scol">' + D.ABILITIES.map((a, k) => {
+        if (k % 2 !== col) return '';
         const L = D.GENERAL_SKILLS.filter(x => x.ab === a);
-        return `<div class="sgrp"><h4>${a}<small>判定数 <span data-o="ab:${a}:dice"></span></small></h4>${skHead}${L.map(x => skRow(`sk:${x.n}`, x.n, null, `skills.${x.n}.lv`, `skills.${x.n}.mod`)).join('')}</div>`;
-      }).join('') + '</div>'
+        return `<div class="sgrp" style="order:${k}"><h4>${a}<small>判定数 <span data-o="ab:${a}:dice"></span></small></h4>${skHead}${L.map(x => skRow(`sk:${x.n}`, x.n, null, `skills.${x.n}.lv`, `skills.${x.n}.mod`)).join('')}</div>`;
+      }).join('') + '</div>').join('') + '</div>'
       + `<div class="sgrp own"><h4>自分で足した一般技能<small>コネなど。名前は自由に書いて、対応能力を選ぶ（「-」なら判定なし）</small></h4>`
       + rows('connections', 'minmax(7em,1.2fr) minmax(5.5em,1fr) 3em 3.4em 3em 5em 5.5em auto',
         [['名前'], ['対応能力'], ['基本', 'num'], ['作成時', 'num'], ['成長', 'num'], ['判定数', 'num'], ['補正', 'num']],
@@ -276,7 +279,7 @@
           + cell('気力', inp(`growth.${i}.mp`, `成長${i + 1}回目の気力`, { num: true, blank0: true }))
           + cell('一般技能', sel(`growth.${i}.skill`, `成長${i + 1}回目に上げた一般技能`, withCur(gSkills, g.skill)))
           + cell('戦闘技能', sel(`growth.${i}.combat`, `成長${i + 1}回目に上げた戦闘技能`, withCur(gCombat, C.growthKey(g.combat)).map(o => o)))
-          + `<div class="full line gline">${chk(`growth.${i}.reset`, `成長${i + 1}回目は堕落リセット`, '堕落リセット（この回は成長しない）')}`
+          + `<div class="full line gline">${chk(`growth.${i}.reset`, `成長${i + 1}回目は堕落リセット`, '堕落リセット（総ランク成長が1点減る）')}`
           + `<label class="gsm"><span>獲得ランク</span>${inp(`growth.${i}.rank`, `成長${i + 1}回目の獲得ランク`, { num: true, blank0: true })}</label>`
           + `<label class="gmemo"><span>メモ</span>${inp(`growth.${i}.memo`, `成長${i + 1}回目のメモ`, { ph: '例：第3話、〈抗魔〉入手' })}</label>`
           + `<output class="guse" data-o="gu:${i}"></output></div>`,
@@ -347,10 +350,10 @@
         }
         case 'wd': { const w = s.weapons[+a]; return w ? R.weaponDice(w, r).dice : null; }
         case 'lg': { let t = 0; for (let k = 0; k <= +a; k++) { const e = s.ledger[k]; if (e) t += (e.kind === 'out' ? -1 : 1) * Math.abs(Number(e.amount) || 0); } return t.toLocaleString('ja-JP'); }
-        case 'gu': { const u = r.growthUse[+a]; if (!u) return ''; if (u.reset) return '堕落リセット：この回は成長しません';
-          return `FP 使用 ${u.used}／${u.fp}` + (u.left > 0 ? `（${u.left}余り）` : '') + (u.errs.length ? '　' + u.errs.join('、') : ''); }
+        case 'gu': { const u = r.growthUse[+a]; if (!u) return ''; 
+          return (u.reset ? '堕落リセット（総ランク成長−1）　' : '') + `FP 使用 ${u.used}／${u.fp}` + (u.left > 0 ? `（${u.left}余り）` : '') + (u.errs.length ? '　' + u.errs.join('、') : ''); }
         case 'rgdue': { const due = r.rankGrowthDue, have = s.rankGrowth.length;
-          return `総ランク${r.rankTotal}：ランク成長は${due}回分（入力 ${have}回）` + (have < due ? `　あと${due - have}回分を入れてください` : '') + `。合計：生命力 +${r.rankHp}・気力 +${r.rankMp}・イニシアチブ +${r.rankInit}`; }
+          return `総ランク${r.rankTotal}：ランク成長は${due}回分${r.rankGrowthCut ? `（堕落リセットで−${r.rankGrowthCut}）` : ''}（入力 ${have}回）` + (have < due ? `　あと${due - have}回分を入れてください` : '') + `。合計：生命力 +${r.rankHp}・気力 +${r.rankMp}・イニシアチブ +${r.rankInit}`; }
         case 'moneywarn': return r.money < 0 ? '　所持金がマイナスです' : '';
         case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${r.pLeft}（フリーポイント ${r.pFree}）` + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
         case 'f': return formula(a, r, s, A);
@@ -378,7 +381,7 @@
       el.querySelector('.isub').classList.toggle('warn', !!warn); });
     s.weapons.forEach((w, i) => { const auto = R.weaponDice(w, r).auto; const o = $(`#v-edit [data-o="wd:${i}"]`), n = $(`#v-edit [data-p="weapons.${i}.dice"]`);
       if (o) o.hidden = !auto; if (n && document.activeElement !== n) n.hidden = auto; });
-    s.growth.forEach((g, i) => ['hp', 'mp', 'skill', 'combat'].forEach(f => { const el = $(`#v-edit [data-p="growth.${i}.${f}"]`); if (el) el.disabled = !!g.reset; }));
+    // 堕落リセットの回も割り振れる（総ランク成長が1回分減るだけ）
     s.rankGrowth.forEach((x, i) => ['ab1', 'ab2'].forEach(f => { const el = $(`#v-edit [data-p="rankGrowth.${i}.${f}"]`); if (!el) return;
       const ok = Number(x.rank) >= D.RANK_GROWTH.abilityFrom; el.disabled = !ok; el.title = ok ? '' : `ランク${D.RANK_GROWTH.abilityFrom}以上の回だけ選べます`; }));
     $$('#v-edit .buy').forEach(bt => { const x = s[bt.dataset.list][+bt.dataset.i]; if (!x) return;
@@ -1068,8 +1071,7 @@
     const corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
     h += sec('基本情報', `<p class="memo">${esc([s.sex && '性別 ' + s.sex, s.age && '年齢 ' + s.age, s.affiliation && '所属紫杯連 ' + s.affiliation, '所持金 ' + Number(r.money).toLocaleString('ja-JP') + 'Di', `堕落P ${corr}／${r.corruptionMax}`, s.raceAbilities.filter(x => String(x).trim()).length ? '種族能力 ' + s.raceAbilities.filter(x => String(x).trim()).join('・') : ''].filter(Boolean).join('　'))}</p>${s.memo ? `<div class="memo mt10">${esc(s.memo)}</div>` : ''}`, true);
     if (s.growth.length) h += sec('成長の記録', tbl([['回'], ['FP', 'num'], ['生命力', 'num'], ['気力', 'num'], ['一般技能'], ['戦闘技能'], ['メモ']], s.growth.map((g, i) => { const u = r.growthUse[i];
-      return g.reset ? `<tr>${td(i + 1 + '回目', '', '回')}${td(g.fp, 'num', 'FP')}<td colspan="4" data-l="内容">堕落リセット</td>${td(g.memo, '', 'メモ')}</tr>`
-        : `<tr>${td(i + 1 + '回目', '', '回')}${td(`${u.used}/${u.fp}`, 'num', 'FP')}${td(g.hp || '', 'num', '生命力')}${td(g.mp || '', 'num', '気力')}${td(g.skill, '', '一般技能')}${td(g.combat, '', '戦闘技能')}${td([g.rank ? `ランク+${g.rank}` : '', g.memo].filter(Boolean).join('　'), '', 'メモ')}</tr>`; })), true, `生命力 +${r.hpGrow}・気力 +${r.mpGrow}`);
+      return `<tr>${td(i + 1 + '回目', '', '回')}${td(`${u.used}/${u.fp}`, 'num', 'FP')}${td(g.hp || '', 'num', '生命力')}${td(g.mp || '', 'num', '気力')}${td(g.skill, '', '一般技能')}${td(g.combat, '', '戦闘技能')}${td([g.reset ? '堕落リセット（総ランク成長−1）' : '', g.rank ? `ランク+${g.rank}` : '', g.memo].filter(Boolean).join('　'), '', 'メモ')}</tr>`; })), true, `生命力 +${r.hpGrow}・気力 +${r.mpGrow}`);
     if (s.rankGrowth.length) h += sec('総ランク成長', tbl([['ランク', 'num'], ['生命力', 'num'], ['気力', 'num'], ['ｲﾆｼｱﾁﾌﾞ', 'num'], ['能力値'], ['メモ']], s.rankGrowth.map(x => `<tr>${td(x.rank, 'num', 'ランク')}${td(x.hp || '', 'num', '生命力')}${td(x.mp || '', 'num', '気力')}${td(x.init || '', 'num', 'イニシアチブ')}${td([x.ab1, x.ab2].filter(Boolean).join('・'), '', '能力値')}${td(x.note, '', 'メモ')}</tr>`)), true, `総ランク${r.rankTotal}：${r.rankGrowthDue}回分`);
     return h;
   }

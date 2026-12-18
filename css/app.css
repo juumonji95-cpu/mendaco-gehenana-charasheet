@@ -669,15 +669,26 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 }
 .tgdm2 .rh{white-space:nowrap}
 
-/* 一般技能：能力値ごとのまとまりを、節が広いときは2列に並べる（技能名と数字の距離を詰め、表を短く） */
-.sgrid .sgrp:first-child{margin-top:4px}
+/* 一般技能：能力値ごとのまとまりを、節が広いときは2列に並べる（技能名と数字の距離を詰め、表を短く）
+   左右の列はそれぞれ上から詰める（感覚が短くても、知力との間に隙間ができない） */
+.sgrid{display:flex;flex-direction:column}
+.sgrid .scol{display:contents}
+.sgrid .scol:first-child>.sgrp:first-child{margin-top:4px}
 @container sec (min-width:640px){
   .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
+  .sgrid .scol{display:block;min-width:0}
   .sgrid .sgrp{margin-top:14px}
-  .sgrid .sgrp:nth-child(-n+2){margin-top:4px}
+  .sgrid .scol>.sgrp:first-child{margin-top:4px}
   .sgrid .lh,.sgrid .lr{--cols:minmax(4em,1fr) 2em 2.8em 2.2em 2.8em 3.6em!important;grid-template-columns:var(--cols)}
-  /* 列の見出しは上の2つのまとまりにだけ出す */
-  .sgrid .sgrp:nth-child(n+3) .lh{display:none}
-  .sgrid .sgrp:nth-child(n+3) h4{padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:0}
+  /* 列の見出しは、左右それぞれのいちばん上のまとまりにだけ出す */
+  .sgrid .scol>.sgrp:not(:first-child) .lh{display:none}
+  .sgrid .scol>.sgrp:not(:first-child) h4{padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:0}
 }
 .sgrp.own{margin-top:18px}
+
+/* 能力値の「判定数」、戦闘能力値の「合計」：列の幅いっぱい・行の高さいっぱいまで大きくして、いちばん目立たせる */
+#s-ab .lr.keep>div[data-l="判定数"],#s-bt .lr.keep>div[data-l="合計"]{justify-content:stretch;align-self:stretch;padding-block:2px}
+#s-ab .lr .out.big,#s-bt .lr .out.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:38px;padding:0 4px;
+  font-size:28px;line-height:1;font-weight:800;letter-spacing:.01em;border-radius:8px;
+  background:color-mix(in srgb,var(--brass) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass) 45%,transparent)}
+#s-bt .lr .out.big{font-size:30px;min-height:42px}

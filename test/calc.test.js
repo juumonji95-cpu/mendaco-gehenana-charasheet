@@ -189,18 +189,22 @@ test('成長：移したキャラシの成長の記録は、使った分（5）�
   }
 });
 
-test('成長：記録に技能を書くとレベルが上がり、堕落リセットの回は何も成長しない', () => {
+test('成長：記録に技能を書くとレベルが上がり、堕落リセットの回も成長して、総ランク成長が1回分減る', () => {
   const s = newSheet(); s.race = '人間'; s.skills['隠密'].lv = 1;
   s.growth.push({ fp: 3, hp: 1, mp: 0, skill: '隠密', combat: '避け', reset: false });
+  s.arts = [{ n: '風術', ab: '敏捷力' }]; s.spells = [{ n: 'a', art: '風術', rank: 25 }];
   let r = calc(s);
   assert.equal(r.skills.find(x => x.n === '隠密').lv, 2);
   assert.equal(r.combat.find(x => x.n === '避け 基準③').lv, 1);
   assert.equal(r.hpGrow, 3);
+  assert.equal(r.rankGrowthDue, 2);
   assert.deepEqual(r.growthUse[0], { reset: false, fp: 3, used: 3, left: 0, errs: [] });
   s.growth[0].reset = true; r = calc(s);
-  assert.equal(r.skills.find(x => x.n === '隠密').lv, 1);
-  assert.equal(r.hpGrow, 0);
+  assert.equal(r.skills.find(x => x.n === '隠密').lv, 2);
+  assert.equal(r.hpGrow, 3);
   assert.equal(r.growthUse[0].reset, true);
+  assert.equal(r.rankGrowthDue, 1);
+  assert.equal(r.rankGrowthCut, 1);
 });
 
 test('成長：上限を超えた割り振りを知らせる（生命力・気力は2まで、FPが足りない）', () => {
