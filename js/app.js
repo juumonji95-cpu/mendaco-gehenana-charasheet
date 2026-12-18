@@ -548,9 +548,8 @@
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
-        <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
-        <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・JSON・複製・削除" title="キャラシコード・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
         : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
@@ -675,6 +674,20 @@
     document.addEventListener('click', e => { const el = tg(e); if (el) { e.preventDefault(); if (cur === el && e.detail) hide(); else show(el); } else if (cur) hide(); }, true);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) { hide(); } });
     addEventListener('scroll', () => { if (cur && !cur.matches(':focus')) hide(); }, { passive: true });
+  }
+
+  // ---- 一覧のカードの「…」の小窓（popover）：「…」の下に置き（スクロールしても付いていく）、開いたら1つ目の項目へ。項目を押したら閉じる
+  {
+    const stops = new Map();
+    document.addEventListener('toggle', e => {
+      const m = e.target; if (!m.matches || !m.matches('.menu[popover]')) return;
+      if (e.newState !== 'open') { stops.get(m)?.(); stops.delete(m); return; }
+      const btn = document.querySelector(`[popovertarget="${m.id}"]`), F = window.FloatingUIDOM;
+      if (btn && F) { const place = () => F.computePosition(btn, m, { strategy: 'fixed', placement: 'bottom-end', middleware: [F.offset(6), F.flip(), F.shift({ padding: 8 })] }).then(({ x, y }) => { m.style.left = x + 'px'; m.style.top = y + 'px'; });
+        stops.set(m, F.autoUpdate(btn, m, place)); }
+      m.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
+    }, true);
+    document.addEventListener('click', e => { const it = e.target.closest && e.target.closest('.menu[popover] button'); if (it) { const m = it.closest('[popover]'); try { m.hidePopover(); } catch (_) {} } }, true);
   }
 
   window.DH_TOAST = (m, o) => toast(m, o);
@@ -855,6 +868,7 @@
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
       }
       case 'gmLocal': gmAdd(tSheets().map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
+      case 'gmSp': { S.gmSpOpen = !S.gmSpOpen; b.setAttribute('aria-expanded', S.gmSpOpen); const t = $('#gmSp'); if (t) t.hidden = !S.gmSpOpen; return; }
       case 'gmTab': S.gmTab = b.dataset.id; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); $(`#v-gm [data-act="gmTab"][data-id="${S.gmTab}"]`)?.focus(); return;
       case 'gmGo': {
         S.gmTab = b.dataset.id; const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k);
@@ -1005,7 +1019,7 @@
       return `<div class="cks${g === '能力値' || g === '戦闘技能' ? ' c3' : ''}">${G.map(btn).join('')}</div>`;
     };
     $('#rChecks').innerHTML = !L.length ? '<p class="empty">種族を選ぶと、判定の一覧が出ます。「編集」で種族と能力値を入れてください。</p>'
-      : R.GRP.filter(g => g !== '闘技・魔術').map(g => { // 闘技・魔術は一覧に出さない（術技で振る）
+      : ['武器', '術技', '戦闘技能', '能力値', '一般技能'].map(g => { // 戦闘でよく振る武器・術技を上に。闘技・魔術は一覧に出さない（術技で振る）
         const G = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))); if (!G.length) return '';
         // 探しているときは、たたんだ群もひらいて見せる
         return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + '</details>';
@@ -1109,10 +1123,12 @@
   function renderGmTable() {
     const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = [];
     const sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
-    R.GRP.forEach(g => {
+    // GMがセッション中に見る順に。闘技・魔術は数が多いので、最初は閉じておく（押すと開く）
+    ['戦闘技能', '武器', '術技', '能力値', '一般技能', '闘技・魔術'].forEach(g => {
       const names = []; all.forEach(C2 => C2.filter(c => c.g === g).forEach(c => { if (!names.includes(c.n)) names.push(c.n); }));
       if (!names.length) return;
-      rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
+      if (g === '闘技・魔術') rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup"><button type="button" class="gtog" data-act="gmSp" aria-expanded="${!!S.gmSpOpen}" aria-controls="gmSp">${I('chevron-right')}${g}<small>${names.length}件</small></button></th></tr></tbody><tbody id="gmSp"${S.gmSpOpen ? '' : ' hidden'}>`);
+      else rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
       names.forEach(n => {
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
         const tot = vals.map(c => c ? c.dice * 10 + c.mod : -1e9), mx = Math.max(...tot), many = tot.filter(v => v === mx).length, have = vals.filter(Boolean).length;
