@@ -102,3 +102,10 @@ test('卓：知らない卓を指すキャラシは、最初の卓に入れる',
   const db = ST.shape({ tables: [{ id: 't1', name: 'A' }, { id: 't2', name: 'B' }], table: 't2', sheets: [{ id: 'x', table: 'nope', data: {} }] });
   assert.equal(db.sheets[0].table, 't1'); assert.equal(db.table, 't2');
 });
+
+test('PCの色：「なし」のキャラシには、卓の中で作った順に空いている色（PC1・PC2・PC3…）をつける', () => {
+  const mk = (id, table, pcNo) => ({ id, table, data: Object.assign(JSON.parse(JSON.stringify(pcs[0])), { pcNo }) });
+  const db = ST.shape({ tables: [{ id: 't1', name: 'A' }, { id: 't2', name: 'B' }], table: 't1',
+    sheets: [mk('a', 't1', ''), mk('b', 't1', '1'), mk('c', 't1', ''), mk('d', 't2', '')] });
+  assert.deepEqual(db.sheets.map(e => e.data.pcNo), ['2', '1', '3', '1'], '使われている色は避け、卓ごとに数える');
+});

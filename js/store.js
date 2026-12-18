@@ -55,6 +55,11 @@
     const first = tables[0].id, ids = new Set(tables.map(t => t.id));
     const sheets = (Array.isArray(db.sheets) ? db.sheets : []).filter(e => e && e.id)
       .map(e => ({ id: e.id, updatedAt: e.updatedAt || 0, table: ids.has(e.table) ? e.table : first, data: normalize(e.data) }));
+    // PCの色（PC番号）が「なし」のキャラシには、卓の中で作った順に、空いている番号（PC1ピンク・PC2青・PC3緑…）をつける
+    tables.forEach(t => {
+      const L = sheets.filter(e => e.table === t.id), used = new Set(L.map(e => String(e.data.pcNo || '')).filter(Boolean));
+      L.forEach(e => { if (e.data.pcNo) return; for (let k = 1; k <= SLOTS_MAX; k++) if (!used.has(String(k))) { e.data.pcNo = String(k); used.add(String(k)); return; } });
+    });
     const table = ids.has(db.table) ? db.table : first;
     return { tables, table, sheets, current: db.current || null };
   }

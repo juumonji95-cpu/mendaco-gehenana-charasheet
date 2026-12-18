@@ -9,6 +9,8 @@
   const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
   const tSheets = () => S.db.sheets.filter(e => e.table === tbl().id);
   const room = () => Math.max(0, tbl().slots - tSheets().length); // この卓に、あと何人作れるか
+  // 今の卓で空いている、いちばん小さいPC番号（PC1ピンク・PC2青・PC3緑…）
+  const nextPcNo = () => { const used = new Set(tSheets().map(e => String(e.data.pcNo || ''))); for (let k = 1; k <= 5; k++) if (!used.has(String(k))) return String(k); return ''; };
   const short = n => String(n || '').split('/')[0].trim();
   const fmt = v => (v == null || v === '' ? '—' : String(v));
   const sgn = v => { const x = Number(v); return !Number.isFinite(x) || x === 0 ? '0' : x > 0 ? '+' + x : '−' + Math.abs(x); };
@@ -129,7 +131,6 @@
     h += sec('s-basic', '基本情報', '', `<div class="grid">`
       + fld('PC名', inp('name', 'PC名', { ph: '例：シエル/Ciel' }), 'w2')
       + fld('PL名', inp('pl', 'PL名'))
-      + fld('PC番号（色）', sel('pcNo', 'PC番号（色）', [['', 'なし'], ...[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => [String(n), `PC${n}（${PCN[n]}）`])]))
       + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]))
       + fld('種族能力1', inp('raceAbilities.0', '種族能力1'))
       + fld('種族能力2', inp('raceAbilities.1', '種族能力2'))
@@ -139,6 +140,7 @@
       + fld('所持金', `<div class="unit moneyv"><output class="out big" data-o="v:money"></output><small>Di</small><a href="#s-money" data-jump class="hint">収支の記録で計算</a></div>`)
       + s.creeds.map((c, i) => fld(`信条${i + 1}`, `<div class="creed">${inp(`creeds.${i}.n`, `信条${i + 1}`)}${sel(`creeds.${i}.v`, `信条${i + 1}の肯定・否定`, ['肯定', '否定'])}</div>`, 'w2')).join('')
       + fld('堕落P', corruptionBoxes(s), 'w2')
+      + `<fieldset class="fld swatches"><legend>PCの色</legend><div class="row">${[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => `<label class="sw" style="--pc:${PCC[n]}"><input type="radio" name="pcno" value="${n}" data-p="pcNo"${String(s.pcNo) === String(n) ? ' checked' : ''}><span class="swd" aria-hidden="true"></span><span class="sr">PC${n}（${PCN[n]}）</span></label>`).join('')}<span class="hint" data-o="pcname"></span></div></fieldset>`
       + fld('メモ', txt('memo', 'メモ', 'HO、口調、外見など'), 'wall')
       + `</div>`);
 
@@ -350,7 +352,8 @@
     };
     $$('#v-edit [data-o]').forEach(el => {
       const k = el.dataset.o;
-      if (k === 'dot') { el.style.setProperty('--pc', PCC[s.pcNo] || PCC['']); return; }
+      if (k === 'dot') { el.style.setProperty('--pc', PCC[s.pcNo] || PCC['']); el.closest('h2')?.style.setProperty('--pc', PCC[s.pcNo] || PCC['']); return; }
+      if (k === 'pcname') { el.textContent = s.pcNo ? `PC${s.pcNo}（${PCN[s.pcNo]}）` : ''; return; }
       const v = val(k);
       if (!k.startsWith('f:') && /:(lvGrow|grow)$/.test(k)) { el.textContent = v ? '+' + v : ''; return; }
       if (k.startsWith('gu:')) { el.classList.toggle('warn', /まで|足りません|マイナス/.test(v)); }
@@ -515,7 +518,7 @@
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
-      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
+      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
         <div class="row"><button type="button" class="btn pri" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
         <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
@@ -639,7 +642,7 @@
       if (!list.length) return fail(`PCの人数（${tbl().slots}人）がいっぱいです。人数を増やすか、いらないキャラシを削除してから読み込んでください`);
       msg = `${list.length}人分を読み込みました（人数の上限のため、残り${skipped}人は読み込んでいません）：${list.map(s => short(s.name) || '名前のないPC').join('、')}`;
     }
-    list.forEach(s => S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: ST.normalize(s) }));
+    list.forEach(s => { const d = ST.normalize(s); if (!d.pcNo || tSheets().some(e => e.data.pcNo === d.pcNo)) d.pcNo = nextPcNo(); S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: d }); });
     S.db.current = S.db.sheets[S.db.sheets.length - list.length].id;
     saveNow(); renderList();
     const m = $('#inMsg'); if (m) { m.textContent = msg; m.classList.remove('bad'); }
@@ -725,7 +728,7 @@
       }
       case 'new': {
         if (!room()) return;
-        const ns = C.newSheet(); ns.ledger[0].amount = tbl().startMoney; // 卓の初期所持金
+        const ns = C.newSheet(); ns.ledger[0].amount = tbl().startMoney; ns.pcNo = nextPcNo(); // 卓の初期所持金、空いているPCの色
         const e2 = { id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: ns };
         S.db.sheets.push(e2); S.db.current = e2.id; saveNow(); go('edit'); return;
       }
@@ -782,7 +785,7 @@
       case 'gmClear': if (!confirm('GM画面のPCを全員外しますか？（PLのキャラシそのものは消えません）')) return; tbl().gm = []; S.gmTab = null; saveNow(); renderGm(); return;
       case 'dup': {
         if (!room()) return;
-        const copyData = ST.normalize(JSON.parse(JSON.stringify(target.data))); copyData.name = (copyData.name || '名前のないPC') + '（コピー）';
+        const copyData = ST.normalize(JSON.parse(JSON.stringify(target.data))); copyData.name = (copyData.name || '名前のないPC') + '（コピー）'; copyData.pcNo = nextPcNo();
         S.db.sheets.splice(S.db.sheets.indexOf(target) + 1, 0, { id: ST.newId(), updatedAt: Date.now(), table: target.table, data: copyData }); saveNow(); renderList(); return;
       }
       case 'remove': {
