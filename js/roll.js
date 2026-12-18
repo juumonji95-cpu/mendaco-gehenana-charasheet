@@ -113,16 +113,15 @@
   function palette(sheet, r) {
     const L = checks(sheet, r), out = [`◆${nameOf(sheet)}（増加・修正は、振る前に＋0のところを書きかえてね）`];
     const lines = c => (c.kind === 'GA' ? targetsFor(c, 'GA').map(x => `${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`) : [varCommand(c, { kind: c.kind })]);
-    // 一般技能は全部出す（ふつうのままのものは能力値の変数で振る）。闘技・魔術は、それぞれの術技の下に並べる
+    // 一般技能は、割り振った（レベル・補正がある・自分で足した）ものだけ出す。闘技・魔術は、それぞれの術技の下に名称・機会・消費・効果だけを並べる
     GRP.filter(g => g !== '闘技・魔術').forEach(g => {
-      const G = L.filter(c => c.g === g); if (!G.length) return;
+      const G = L.filter(c => c.g === g && varied(c)); if (!G.length) return;
       out.push(`■${g}`);
       G.forEach(c => {
         out.push(...lines(c));
-        if (g === '術技') L.filter(x => x.g === '闘技・魔術' && x.art === c.art).forEach(x => out.push(spellCommand(x)));
+        if (g === '術技') L.filter(x => x.g === '闘技・魔術' && x.art === c.art).forEach(x => out.push(spellLine(x.spell)));
       });
     });
-    out.push('■その他', '1D6', '2D6');
     return out.join('\n');
   }
   function gearText(sheet, r) {
