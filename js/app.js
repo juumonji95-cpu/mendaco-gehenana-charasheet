@@ -931,7 +931,7 @@
       return `<div class="cks${g === '能力値' || g === '戦闘技能' ? ' c3' : ''}">${G.map(btn).join('')}</div>`;
     };
     $('#rChecks').innerHTML = !L.length ? '<p class="empty">種族を選ぶと、判定の一覧が出ます。「編集」で種族と能力値を入れてください。</p>'
-      : R.GRP.map(g => {
+      : R.GRP.filter(g => g !== '闘技・魔術').map(g => { // 闘技・魔術は一覧に出さない（術技で振る）
         const G = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))); if (!G.length) return '';
         // 探しているときは、たたんだ群もひらいて見せる
         return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + '</details>';

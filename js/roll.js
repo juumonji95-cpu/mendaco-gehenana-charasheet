@@ -95,26 +95,31 @@
   // ココフォリアの変数を使う形：判定数だけ変数（{隠密}）にして、増加と修正はツールで決めた数をそのまま入れる
   //   通常判定 {隠密}G4+0、戦闘判定 ({刀術}+0)GA3+0（＋0 も書く。ココフォリアでその数を書きかえやすいように）
   const signed = n => (n < 0 ? '-' : '+') + Math.abs(n);
+  // 変数の名前：一般技能でレベルも補正もない（ふつうのままの）ものは、能力値の変数（{筋力} など）で振る。判定数は能力値と同じなので
+  const varOf = c => (c.g === '一般技能' && !varied(c) ? lab(c.ab) : c.v);
   function varCommand(c, o) {
     const t = c.fixed || (o.kind === 'GA' ? (o.t || defaultTarget(c, 'GA')) : NORMAL_T);
     const m = c.mod + (o.m || 0), x = o.x || 0;
-    const head = o.kind === 'GA' ? `({${c.v}}${signed(x)})` : `{${c.v}}`;
+    const head = o.kind === 'GA' ? `({${varOf(c)}}${signed(x)})` : `{${varOf(c)}}`;
     return `${head}${o.kind}${t}${signed(m)} ${c.br[0]}${c.n}${c.br[1]}`;
   }
   // 一般技能のうち、ふつう（能力値そのまま）から変わっているもの：レベルがある・補正がある・自分で足した技能
-  const varied = c => c.g !== '一般技能' || c.extra || c.lv > 0 || c.mod !== 0;
+  function varied(c) { return c.g !== '一般技能' || c.extra || c.lv > 0 || c.mod !== 0; }
   // 闘技・魔術の1行（名称・機会・消費・効果）
   const oneLine = v => String(v || '').replace(/\s*\n\s*/g, '　').trim();
-  const spellLine = sp => [`《${sp.n}》`, sp.when, sp.cost, oneLine(sp.eff)].filter(Boolean).join('／');
+  const spellLine = sp => [`《${oneLine(sp.n)}》`, oneLine(sp.when), oneLine(sp.cost), oneLine(sp.eff)].filter(Boolean).join('／');
+  // 闘技・魔術の行：その術技で振るコマンドに、名称・機会・消費・効果をつける（戦闘判定の術技は「牽制」の基準値で）
+  const spellCommand = c => `${varCommand(c, { kind: c.kind, t: defaultTarget(c, c.kind) })}`.replace(/ 《[^》]*》$/, '') + ' ' + spellLine(c.spell);
   function palette(sheet, r) {
     const L = checks(sheet, r), out = [`◆${nameOf(sheet)}（増加・修正は、振る前に＋0のところを書きかえてね）`];
-    GRP.forEach(g => {
-      const G = L.filter(c => c.g === g && varied(c)); if (!G.length) return;
+    const lines = c => (c.kind === 'GA' ? targetsFor(c, 'GA').map(x => `${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`) : [varCommand(c, { kind: c.kind })]);
+    // 一般技能は全部出す（ふつうのままのものは能力値の変数で振る）。闘技・魔術は、それぞれの術技の下に並べる
+    GRP.filter(g => g !== '闘技・魔術').forEach(g => {
+      const G = L.filter(c => c.g === g); if (!G.length) return;
       out.push(`■${g}`);
       G.forEach(c => {
-        if (c.g === '闘技・魔術') out.push(spellLine(c.spell));
-        else if (c.kind === 'GA') targetsFor(c, 'GA').forEach(x => out.push(`${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`));
-        else out.push(varCommand(c, { kind: c.kind }));
+        out.push(...lines(c));
+        if (g === '術技') L.filter(x => x.g === '闘技・魔術' && x.art === c.art).forEach(x => out.push(spellCommand(x)));
       });
     });
     out.push('■その他', '1D6', '2D6');
@@ -131,7 +136,8 @@
     r = r || C.calc(sheet);
     const L = checks(sheet, r), seen = new Set();
     const params = [{ label: '装甲値', value: String(r.armor.total ?? '') }];
-    L.forEach(c => { if (seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(c.dice) }); });
+    // 変数：ふつうのままの一般技能は能力値の変数で振るので、変数を作らない
+    L.forEach(c => { if (!varied(c) || seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(c.dice) }); });
     const creeds = (sheet.creeds || []).filter(c => c.n);
     const gear = gearText(sheet, r);
     const memo = [`PL：${sheet.pl || '-'}　種族：${sheet.race || '-'}　総ランク：${r.rankTotal ?? '-'}`,
@@ -141,7 +147,7 @@
       params, commands: palette(sheet, r) } };
   }
 
-  const API = { weaponDice, spellLine, varied, comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
+  const API = { weaponDice, spellLine, spellCommand, varOf, varied, comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
   if (isNode) module.exports = API;
   else root.DH_ROLL = API;
 })(typeof window !== 'undefined' ? window : globalThis);
