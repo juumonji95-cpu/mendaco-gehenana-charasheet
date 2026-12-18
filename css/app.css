@@ -363,3 +363,14 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .goroll{color:var(--brass)}
 .gosp{margin:6px 0 2px;min-height:44px}
 #achIn{width:7em;flex:none}
+
+/* 卓の帯 */
+.tbar .row{gap:8px 12px}
+.tsel{display:inline-flex;align-items:center;gap:8px}
+.tsel .ic{color:var(--brass)}
+.tsel select{width:auto;min-width:11em;font-weight:700}
+.tsum{flex:1;min-width:12em}
+.count .ic{width:14px;height:14px;vertical-align:-2px;margin-right:3px;color:var(--brass)}
+.tform{border-top:1px solid var(--line);margin-top:12px}
+.ehead h2{flex-wrap:wrap;row-gap:6px}
+.ehead h2 .count{font-size:14px}

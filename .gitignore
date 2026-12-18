@@ -1,5 +1,5 @@
 # 参考ファイル（今までのキャラシ・PL名を含む）は公開しない
-reference/
+/reference
 # デザイン点検（Impeccable）の作業ファイル
 .impeccable/
 node_modules/

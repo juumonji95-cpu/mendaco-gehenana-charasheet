@@ -54,7 +54,7 @@ test('PCの人数：1〜5に収まり、決まっていなければ4', () => {
   assert.equal(ST.clampSlots(9), 5);
   assert.equal(ST.clampSlots('3'), 3);
   assert.equal(ST.clampSlots('abc'), 4);
-  assert.equal(ST.load().slots, 4); // Node には localStorage がないので初期値
+  assert.equal(ST.load().tables[0].slots, 4); // Node には localStorage がないので初期値
 });
 
 test('GM：まとめて貼った文章からキャラシコードを全部取り出せる', async () => {
@@ -84,4 +84,21 @@ test('成長：古い形（技能の lv が合計）を読み込むと「作成�
   assert.deepEqual(s.growth.map(g => g.fp), [3, 3], '使った分が3以下ならルールの3');
   assert.deepEqual(ST.normalize(s), s, '2回読み込んでも変わらない');
   assert.equal(ST.normalize({ version: 2, growth: [{ hp: 1 }] }).growth[0].fp, 3);
+});
+
+test('卓：古い保存データ（卓なし）は、全部を「ドキサバ」の卓にまとめる。人数・GM画面・キャラシは残る', () => {
+  const old = { sheets: [{ id: 'a', data: pcs[0] }, { id: 'b', data: pcs[1] }], current: 'b', slots: 3, gm: [{ id: 'g1', addedAt: 1, data: pcs[2] }] };
+  const db = ST.shape(old);
+  assert.equal(db.tables.length, 1);
+  const t = db.tables[0];
+  assert.equal(t.name, 'ドキサバ'); assert.equal(t.scenario, ST.DEFAULT_SCENARIO); assert.equal(t.slots, 3); assert.equal(t.startMoney, 1000);
+  assert.deepEqual(t.gm.map(e => e.data.name), [pcs[2].name]);
+  assert.ok(db.sheets.every(e => e.table === t.id));
+  assert.equal(db.table, t.id); assert.equal(db.current, 'b');
+  assert.deepEqual(ST.shape(JSON.parse(JSON.stringify(db))), db, '今の形はそのまま');
+});
+
+test('卓：知らない卓を指すキャラシは、最初の卓に入れる', () => {
+  const db = ST.shape({ tables: [{ id: 't1', name: 'A' }, { id: 't2', name: 'B' }], table: 't2', sheets: [{ id: 'x', table: 'nope', data: {} }] });
+  assert.equal(db.sheets[0].table, 't1'); assert.equal(db.table, 't2');
 });

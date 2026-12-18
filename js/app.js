@@ -5,13 +5,16 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--rose)', 5: 'var(--p4)' };
   const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'ローズ', 5: '紫' };
-  const room = () => Math.max(0, S.db.slots - S.db.sheets.length); // あと何人作れるか
+  // 卓：今の卓と、その卓のキャラシ
+  const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
+  const tSheets = () => S.db.sheets.filter(e => e.table === tbl().id);
+  const room = () => Math.max(0, tbl().slots - tSheets().length); // この卓に、あと何人作れるか
   const short = n => String(n || '').split('/')[0].trim();
   const fmt = v => (v == null || v === '' ? '—' : String(v));
   const sgn = v => { const x = Number(v); return !Number.isFinite(x) || x === 0 ? '0' : x > 0 ? '+' + x : '−' + Math.abs(x); };
 
   const S = { open: new WeakSet(), howOpen: false, db: ST.load(), view: 'list', saveT: null, r: { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }, gmTab: null };
-  const gmEntry = () => S.db.gm.find(e => e.id === S.gmTab) || null;
+  const gmEntry = () => tbl().gm.find(e => e.id === S.gmTab) || null;
   // 判定ビルダーが見ているキャラシ：GM画面ならGMが選んだPC、それ以外は自分のキャラシ
   const rollSheet = () => (S.view === 'gm' ? (gmEntry() || {}).data : sh());
   // GM画面のPCの色：PC番号があればその色、なければ並び順
@@ -115,7 +118,7 @@
     h += sec('s-basic', '基本情報', '', `<div class="grid">`
       + fld('PC名', inp('name', 'PC名', { ph: '例：シエル/Ciel' }), 'w2')
       + fld('PL名', inp('pl', 'PL名'))
-      + fld('PC番号（色）', sel('pcNo', 'PC番号（色）', [['', 'なし'], ...[1, 2, 3, 4, 5].filter(n => n <= S.db.slots || String(n) === String(s.pcNo)).map(n => [String(n), `PC${n}（${PCN[n]}）`])]))
+      + fld('PC番号（色）', sel('pcNo', 'PC番号（色）', [['', 'なし'], ...[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => [String(n), `PC${n}（${PCN[n]}）`])]))
       + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]))
       + fld('種族能力1', inp('raceAbilities.0', '種族能力1'))
       + fld('種族能力2', inp('raceAbilities.1', '種族能力2'))
@@ -379,27 +382,78 @@
     });
   }
 
+  // ---- 卓の帯（一覧とGM画面の上）：切り替え・作る・設定
+  function tableBar() {
+    const t = tbl(), n = S.db.sheets.filter(e => e.table === t.id).length, canDel = S.db.tables.length > 1 && !n && !t.gm.length;
+    return `<section class="card tbar mb16" aria-labelledby="tbar-h"><div class="row">
+        <h3 id="tbar-h" class="sr">卓</h3>
+        <label class="tsel">${I('dice-5')}<span class="sr">今の卓</span><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <span class="msg tsum">${esc([t.scenario || 'シナリオ未設定', `PC ${t.slots}人`, `初期所持金 ${Number(t.startMoney).toLocaleString('ja-JP')}Di`].join('・'))}</span>
+        <button type="button" class="btn sm" data-act="tblEdit" aria-expanded="${!!S.tblEdit}" aria-controls="tblForm">${I('pencil')}卓の設定</button>
+        <button type="button" class="btn sm" data-act="tblNew">${ICON.plus}卓を作る</button></div>
+      <div id="tblForm" class="tform"${S.tblEdit ? '' : ' hidden'}>
+        <div class="grid mt12">
+          <label class="fld"><span>卓の名前</span><input type="text" data-tf="name" value="${esc(t.name)}" autocomplete="off"></label>
+          <label class="fld w2"><span>シナリオ</span><input type="text" data-tf="scenario" value="${esc(t.scenario)}" autocomplete="off" placeholder="シナリオ名"></label>
+          <label class="fld"><span>初期所持金（新しく作るキャラシ）</span><div class="unit"><input type="number" step="1" min="0" data-tf="startMoney" value="${esc(t.startMoney)}"><small>Di</small></div></label>
+        </div>
+        <div class="row mt12"><span id="lbSlots" class="strong">PCの人数</span>
+          <div class="seg" role="group" aria-labelledby="lbSlots">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-act="slots" data-n="${k}" aria-pressed="${k === t.slots}">${k}人</button>`).join('')}</div>
+          <span class="msg">この卓で作れるPCの数と、PC番号（PC1〜PC${t.slots}）・GM画面に並べる数です。</span></div>
+        <div class="row mt12"><button type="button" class="btn danger sm" data-act="tblDel"${canDel ? '' : ' disabled aria-describedby="tblDelNote"'}>${ICON.del}この卓を消す</button>
+          ${canDel ? '' : `<span class="msg" id="tblDelNote">${S.db.tables.length > 1 ? '卓を消すには、先にキャラシを別の卓へ移すか削除して、GM画面も空にしてください' : '卓が1つだけのときは消せません'}</span>`}</div>
+      </div></section>`;
+  }
+  function switchTable(id) {
+    if (!S.db.tables.some(t => t.id === id)) return;
+    S.db.table = id; const L = tSheets();
+    if (!L.some(e => e.id === S.db.current)) { S.db.current = (L[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
+    S.gmTab = null; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '', ach: '' };
+    saveNow(); rerenderTableViews(); navRender();
+  }
+  const rerenderTableViews = () => { if (S.view === 'gm') renderGm(); else renderList(); };
+  document.addEventListener('change', e => {
+    if (e.target.id === 'tblSel') { switchTable(e.target.value); $('#tblSel')?.focus(); return; }
+    const mv = e.target.dataset && e.target.dataset.move;
+    if (mv && e.target.value) {
+      const en = S.db.sheets.find(x => x.id === mv), to = S.db.tables.find(t => t.id === e.target.value); if (!en || !to) return;
+      if (S.db.sheets.filter(x => x.table === to.id).length >= to.slots) { toast(`「${to.name}」は人数いっぱいです（PC ${to.slots}人）。卓の設定で人数を増やしてから移してください`); e.target.value = ''; return; }
+      const from = en.table; en.table = to.id;
+      if (S.db.current === en.id) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
+      saveNow(); renderList(); navRender();
+      toast(`「${short(en.data.name) || '名前のないPC'}」を「${to.name}」へ移しました`, { undo: () => { en.table = from; saveNow(); renderList(); navRender(); } });
+    }
+  });
+  // 卓の設定の入力（名前・シナリオ・初期所持金）
+  document.addEventListener('input', e => {
+    const f = e.target.dataset && e.target.dataset.tf; if (!f) return;
+    const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+    clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400);
+    const opt = $(`#tblSel option[value="${t.id}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
+    const sum = $('.tsum'); if (sum) sum.textContent = [t.scenario || 'シナリオ未設定', `PC ${t.slots}人`, `初期所持金 ${Number(t.startMoney).toLocaleString('ja-JP')}Di`].join('・');
+  });
+
   // ---- 一覧画面
   function renderList() {
-    const L = S.db.sheets;
+    $('#v-gm').innerHTML = ''; // 卓の帯は一覧とGM画面の両方にあるので、同じidが2つにならないよう片方は空にする
+    const L = tSheets();
     const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const full = room() === 0;
-    $('#v-list').innerHTML = `<div class="ehead"><h2 id="h-list">キャラシ一覧<small class="tag count">${L.length}／${S.db.slots}人</small></h2><button type="button" class="btn pri" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新しく作る</button></div>
-      <div class="card mb16"><div class="row"><span id="lbSlots" class="strong">PCの人数</span>
-        <div class="seg" role="group" aria-labelledby="lbSlots">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="slots" data-n="${n}" aria-pressed="${n === S.db.slots}">${n}人</button>`).join('')}</div>
-        <span class="msg">作れるPCの数と、PC番号（PC1〜PC${S.db.slots}）・GM画面で並べる数がこの人数になります。</span></div>
-        ${L.length > S.db.slots ? `<p class="msg bad mt8 mb0">今のキャラシ（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg mt8 mb0" id="fullMsg">人数いっぱいです。増やすときは上の人数を変えてください。</p>` : ''}</div>
+    $('#v-list').innerHTML = `<div class="ehead"><h2 id="h-list">キャラシ一覧<small class="tag count">${I('dice-5')}${esc(tbl().name)}</small><small class="tag count">${L.length}／${tbl().slots}人</small></h2><button type="button" class="btn pri" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新しく作る</button></div>
+      ${tableBar()}
+        ${L.length > tbl().slots ? `<p class="msg bad mb16">この卓のキャラシ（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg mb16" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定」でPCの人数を変えてください。</p>` : ''}
       <p class="lead">キャラシはこのブラウザに自動で保存されます。ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で書き出しておいてください。</p>
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" aria-labelledby="cs-${e.id}">
         <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
         <div class="row"><button type="button" class="btn pri" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
         <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
-        <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div></article>`; }).join('')}</div>`
-        : `<p class="empty">まだキャラシがありません。「新しく作る」か、下から読み込んでください。</p>`}
+        <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
+        : `<p class="empty">この卓にはまだキャラシがありません。「新しく作る」か、下から読み込んでください。${S.db.tables.length > 1 ? 'ほかの卓のキャラシは、上で卓を切り替えると見られます。' : ''}</p>`}
       <div class="lgrid">
         <div class="card"><h3>読み込む</h3>
-          <p class="lead">読み込んだキャラシは、一覧に新しく足されます（今あるものは上書きしません）。</p>
+          <p class="lead">読み込んだキャラシは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
           <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
           <div class="row mt8"><button type="button" class="btn pri" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
@@ -409,7 +463,7 @@
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
           <p class="msg mt10" id="inMsg" role="status"></p></div>
         <div class="card"><h3>まとめて書き出す</h3>
-          <p class="lead">このブラウザにあるキャラシ全部を、1つのJSONファイルにします。別のPCに移すときや、念のための控えに。</p>
+          <p class="lead">今の卓（${esc(tbl().name)}）のキャラシ全部を、1つのJSONファイルにします。別のPCに移すときや、念のための控えに。</p>
           <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}全員分をJSONで保存</button></div>
       </div>`;
   }
@@ -505,10 +559,10 @@
     const skipped = Math.max(0, list.length - room());
     if (skipped) {
       list = list.slice(0, room());
-      if (!list.length) return fail(`PCの人数（${S.db.slots}人）がいっぱいです。人数を増やすか、いらないキャラシを削除してから読み込んでください`);
+      if (!list.length) return fail(`PCの人数（${tbl().slots}人）がいっぱいです。人数を増やすか、いらないキャラシを削除してから読み込んでください`);
       msg = `${list.length}人分を読み込みました（人数の上限のため、残り${skipped}人は読み込んでいません）：${list.map(s => short(s.name) || '名前のないPC').join('、')}`;
     }
-    list.forEach(s => S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), data: ST.normalize(s) }));
+    list.forEach(s => S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: ST.normalize(s) }));
     S.db.current = S.db.sheets[S.db.sheets.length - list.length].id;
     saveNow(); renderList();
     const m = $('#inMsg'); if (m) { m.textContent = msg; m.classList.remove('bad'); }
@@ -564,12 +618,23 @@
         renderEdit(); $(`#v-edit [data-act="togAll"][data-list="${list}"]`)?.focus(); return;
       }
       case 'slots': {
-        S.db.slots = ST.clampSlots(b.dataset.n); saveNow(); renderList();
-        $(`#v-list [data-act="slots"][data-n="${S.db.slots}"]`)?.focus(); return;
+        tbl().slots = ST.clampSlots(b.dataset.n); saveNow(); rerenderTableViews();
+        $(`[data-act="slots"][data-n="${tbl().slots}"]`)?.focus(); return;
+      }
+      case 'tblEdit': S.tblEdit = !S.tblEdit; rerenderTableViews(); $('[data-act="tblEdit"]')?.focus(); return;
+      case 'tblNew': {
+        const t = ST.newTable({ name: `卓${S.db.tables.length + 1}`, scenario: '' }); S.db.tables.push(t); S.tblEdit = true;
+        switchTable(t.id); const f = $('[data-tf="name"]'); f?.focus(); f?.select(); return;
+      }
+      case 'tblDel': {
+        const t = tbl(); if (S.db.tables.length < 2 || S.db.sheets.some(x => x.table === t.id) || t.gm.length) return;
+        if (!confirm(`卓「${t.name}」を消しますか？`)) return;
+        S.db.tables = S.db.tables.filter(x => x !== t); S.tblEdit = false; switchTable(S.db.tables[0].id); toast(`卓「${t.name}」を消しました`); return;
       }
       case 'new': {
         if (!room()) return;
-        const e2 = { id: ST.newId(), updatedAt: Date.now(), data: C.newSheet() };
+        const ns = C.newSheet(); ns.ledger[0].amount = tbl().startMoney; // 卓の初期所持金
+        const e2 = { id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: ns };
         S.db.sheets.push(e2); S.db.current = e2.id; saveNow(); go('edit'); return;
       }
       case 'open': S.db.current = b.dataset.id; saveNow(); $('#v-edit').innerHTML = ''; go('edit'); return;
@@ -609,7 +674,7 @@
         for (const c of codes) { try { list.push(await ST.decode(c)); } catch (err) { bad.push(c.slice(0, 12) + '…'); } }
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
       }
-      case 'gmLocal': gmAdd(S.db.sheets.map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
+      case 'gmLocal': gmAdd(tSheets().map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
       case 'gmTab': S.gmTab = b.dataset.id; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); $(`#v-gm [data-act="gmTab"][data-id="${S.gmTab}"]`)?.focus(); return;
       case 'gmGo': {
         S.gmTab = b.dataset.id; const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k);
@@ -617,21 +682,21 @@
         renderGm(); $('#bld')?.scrollIntoView({ block: 'start' }); $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`)?.focus({ preventScroll: true }); return;
       }
       case 'gmRemove': {
-        const e = gmEntry(); if (!e) return; const at = S.db.gm.indexOf(e);
-        S.db.gm = S.db.gm.filter(x => x !== e); S.gmTab = (S.db.gm[0] || {}).id || 'table'; saveNow(); renderGm(); $('#v-gm [data-act="gmTab"]')?.focus();
-        toast(`「${short(e.data.name) || '名前のないPC'}」をGM画面から外しました`, { undo: () => { if (S.db.gm.length >= S.db.slots) return; S.db.gm.splice(at, 0, e); S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
+        const e = gmEntry(); if (!e) return; const at = tbl().gm.indexOf(e);
+        tbl().gm = tbl().gm.filter(x => x !== e); S.gmTab = (tbl().gm[0] || {}).id || 'table'; saveNow(); renderGm(); $('#v-gm [data-act="gmTab"]')?.focus();
+        toast(`「${short(e.data.name) || '名前のないPC'}」をGM画面から外しました`, { undo: () => { if (tbl().gm.length >= tbl().slots) return; tbl().gm.splice(at, 0, e); S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
         return;
       }
-      case 'gmClear': if (!confirm('GM画面のPCを全員外しますか？（PLのキャラシそのものは消えません）')) return; S.db.gm = []; S.gmTab = null; saveNow(); renderGm(); return;
+      case 'gmClear': if (!confirm('GM画面のPCを全員外しますか？（PLのキャラシそのものは消えません）')) return; tbl().gm = []; S.gmTab = null; saveNow(); renderGm(); return;
       case 'dup': {
         if (!room()) return;
         const copyData = ST.normalize(JSON.parse(JSON.stringify(target.data))); copyData.name = (copyData.name || '名前のないPC') + '（コピー）';
-        S.db.sheets.splice(S.db.sheets.indexOf(target) + 1, 0, { id: ST.newId(), updatedAt: Date.now(), data: copyData }); saveNow(); renderList(); return;
+        S.db.sheets.splice(S.db.sheets.indexOf(target) + 1, 0, { id: ST.newId(), updatedAt: Date.now(), table: target.table, data: copyData }); saveNow(); renderList(); return;
       }
       case 'remove': {
         if (!confirm(`「${short(target.data.name) || '名前のないPC'}」を削除しますか？\nこのブラウザから消えます（書き出したコードやJSONは残ります）。`)) return;
         S.db.sheets = S.db.sheets.filter(x => x !== target);
-        if (S.db.current === target.id) { S.db.current = (S.db.sheets[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
+        if (S.db.current === target.id) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
         saveNow(); renderList(); navRender(); $('#v-list [data-act="new"]').focus(); return;
       }
       case 'code': {
@@ -641,7 +706,7 @@
         return;
       }
       case 'json': if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); if (msgEl) { msgEl.textContent = 'JSONファイルを保存しました'; msgEl.classList.remove('bad'); } } return;
-      case 'jsonAll': { const d = new Date(); download(`DEADHEATキャラシ_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(S.db.sheets.map(x => x.data))); return; }
+      case 'jsonAll': { const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); return; }
       case 'pickFile': $('#inFile').click(); return;
       case 'readCode': {
         const v = $('#inCode').value.trim(); if (!v) return fail('キャラシコードを貼り付けてください');
@@ -809,25 +874,26 @@
     let add = 0, upd = 0, skip = 0; let last = null;
     list.forEach(d => {
       const name = short(d.name);
-      const old = name ? S.db.gm.find(e => short(e.data.name) === name) : null;
+      const old = name ? tbl().gm.find(e => short(e.data.name) === name) : null;
       if (old) { old.data = ST.normalize(d); old.addedAt = Date.now(); upd++; last = old.id; }
-      else if (S.db.gm.length < S.db.slots) { const e = { id: ST.newId(), addedAt: Date.now(), data: ST.normalize(d) }; S.db.gm.push(e); add++; last = e.id; }
+      else if (tbl().gm.length < tbl().slots) { const e = { id: ST.newId(), addedAt: Date.now(), data: ST.normalize(d) }; tbl().gm.push(e); add++; last = e.id; }
       else skip++;
     });
     if (last) S.gmTab = last;
     saveNow(); renderGm();
-    gmMsg([add && `${add}人を並べました`, upd && `${upd}人を最新のキャラシに差しかえました`, skip && `PCの人数（${S.db.slots}人）を超える${skip}人は並べていません`].filter(Boolean).join('。') + (extra || '') || '並べるキャラシがありませんでした', !!skip && !add && !upd);
+    gmMsg([add && `${add}人を並べました`, upd && `${upd}人を最新のキャラシに差しかえました`, skip && `PCの人数（${tbl().slots}人）を超える${skip}人は並べていません`].filter(Boolean).join('。') + (extra || '') || '並べるキャラシがありませんでした', !!skip && !add && !upd);
   }
   function renderGm() {
-    const L = S.db.gm;
+    $('#v-list').innerHTML = '';
+    const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
     const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${e.id}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i>${esc(short(e.data.name) || '名前のないPC')}</button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
-    $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count">${L.length}／${S.db.slots}人</small></h2></div>
+    $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count">${I('dice-5')}${esc(tbl().name)}</small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar()}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>
-        <p class="lead">PLから受け取ったキャラシコードを貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは「PCの人数」（一覧画面で設定、今は${S.db.slots}人）まで。</p>
+        <p class="lead">PLから受け取ったキャラシコードを貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
         <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH1:…&#10;DH1:…"></textarea></label>
-        <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmLocal"${S.db.sheets.length ? '' : ' disabled'}>${I('users')}このブラウザのキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
+        <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmLocal"${tSheets().length ? '' : ' disabled'}>${I('users')}この卓の自分のキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
         <p class="msg mt8 mb0" id="gmMsg" role="status"></p></details>
       ${L.length ? `<div class="gtabs" role="group" aria-label="見るPC">${tabs}</div><div id="gmBody"></div>` : '<p class="empty">まだだれも並んでいません。上にキャラシコードを貼ってください。</p>'}`;
     if (!L.length) return;
@@ -839,7 +905,7 @@
   }
   // 判定数の早見表
   function renderGmTable() {
-    const L = S.db.gm, all = L.map(e => R.checks(e.data)), rows = [];
+    const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = [];
     const sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
     R.GRP.forEach(g => {
       const names = []; all.forEach(C2 => C2.filter(c => c.g === g).forEach(c => { if (!names.includes(c.n)) names.push(c.n); }));
@@ -906,6 +972,8 @@
   }
 
   // ---- はじまり
+  // 開いていたキャラシが今の卓にないときは、今の卓の最初のキャラシにする
+  if (entry() && entry().table !== tbl().id) S.db.current = (tSheets()[0] || {}).id || null;
   if (S.db.ok) status(S.db.sheets.length ? 'このブラウザに保存されたキャラシを開きました' : 'キャラシはこのブラウザに自動で保存されます', 'ok');
   else status('ブラウザに保存できない設定です。書き出しを忘れずに', 'bad');
   route();

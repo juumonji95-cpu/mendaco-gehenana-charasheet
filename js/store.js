@@ -40,29 +40,38 @@
     return o;
   }
 
+  // ---- 卓：卓ごとに名前・シナリオ・PCの人数・初期所持金と、GM画面に並べたPCを持つ。キャラシはどれかの卓に入る
+  const DEFAULT_SCENARIO = '新ドキドキサバイバル 海と欲望のDEAD HEAT！！〜All In on Baccarat〜';
+  const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function newTable(o = {}) {
+    return { id: o.id || 't' + newId().slice(1), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
+      slots: clampSlots(o.slots ?? SLOTS_DEFAULT), startMoney: Math.max(0, Number(o.startMoney ?? D.START_MONEY) || 0),
+      gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: e.id, addedAt: e.addedAt || 0, data: normalize(e.data) })) };
+  }
+  // 読み込んだ保存データを、今の形（卓あり）にそろえる。卓がない古い形は、全部を「ドキサバ」の卓にまとめる
+  function shape(db) {
+    let tables = Array.isArray(db.tables) ? db.tables.filter(t => t && t.id).map(newTable) : [];
+    if (!tables.length) tables = [newTable({ slots: db.slots, gm: db.gm })];
+    const first = tables[0].id, ids = new Set(tables.map(t => t.id));
+    const sheets = (Array.isArray(db.sheets) ? db.sheets : []).filter(e => e && e.id)
+      .map(e => ({ id: e.id, updatedAt: e.updatedAt || 0, table: ids.has(e.table) ? e.table : first, data: normalize(e.data) }));
+    const table = ids.has(db.table) ? db.table : first;
+    return { tables, table, sheets, current: db.current || null };
+  }
+
   // ---- ブラウザ保存（読み書きは必ず try/catch）
   function load() {
     try {
       const raw = root.localStorage && root.localStorage.getItem(KEY);
-      if (raw) {
-        const db = JSON.parse(raw);
-        if (db && Array.isArray(db.sheets)) {
-          db.sheets = db.sheets.filter(e => e && e.id).map(e => ({ id: e.id, updatedAt: e.updatedAt || 0, data: normalize(e.data) }));
-          // GM画面に並べたPC（PLから受け取ったキャラシ。自分のキャラシとは別に持つ）
-          const gm = (Array.isArray(db.gm) ? db.gm : []).filter(e => e && e.id).map(e => ({ id: e.id, addedAt: e.addedAt || 0, data: normalize(e.data) }));
-          return { sheets: db.sheets, current: db.current || null, slots: clampSlots(db.slots ?? SLOTS_DEFAULT), gm, ok: true };
-        }
-      }
-      return { sheets: [], current: null, slots: SLOTS_DEFAULT, gm: [], ok: true };
+      return Object.assign(shape(raw ? JSON.parse(raw) || {} : {}), { ok: true });
     } catch (e) {
-      return { sheets: [], current: null, slots: SLOTS_DEFAULT, gm: [], ok: false };
+      return Object.assign(shape({}), { ok: false });
     }
   }
   function save(db) {
-    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 1, sheets: db.sheets, current: db.current, slots: clampSlots(db.slots), gm: db.gm || [] })); return true; }
+    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current })); return true; }
     catch (e) { return false; }
   }
-  const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ---- キャラシコード：JSON → deflate → Base64URL。頭に「DH1:」（圧縮できない環境では DH0:）
   const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -106,7 +115,7 @@
     throw new Error('このアプリのJSONファイルではないようです');
   }
 
-  const API = { KEY, findCodes, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson };
+  const API = { KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
