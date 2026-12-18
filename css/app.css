@@ -603,3 +603,24 @@ details.ccf[open]>summary{margin-bottom:4px}
 .sgrp.own{margin-top:22px}
 /* 所持金の「収支の記録で計算」を折り返さない */
 .moneyv .hint{white-space:nowrap}
+
+/* ==== 縦の列をそろえる ====
+   数の列は、見出しも中身（数・入力欄・判定数のチップ・補正）も「中央」にそろえる。
+   右寄せ・左寄せ・中央が混ざると、見出しと数字が縦に並んで見えないため。
+   表の形を保つ行（.keep）はいつでも、そのほかの行は表として並んでいる広さのときだけ */
+.lh>.num{text-align:center}
+.lr.keep>div[data-l]:has(> .out){justify-content:center}
+.lr.keep .out{text-align:center}
+.lr.keep>div[data-l]>input[type=number]{text-align:center;padding-inline:4px}
+@container sec (min-width:761px){
+  .lr>div[data-l]:has(> .out){justify-content:center}
+  .lr .out{text-align:center}
+  .lr>div[data-l]>input[type=number]{text-align:center;padding-inline:4px}
+}
+/* 補正：「+」は欄の左に重ねて置き、数は欄の中央に。見出し「補正」の真下に数が来る */
+.modin{position:relative;display:block}
+.modin>span{position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px}
+.modin input{text-align:center;padding-inline:16px}
+/* 細い数の欄では上下の矢印が場所を取り、数が中央からずれるので隠す（キーボードの↑↓は今まで通り使える） */
+.lr input[type=number]{appearance:textfield;-moz-appearance:textfield}
+.lr input[type=number]::-webkit-inner-spin-button,.lr input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

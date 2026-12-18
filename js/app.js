@@ -175,7 +175,7 @@
     // 術技
     h += sec('s-arts', '術技', '合計ランクは「闘技・魔術」のランクを足して自動で出ます',
       rows('arts', 'minmax(8em,1.4fr) minmax(7em,1fr) 4.5em 3em 5em 5.5em auto',
-        [['術技'], ['対応能力'], ['合計ﾗﾝｸ', 'num'], ['Lv', 'num'], ['判定数', 'num'], ['補正']],
+        [['術技'], ['対応能力'], ['合計ﾗﾝｸ', 'num'], ['Lv', 'num'], ['判定数', 'num'], ['補正', 'num']],
         (a, i) => cell('術技', inp(`arts.${i}.n`, `${i + 1}つ目の術技`, { list: 'dl-arts', ph: '例：風術' }), 'full')
           + cell('対応能力', sel(`arts.${i}.ab`, `${a.n || i + 1 + 'つ目の術技'}の対応能力`, ABS))
           + cell('合計ランク', out(`art:${i}:rank`)) + cell('Lv', out(`art:${i}:lv`)) + cell('判定数', out(`art:${i}:dice`, 'big'))
@@ -184,7 +184,7 @@
 
     // 一般技能
     const skCols = 'minmax(6em,1fr) 3em 3.4em 3em 5em 5.5em;--mcols:minmax(4.2rem,1fr) 1.8rem 2.6rem 1.8rem 3rem 4rem';
-    const skHead = `<div class="lh keep" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div>補正</div></div>`;
+    const skHead = `<div class="lh keep" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div class="num">補正</div></div>`;
     const skRow = (k, n, base, lvP, modP) => `<div class="lr keep" style="--cols:${skCols}">${cell('', `<span class="nm">${esc(n)}</span>`, 'full')}${cell('基本', out(`${k}:base`))}${cell('作成時', inp(lvP, `${n}の作成時のレベル`, { num: true, blank0: true }))}${cell('成長', out(`${k}:lvGrow`, 'grow'))}${cell('判定数', out(`${k}:dice`, 'big'))}${cell('補正', modInp(modP, `${n}の補正`))}</div>`;
     h += sec('s-sk', '一般技能', 'レベル＝作成時（術技で習得したものなど）＋成長（成長の記録から自動）。補正は判定のときの修正値になります',
       '<div class="sgrid">' + D.ABILITIES.map(a => {
@@ -193,7 +193,7 @@
       }).join('') + '</div>'
       + `<div class="sgrp own"><h4>自分で足した一般技能<small>コネなど。名前は自由に書いて、対応能力を選ぶ（「-」なら判定なし）</small></h4>`
       + rows('connections', 'minmax(7em,1.2fr) minmax(5.5em,1fr) 3em 3.4em 3em 5em 5.5em auto',
-        [['名前'], ['対応能力'], ['基本', 'num'], ['作成時', 'num'], ['成長', 'num'], ['判定数', 'num'], ['補正']],
+        [['名前'], ['対応能力'], ['基本', 'num'], ['作成時', 'num'], ['成長', 'num'], ['判定数', 'num'], ['補正', 'num']],
         (c, i) => cell('名前', inp(`connections.${i}.n`, `${i + 1}つ目の足した一般技能の名前`, { ph: '例：所属紫杯連、部下' }), 'full') + cell('対応能力', sel(`connections.${i}.ab`, `${c.n || i + 1 + 'つ目の足した一般技能'}の対応能力`, ABS))
           + cell('基本', out(`cn:${i}:base`)) + cell('作成時', inp(`connections.${i}.lv`, `${c.n}の作成時のレベル`, { num: true, blank0: true })) + cell('成長', out(`cn:${i}:lvGrow`, 'grow'))
           + cell('判定数', out(`cn:${i}:dice`, 'big')) + cell('補正', modInp(`connections.${i}.mod`, `${c.n}の補正`)),
