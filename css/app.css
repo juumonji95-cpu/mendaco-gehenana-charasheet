@@ -716,3 +716,13 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 .g8 .wdf .wdice{flex:1 1 auto;align-items:stretch;width:100%}
 .g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{height:100%;min-height:72px}
 @container sec (max-width:560px){.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{min-height:40px}}
+
+/* 所持金：金額と「収支の記録へ」を、となりの入力欄と同じ高さの1行に */
+.g8.basic .moneyv{flex-wrap:nowrap;align-items:center;min-height:36px;white-space:nowrap}
+.g8.basic .moneyv .hint{margin-left:auto;font-size:12px}
+/* 武器の判定数：数字を大きく */
+.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{font-size:40px}
+@container sec (max-width:560px){.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{font-size:28px}}
+/* 戦闘能力値：名前の幅をそろえて、計算式の書き出しを縦にそろえる */
+#s-bt .lr>div.nmf{display:grid;grid-template-columns:6.4em minmax(0,1fr);align-items:baseline;align-content:center;column-gap:8px}
+@container sec (max-width:560px){#s-bt .lr>div.nmf{grid-template-columns:minmax(0,1fr)}#s-bt .formula.inl{font-size:11px}}
