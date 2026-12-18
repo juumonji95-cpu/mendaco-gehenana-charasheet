@@ -386,13 +386,13 @@
   // ---- ① 卓のセクション（一覧とGM画面の上）：今の卓を選ぶ・新しい卓を立てる・設定を変える
   const money = v => Number(v || 0).toLocaleString('ja-JP') + 'Di';
   const slotsSeg = (act, cur, lbl) => `<div class="seg" role="group" aria-labelledby="${lbl}">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-act="${act}" data-n="${k}" aria-pressed="${k === cur}">${k}人</button>`).join('')}</div>`;
-  function tableBar() {
+  function tableBar(cls = 'card') {
     const t = tbl(), n = S.db.sheets.filter(e => e.table === t.id).length, canDel = S.db.tables.length > 1 && !n && !t.gm.length;
-    const head = `<div class="shead"><h3 id="tsec-h"><span class="stepno" aria-hidden="true">1</span>卓</h3><span class="msg">遊ぶ卓（セッション）を選ぶか、新しく立てます。キャラクターシートとGM画面は卓ごとに分かれます。</span></div>`;
+    const head = `<div class="shead"><h3 id="tsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">1</span>卓</h3><span class="msg">遊ぶ卓（セッション）を選ぶか、新しく立てます。キャラクターシートとGM画面は卓ごとに分かれます。</span></div>`;
     // 新しい卓を立てるフォーム
     if (S.nt) {
       const d = S.nt;
-      return `<section class="card tsec mb16" aria-labelledby="tsec-h">${head}
+      return `<section class="${cls} tsec mb16" id="step-1" aria-labelledby="tsec-h">${head}
         <div class="ntform"><h4>${ICON.plus}新しい卓を立てる</h4>
         <div class="grid mt8">
           <label class="fld"><span>卓の名前（必須）</span><input type="text" id="ntName" data-nt="name" value="${esc(d.name)}" autocomplete="off" placeholder="例：新ドキサバ2陣" aria-describedby="ntMsg"></label>
@@ -402,7 +402,7 @@
         <div class="row mt12"><span id="ntSlotsLb" class="strong">PCの人数</span>${slotsSeg('ntSlots', d.slots, 'ntSlotsLb')}<span class="msg">この卓で作れるキャラクターシートの数です（あとで変えられます）</span></div>
         <div class="row mt14"><button type="button" class="btn pri" data-act="tblCreate">${I('check')}この内容で卓を立てる</button><button type="button" class="btn" data-act="tblCancel">やめる</button><span class="msg bad" id="ntMsg" role="status"></span></div></div></section>`;
     }
-    return `<section class="card tsec mb16" aria-labelledby="tsec-h">${head}
+    return `<section class="${cls} tsec mb16" id="step-1" aria-labelledby="tsec-h">${head}
       <div class="row tpick"><label class="strong" for="tblSel">今の卓</label><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name || '名前のない卓')}</option>`).join('')}</select>
         <button type="button" class="btn" data-act="tblEdit" aria-expanded="${!!S.tblEdit}" aria-controls="tblForm">${I('pencil')}卓の設定を変える</button>
         <button type="button" class="btn" data-act="tblNewOpen">${ICON.plus}新しい卓を立てる</button></div>
@@ -462,13 +462,14 @@
     const L = tSheets();
     const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const full = room() === 0;
-    const step = S.nt ? 1 : !L.length ? 2 : 3;
+    const step = S.step || (S.nt ? 1 : !L.length ? 2 : 3);
+    const cur = n => (step === n ? ' is-cur' : '');
     const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
-    $('#v-list').innerHTML = `<div class="ehead"><h2 id="h-list">卓とキャラクターシート</h2></div>
-      <ol class="flow" aria-label="使い方の流れ">${[['卓を決める', '選ぶ・立てる'], ['キャラクターシートを作る', '今の卓に作る'], ['GMに渡す', 'キャラシコードを送る']].map(([a, b], i) => `<li${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ol>
-      ${tableBar()}
-      <section class="ssec mb16" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
-        <div class="shead"><h3 id="ssec-h"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
+    $('#v-list').innerHTML = `<h2 id="h-list" class="sr">卓とキャラクターシート</h2>
+      <ol class="flow" aria-label="使い方の流れ（押すとその区画へ移動）">${[['卓を決める', '選ぶ・立てる'], ['キャラクターシートを作る', '今の卓に作る'], ['GMに渡す', 'キャラシコードを送る']].map(([a, b], i) => `<li><button type="button" class="stepbtn" data-act="goStep" data-n="${i + 1}"${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b>${a}</b><small>${b}</small></span></button></li>`).join('')}</ol>
+      ${tableBar('stepsec' + cur(1))}
+      <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
+        <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前のないPC')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
@@ -480,8 +481,8 @@
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
             <div class="row mt12">${newBtn()}<button type="button" class="btn" data-act="jumpImport">${I('upload')}キャラシコード・JSONから読み込む</button></div></div>`}
       </section>
-      <section class="ssec mb16" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
-        <div class="shead"><h3 id="xsec-h"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
+      <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
+        <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
         <p class="lead">GMには、各キャラクターシートの「${ICON.copy}キャラシコード」を押してコピーしたものを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき「キャラシコード」か「JSON」で控えを取っておいてください。</p>
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
@@ -517,7 +518,7 @@
     const changed = S.view !== v || !$('#v-' + v).innerHTML;
     S.view = v;
     ['list', 'edit', 'roll', 'gm'].forEach(x => $('#v-' + x).classList.toggle('on', v === x));
-    if (v === 'list') renderList();
+    if (v === 'list') { if (changed) S.step = null; renderList(); }
     if (v === 'edit' && changed) renderEdit();
     if (v === 'roll') {
       if (changed) S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '', ach: '' };
@@ -654,16 +655,23 @@
         $(`[data-act="slots"][data-n="${tbl().slots}"]`)?.focus(); return;
       }
       case 'tblEdit': S.tblEdit = !S.tblEdit; rerenderTableViews(); (S.tblEdit ? $('[data-tf="name"]') : $('.tpick [data-act="tblEdit"]'))?.focus(); return;
-      case 'tblNewOpen': S.nt = { name: '', scenario: tbl().scenario, slots: tbl().slots, startMoney: tbl().startMoney }; S.tblEdit = false; rerenderTableViews(); $('#ntName')?.focus(); return;
-      case 'tblCancel': S.nt = null; rerenderTableViews(); $('[data-act="tblNewOpen"]')?.focus(); return;
+      case 'tblNewOpen': S.step = 1; S.nt = { name: '', scenario: tbl().scenario, slots: tbl().slots, startMoney: tbl().startMoney }; S.tblEdit = false; rerenderTableViews(); $('#ntName')?.focus(); return;
+      case 'tblCancel': S.nt = null; S.step = null; rerenderTableViews(); $('[data-act="tblNewOpen"]')?.focus(); return;
       case 'ntSlots': S.nt.slots = ST.clampSlots(b.dataset.n); $$('[data-act="ntSlots"]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return;
       case 'tblCreate': {
         const d = S.nt; if (!d) return;
         if (!String(d.name).trim()) { $('#ntMsg').textContent = '卓の名前を入れてください'; $('#ntName').focus(); return; }
         const t = ST.newTable({ name: d.name.trim(), scenario: d.scenario.trim(), slots: d.slots, startMoney: d.startMoney }); S.db.tables.push(t);
-        S.nt = null; switchTable(t.id);
+        S.nt = null; S.step = 2; switchTable(t.id);
         toast(`卓「${t.name}」を立てました。次は「新規キャラクターシートを作る」です`);
         ($('#v-list [data-act="new"]') || $('#tblSel'))?.focus(); return;
+      }
+      case 'goStep': {
+        const n = +b.dataset.n; if (S.nt && n !== 1) { S.nt = null; } S.step = n; renderList();
+        const sec = $('#step-' + n); if (!sec) return;
+        const fits = sec.offsetHeight < innerHeight * 0.75;
+        sec.scrollIntoView({ block: fits ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        sec.querySelector('h3')?.focus({ preventScroll: true }); return;
       }
       case 'jumpImport': { const el = $('#s-import'); el?.scrollIntoView({ block: 'start' }); $('#inCode')?.focus({ preventScroll: true }); return; }
       case 'tblDel': {

@@ -407,3 +407,25 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 #s-import{scroll-margin-top:140px}
 
 .lead,.msg,.note,.emptybox p{text-wrap:pretty}
+
+/* ①②③：上の流れを押すと、その区画へ移動。今の段階の区画だけ明るく */
+.flow li{padding:0;border:0;background:none}
+.stepbtn{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--sub);text-align:left;cursor:pointer}
+.stepbtn:hover{border-color:var(--brass)}
+.stepbtn b{display:block;color:var(--ink);font-size:15px}
+.stepbtn small{font-size:12px}
+.stepbtn[aria-current=step]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass);background:color-mix(in srgb,var(--brass) 12%,var(--panel))}
+.stepbtn[aria-current=step] .stepno{background:var(--brass);border-color:var(--brass);color:var(--onbrass)}
+.flow li[aria-current=step]{border:0;box-shadow:none;background:none}
+.stepsec{border:1px solid transparent;border-radius:14px;padding:16px 20px;scroll-margin-top:140px;transition:background-color .25s,border-color .25s}
+.stepsec:not(.is-cur) .shead .stepno{background:var(--panel2);border-color:var(--line2);color:var(--sub)}
+.stepsec.is-cur{background:var(--panel);border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.stepsec h3:focus{outline:none}
+.stepsec h3:focus-visible{outline:2px solid var(--brass2);outline-offset:4px;border-radius:4px}
+@media(max-width:600px){.stepsec{padding:14px 12px}}
+.stepsec .emptybox{border:0;padding:6px 0 4px}
+/* ③の中の「読み込む」「まとめて書き出す」は、区画の中の2列（カードにしない） */
+.stepsec .lgrid{margin-top:8px;gap:0}
+.stepsec .lgrid>.card{background:none;border:0;border-radius:0;padding:4px 20px 4px 0}
+.stepsec .lgrid>.card+.card{padding:4px 0 4px 20px;border-left:1px solid var(--line)}
+@media(max-width:860px){.stepsec .lgrid>.card+.card{padding:16px 0 0;border-left:0;border-top:1px solid var(--line);margin-top:12px}}
