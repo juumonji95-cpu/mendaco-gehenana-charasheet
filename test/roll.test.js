@@ -50,16 +50,19 @@ for (const s of pcs) {
 
   test(`${s.name}：チャットパレットが現行版と同じ（意図した違いを除く）`, () => {
     // 並び順だけは変えた（現行版はシートの左右の列を交互に読んだ順、新しい版は能力値ごと）。中身は同じか比べる
-    // 一般技能は全部出す。ふつうのまま（レベル・補正なし）のものは能力値の変数（{筋力} など）で振るので、技能の変数に読みかえて比べる
-    const toSkillVar = l => l.replace(/^\{[^}]+\}(G4[+-]\d+ 《([^》]+)》)$/, (all, rest, n) => `{${n}}${rest}`);
-    const a = skipNew(R.palette(s).split('\n')).map(toSkillVar), b = skipNew(OLD.palette(old).split('\n').map(oldToNew));
-    const sa = a.filter(l => !known(s.name, l)), sb = b.filter(l => !known(s.name, l));
+    // 一般技能は、割り振ったもの（レベル・補正・自分で足した技能）だけを出すので、現行版の一般技能の行の一部になる
+    // 最後の「■その他（1D6・2D6）」はなくした
+    const noOther = lines => { const sec = sectionOf(lines); return lines.filter((l, i) => sec[i] !== '■その他'); };
+    const a = noOther(skipNew(R.palette(s).split('\n'))), b = noOther(skipNew(OLD.palette(old).split('\n').map(oldToNew)));
+    const sa = a.filter(l => !known(s.name, l)), sb = b.filter(l => !known(s.name, l)), secB = sectionOf(b);
     sa.forEach(l => assert.ok(sb.includes(l), `現行版にない行：${l}`));
-    sb.forEach(l => assert.ok(sa.includes(l), `消えた行：${l}`));
-    // ふつうのままの一般技能は、能力値の変数で振る
-    R.checks(s).filter(c => c.g === '一般技能' && !R.varied(c)).forEach(c => assert.ok(R.palette(s).includes(`{${c.ab}}G4+0 《${c.n}》`), c.n));
-    // 見出し（■）の順番は同じ（闘技・魔術は術技の下に並べるので、見出しはない）
-    assert.deepEqual(R.palette(s).split('\n').filter(l => l.startsWith('■')), OLD.palette(old).split('\n').filter(l => l.startsWith('■')));
+    sb.forEach(l => assert.ok(sa.includes(l) || secB[b.indexOf(l)] === '■一般技能', `一般技能以外の行が消えた：${l}`));
+    // ふつうのままの一般技能はパレットに出さない。割り振ったものは出す
+    const pal = R.palette(s);
+    R.checks(s).filter(c => c.g === '一般技能').forEach(c => assert.equal(pal.includes(`《${c.n}》`), R.varied(c), c.n));
+    assert.ok(!pal.includes('1D6') && !pal.includes('■その他'));
+    // 見出し（■）の順番は同じ（闘技・魔術は術技の下に並べるので見出しはない。■その他はなくした）
+    assert.deepEqual(pal.split('\n').filter(l => l.startsWith('■')), OLD.palette(old).split('\n').filter(l => l.startsWith('■') && l !== '■その他'));
   });
 
   test(`${s.name}：コマ（ステータス・変数・イニシアチブ・メモ）が現行版と同じ`, () => {
@@ -113,7 +116,7 @@ test('武器：牽制・通常・渾身ごとにパレットの行ができる�
   assert.ok(pal.includes('({銘刀（2段階）}+0)GA4+0 〈銘刀（2段階）〉通常（基準値4）／ダメージ11'));
   assert.ok(pal.includes('({銘刀（2段階）}+0)GA5+0 〈銘刀（2段階）〉渾身（基準値5）／ダメージ15'));
   assert.ok(pal.includes('{刀術}G4+0 《刀術》'), '武器と結びついていない術技は通常判定');
-  assert.ok(pal.includes('{敏捷力}G4+0 《隠密》'), '変わっていない一般技能（アマルの隠密）は能力値の変数で振る');
+  assert.ok(!pal.includes('《隠密》'), '割り振っていない一般技能（アマルの隠密）はパレットに出さない');
   assert.ok(pal.includes('{剛力}G4+0 《剛力》'), 'レベルのある一般技能は出す');
   assert.ok(pal.includes('{避け}G3+0 《避け》'));
 });
@@ -164,7 +167,7 @@ test('闘技・魔術：書いたものが判定の一覧に並び、その術�
   assert.equal(thunder.dice, 9); assert.equal(thunder.kind, 'G'); assert.equal(thunder.art, '風術');
   assert.equal(thunder.spell.cost, '気力：5/9/14/20');
   assert.equal(R.command(thunder, { kind: 'G', t: 4 }), '9G4 《雷をもたらす風》');
-  assert.ok(R.palette(pcs[0]).includes('{風術}G4+0 《風術》\n{風術}G4+0 《助け手を貸す風》／標準／気力：5/8/11/14／[碧1]ﾗﾝｸ*2個のダイスを10m内に貸す（一度に2個まで）'), '闘技・魔術は術技の下に、振るコマンドと名称・機会・消費・効果');
+  assert.ok(R.palette(pcs[0]).includes('{風術}G4+0 《風術》\n《助け手を貸す風》／標準／気力：5/8/11/14／[碧1]ﾗﾝｸ*2個のダイスを10m内に貸す（一度に2個まで）'), '闘技・魔術は術技の下に、名称・機会・消費・効果だけ');
   // 術技の欄にない術技の闘技・魔術は出さない
   const s = JSON.parse(JSON.stringify(pcs[0])); s.spells[0].art = 'ない術技';
   assert.equal(R.checks(s).filter(c => c.g === '闘技・魔術').length, pcs[0].spells.length - 1);
