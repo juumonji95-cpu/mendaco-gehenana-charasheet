@@ -1,7 +1,7 @@
-/* 色の値は判定ツール現行版の :root をそのまま使う */
+/* 色の値は判定ツール現行版の :root をそのまま使う（明るい表示の地と枠だけ、白地＋細い枠に変更） */
 :root{color-scheme:dark;--bg:#141210;--panel:#1d1a17;--panel2:#25211d;--line:#3a342d;--line2:#4d453b;--ink:#ede8e0;--sub:#b9b0a3;--dim:#9a9184;--brass:#c9a45c;--brass2:#e2c47f;--onbrass:#17130d;--rose:#e57b98;--ok:#7fb48c;--danger:#e2786f;--p0:#ec6f80;--p1:#64a0f2;--p2:#4fb47e;--p4:#b39af0;--mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif}
-:root[data-mode=light]{color-scheme:light;--bg:#f5f0e7;--panel:#fffdf8;--panel2:#efe7da;--line:#ddd2c1;--line2:#c4b59e;--ink:#221c15;--sub:#584e42;--dim:#6f6457;--brass:#7f5d20;--brass2:#7a5719;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#2d7643;--danger:#b23c2c;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--p4:#6a48b5}
-@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#f5f0e7;--panel:#fffdf8;--panel2:#efe7da;--line:#ddd2c1;--line2:#c4b59e;--ink:#221c15;--sub:#584e42;--dim:#6f6457;--brass:#7f5d20;--brass2:#7a5719;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#2d7643;--danger:#b23c2c;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--p4:#6a48b5}}
+:root[data-mode=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#7f5d20;--brass2:#7a5719;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#2d7643;--danger:#b23c2c;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--p4:#6a48b5}
+@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#7f5d20;--brass2:#7a5719;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#2d7643;--danger:#b23c2c;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--p4:#6a48b5}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:0}
