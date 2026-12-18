@@ -578,3 +578,28 @@ details.ccf[open]>summary{margin-bottom:4px}
   .lr.keep.cmb>.ctl{grid-column:1/-1;justify-content:flex-end;min-height:0}
   .lh.keep.cmb>div:last-child:empty{display:none}
 }
+
+/* ==== 見やすさの調整（技能の表まわり） ==== */
+/* 空の入力欄：点線をやめ、ごく薄い下線だけ。行にカーソルを乗せたとき・入力中だけ、はっきり見せる */
+.lr input:placeholder-shown:not(:focus),.gline input:placeholder-shown:not(:focus){border-bottom:1px solid color-mix(in srgb,var(--line2) 45%,transparent)}
+.lr:hover input:placeholder-shown:not(:focus),.lr:focus-within input:placeholder-shown:not(:focus){border-bottom:1px dashed var(--line2)}
+/* 補正が空（0）のときは「+」も出さない */
+.modin:has(> input:placeholder-shown:not(:focus))>span{opacity:0}
+/* 行を目で追いやすく：カーソルを乗せた行・入力中の行をうっすら明るく */
+.lr.keep{transition:background-color .12s}
+.lr.keep:hover,.lr.keep:focus-within{background:color-mix(in srgb,var(--brass) 7%,transparent)}
+@media (prefers-reduced-motion:reduce){.lr.keep{transition:none}}
+/* 一般技能：能力値ごとのまとまりを、広いときは2列に並べる（名前と数字の間を詰め、表を短く） */
+.sgrid .sgrp:first-child{margin-top:4px}
+@container sec (min-width:720px){
+  .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-items:start}
+  .sgrid .sgrp{margin-top:18px}
+  .sgrid .sgrp:nth-child(-n+2){margin-top:4px}
+  .sgrid .lh,.sgrid .lr{--cols:minmax(4.6em,1fr) 2em 3.2em 2.4em 3.4em 4.6em!important;grid-template-columns:var(--cols)}
+  /* 列の見出しは上の2つのまとまりにだけ出す（同じ見出しのくり返しを減らす） */
+  .sgrid .sgrp:nth-child(n+3) .lh{display:none}
+  .sgrid .sgrp:nth-child(n+3) h4{padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:0}
+}
+.sgrp.own{margin-top:22px}
+/* 所持金の「収支の記録で計算」を折り返さない */
+.moneyv .hint{white-space:nowrap}
