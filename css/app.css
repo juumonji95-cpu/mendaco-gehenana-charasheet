@@ -1,10 +1,10 @@
 /* 色：判定ツール現行版の :root を出発点に、Leonardo（@adobe/leonardo-contrast-colors 1.1.0）で「砂漠の夜・真鍮のランプ・羊皮紙」の方向へ深めた値。
    暗い表示：焦げ茶の夜の地、羊皮紙色の文字（地に対して 本文14.5:1・補足7.6:1・控えめ5.6:1）、ランプの真鍮（7.2:1）。明るい表示は白地のまま、真鍮・赤・緑だけ深めた。 */
-:root{color-scheme:dark;--bg:#130f0b;--panel:#1f160d;--panel2:#271e15;--line:#372d24;--line2:#4b4037;--ink:#eadfcd;--sub:#b3a182;--dim:#998a6c;--brass:#c89640;--brass2:#e0ba7f;--onbrass:#140e06;--rose:#e57b98;--ok:#62a06f;--danger:#d6684f;--p0:#ec6f80;--p1:#64a0f2;--p2:#4fb47e;--night:#2b1f43;--lamp:#f2b24a;--p4:#b39af0;--mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif}
-:root[data-mode=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p4:#6a48b5}
-@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p4:#6a48b5}}
+:root{color-scheme:dark;--bg:#130f0b;--panel:#1f160d;--panel2:#271e15;--line:#372d24;--line2:#4b4037;--ink:#eadfcd;--sub:#b3a182;--dim:#998a6c;--brass:#c89640;--brass2:#e0ba7f;--onbrass:#140e06;--rose:#e57b98;--ok:#62a06f;--danger:#d6684f;--p0:#ec6f80;--p1:#64a0f2;--p2:#4fb47e;--night:#2b1f43;--lamp:#f2b24a;--p3:#e8894a;--p4:#b39af0;--mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif}
+:root[data-mode=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}
+@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}}
 /* ものさし：Open Props 1.7.23（MIT）の --size-* と --font-size-* の値を写したもの（ライブラリは読み込まない）。余白と文字サイズはこの段だけを使う。 */
-:root{--size-1:.25rem;--size-2:.5rem;--size-3:1rem;--size-4:1.25rem;--size-5:1.5rem;--size-6:1.75rem;--size-7:2rem;--size-8:3rem;--font-size-0:.75rem;--font-size-1:1rem;--font-size-2:1.1rem;--font-size-3:1.25rem;--font-size-4:1.5rem;--font-size-5:2rem;--font-size-6:2.5rem;--font-size-7:3rem;--font-lineheight-1:1.25;--font-lineheight-3:1.5;--font-lineheight-4:1.75;--ease-out-3:cubic-bezier(0,0,.3,1);--ease-out-5:cubic-bezier(0,0,0,1);--ease-spring-3:cubic-bezier(.34,1.56,.64,1)}
+:root{--size-1:.25rem;--size-2:.5rem;--size-3:1rem;--size-4:1.25rem;--size-5:1.5rem;--size-6:1.75rem;--size-7:2rem;--size-8:3rem;--font-size-0:.75rem;--font-size-1:1rem;--font-size-2:1.1rem;--font-size-3:1.25rem;--font-size-4:1.5rem;--font-size-5:2rem;--font-size-6:2.5rem;--font-size-7:3rem;--font-lineheight-1:1.25;--font-lineheight-3:1.5;--font-lineheight-4:1.75;--ease-out-3:cubic-bezier(0,0,.3,1);--ease-out-5:cubic-bezier(0,0,0,1);}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:0}
@@ -449,7 +449,7 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.stepbtn b{white-space:nowrap}}
 
 /* デザイン修正1：編集画面を短く・迷わず */
-.toc a[aria-current=true]{color:var(--ink);background:var(--panel2);box-shadow:inset 3px 0 0 var(--brass);font-weight:700}
+.toc a[aria-current=true]{color:var(--ink);background:color-mix(in srgb,var(--brass) 16%,transparent);font-weight:700}
 .secd>summary{list-style:none;display:flex;align-items:center;gap:var(--size-2);cursor:pointer;min-height:44px;border-radius:10px}
 .secd>summary::-webkit-details-marker{display:none}
 .secd>summary h3{font-size:var(--font-size-3);margin:0;display:flex;align-items:baseline;gap:var(--size-2);flex-wrap:wrap;flex:1}
@@ -880,7 +880,7 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 /* 堕落P：チェックは、墨が落ちて染みるような手応え */
 .corr .ckl{position:relative}
 .corr input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:0;border-radius:6px;border:1.5px solid var(--line2);background:var(--panel2);display:grid;place-items:center;cursor:pointer;transition:background-color .2s var(--ease-out-3),border-color .2s var(--ease-out-3),transform .16s var(--ease-out-5)}
-.corr input[type=checkbox]::before{content:"";width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--danger) 70%,#fff 0%),var(--night));transform:scale(0);transition:transform .22s var(--ease-spring-3)}
+.corr input[type=checkbox]::before{content:"";width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--danger) 70%,#fff 0%),var(--night));transform:scale(0);transition:transform .22s var(--ease-out-5)}
 .corr input[type=checkbox]:checked{border-color:color-mix(in srgb,var(--danger) 70%,var(--night));background:color-mix(in srgb,var(--night) 55%,var(--panel2))}
 .corr input[type=checkbox]:checked::before{transform:scale(1)}
 .corr input[type=checkbox]:active{transform:scale(.9)}
@@ -997,3 +997,10 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats .stat.s{grid-column:1/-1}
 }
+
+/* 仕上げ：スプレッドシートの取り込みが、開けるものだと分かるように */
+details.imp>summary{gap:var(--size-2)}
+details.imp>summary:hover{color:var(--ink)}
+details.imp>summary .ic{width:16px;height:16px;color:var(--brass);transition:transform .2s var(--ease-out-5)}
+details.imp[open]>summary .ic{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){details.imp>summary .ic{transition:none}}

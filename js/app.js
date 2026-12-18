@@ -3,8 +3,8 @@
   const D = window.DH_DATA, C = window.DH_CALC, ST = window.DH_STORE, IM = window.DH_IMPORT, R = window.DH_ROLL;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--rose)', 5: 'var(--p4)' };
-  const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'ローズ', 5: '紫' };
+  const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--p3)', 5: 'var(--p4)' };
+  const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'オレンジ', 5: '紫' };
   // 卓：今の卓と、その卓のキャラシ
   const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
   const tSheets = () => S.db.sheets.filter(e => e.table === tbl().id);
@@ -248,12 +248,12 @@
 
     // 魔具・獣甲
     h += sec('s-items', '魔具・獣甲', '',
-      `<div class="sgrp"><h4>魔具</h4>` + rows('items', '4.6em minmax(6em,.8fr) minmax(8em,1.6fr) 2.6em 7em auto', [['装備箇所'], ['名称'], ['効果'], ['装備', 'num'], ['値段']],
+      `<div class="sgrp"><h4>魔具</h4>` + rows('items', '5.6em minmax(6em,.8fr) minmax(8em,1.6fr) 2.6em 7em auto', [['装備箇所'], ['名称'], ['効果'], ['装備', 'num'], ['値段']],
         (x, i) => cell('装備箇所', inp(`items.${i}.at`, `${i + 1}つ目の魔具の装備箇所`, { ph: '指1' })) + cell('名称', inp(`items.${i}.n`, `${i + 1}つ目の魔具の名称`))
           + cell('効果', inp(`items.${i}.eff`, `${x.n || '魔具'}の効果`), 'full')
           + cell('装備', chk(`items.${i}.on`, `${x.n || '魔具'}を装備している`)) + priceCell('items', i, x, '魔具'),
         '魔具', x => x.n, 'mi') + `</div>`
-      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '4.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) auto', [['装備箇所'], ['名称'], ['種別'], ['効果']],
+      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '5.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) auto', [['装備箇所'], ['名称'], ['種別'], ['効果']],
         (x, i) => cell('装備箇所', inp(`beasts.${i}.at`, `${i + 1}つ目の獣甲の装備箇所`, { ph: '額' })) + cell('名称', inp(`beasts.${i}.n`, `${i + 1}つ目の獣甲の名称`))
           + cell('種別', inp(`beasts.${i}.kind`, `${x.n || '獣甲'}の種別`)) + cell('効果', inp(`beasts.${i}.eff`, `${x.n || '獣甲'}の効果`), 'full'),
         '獣甲', x => x.n) + `</div>`);
@@ -548,7 +548,7 @@
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn pri" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
+        <div class="row"><button type="button" class="btn${e.id === S.db.current ? ' pri' : ''}" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button></div>
         <div class="row"><button type="button" class="btn" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコード</button><button type="button" class="btn" data-act="json" data-id="${e.id}">${ICON.dl}JSON</button></div>
         <div class="row"><button type="button" class="btn" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="btn danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
@@ -565,7 +565,7 @@
           <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
           <div class="row mt8"><button type="button" class="btn pri" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
-          <details class="mt10"><summary>スプレッドシートから取り込む（今までのキャラシを移す）</summary>
+          <details class="mt10 imp"><summary>${I('chevron-right')}スプレッドシートから取り込む（今までのキャラシを移す）</summary>
             <p class="lead">Googleスプレッドシートの「キャラシ」タブで、左上のA1を選んでから全体を選択（Ctrl+A／⌘A）してコピーし、ここに貼り付けてください。名前のあるPCを全員取り込みます。</p>
             <label class="fld"><span>貼り付ける場所</span><textarea id="inSheet" rows="4" class="code"></textarea></label>
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
