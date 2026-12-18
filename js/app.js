@@ -427,6 +427,24 @@
     S.gmTab = null; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '', ach: '' };
     saveNow(); rerenderTableViews(); navRender();
   }
+  // 段階の強調だけを、作り直さずに切り替える（区画の中の入力やボタンの操作を邪魔しない）
+  function markStep(n) {
+    if (S.view !== 'list' || S.step === n) return;
+    S.step = n;
+    $$('#v-list .stepbtn').forEach(b => { if (+b.dataset.n === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    $$('#v-list .stepsec').forEach(sec => sec.classList.toggle('is-cur', sec.id === 'step-' + n));
+  }
+  const stepOf = el => { const sec = el && el.closest && el.closest('#v-list .stepsec'); return sec ? +sec.id.slice(5) : 0; };
+  document.addEventListener('pointerdown', e => { const n = stepOf(e.target); if (n) markStep(n); }, true);
+  document.addEventListener('focusin', e => { const n = stepOf(e.target); if (n) markStep(n); });
+  // ①②③の帯はスクロールしても残るので、その下に区画の見出しが来るよう、ヘッダーと帯の高さをCSSに渡す
+  function measureSticky() {
+    const h = $('header'), f = $('#v-list .flow');
+    const hh = h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0;
+    document.documentElement.style.setProperty('--hdr', hh + 'px');
+    document.documentElement.style.setProperty('--flowh', (f && f.offsetParent ? f.offsetHeight : 0) + 'px');
+  }
+  addEventListener('resize', measureSticky);
   const rerenderTableViews = () => { if (S.view === 'gm') renderGm(); else renderList(); };
   document.addEventListener('change', e => {
     if (e.target.id === 'tblSel') { switchTable(e.target.value); $('#tblSel')?.focus(); return; }
@@ -458,6 +476,7 @@
 
   // ---- 一覧画面
   function renderList() {
+    requestAnimationFrame(measureSticky);
     $('#v-gm').innerHTML = ''; // 卓の帯は一覧とGM画面の両方にあるので、同じidが2つにならないよう片方は空にする
     const L = tSheets();
     const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -466,7 +485,7 @@
     const cur = n => (step === n ? ' is-cur' : '');
     const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
     $('#v-list').innerHTML = `<h2 id="h-list" class="sr">卓とキャラクターシート</h2>
-      <ol class="flow" aria-label="使い方の流れ（押すとその区画へ移動）">${[['卓を決める', '選ぶ・立てる'], ['キャラクターシートを作る', '今の卓に作る'], ['GMに渡す', 'キャラシコードを送る']].map(([a, b], i) => `<li><button type="button" class="stepbtn" data-act="goStep" data-n="${i + 1}"${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b>${a}</b><small>${b}</small></span></button></li>`).join('')}</ol>
+      <ol class="flow" aria-label="使い方の流れ（押すとその区画へ移動）">${[['卓を決める', '卓', '選ぶ・立てる'], ['キャラクターシートを作る', 'キャラシ', '今の卓に作る'], ['GMに渡す', 'GMへ', 'キャラシコードを送る']].map(([a, sh2, b], i) => `<li><button type="button" class="stepbtn" data-act="goStep" data-n="${i + 1}"${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b><span class="lg">${a}</span><span class="smv" aria-hidden="true">${sh2}</span></b><small>${b}</small></span></button></li>`).join('')}</ol>
       ${tableBar('stepsec' + cur(1))}
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>

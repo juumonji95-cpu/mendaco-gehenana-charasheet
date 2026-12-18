@@ -429,3 +429,18 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .stepsec .lgrid>.card{background:none;border:0;border-radius:0;padding:4px 20px 4px 0}
 .stepsec .lgrid>.card+.card{padding:4px 0 4px 20px;border-left:1px solid var(--line)}
 @media(max-width:860px){.stepsec .lgrid>.card+.card{padding:16px 0 0;border-left:0;border-top:1px solid var(--line);margin-top:12px}}
+
+/* ①②③の帯：スクロールしてもヘッダーのすぐ下に残す */
+.flow{position:sticky;top:var(--hdr,0px);z-index:9;padding:8px 0;margin-top:-8px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px)}
+.stepsec,#s-import{scroll-margin-top:calc(var(--hdr,0px) + var(--flowh,0px) + 12px)}
+.stepbtn .smv{display:none}
+@media(max-width:600px){
+  .flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0}
+  .stepbtn{min-height:48px;padding:6px 8px;gap:6px}
+  .stepbtn small{display:none}
+  .stepbtn b{font-size:13px}
+  .stepbtn .lg{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .stepbtn .smv{display:inline}
+  .stepno{width:24px;height:24px;font-size:12px}
+}
+@media(max-width:600px){.stepbtn b{white-space:nowrap}}
