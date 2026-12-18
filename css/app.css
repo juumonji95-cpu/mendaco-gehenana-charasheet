@@ -760,3 +760,13 @@ textarea{min-height:60px;font-size:15px;padding:6px 8px;border-radius:8px;line-h
 #bld .dmg span{flex:1 1 0;text-align:center;white-space:nowrap;padding:3px 6px}
 /* 達成数も、修正値と同じ −／＋ の形 */
 #bld .combo .stepin::placeholder{font-weight:400;color:var(--sub)}
+
+/* 判定ビルダー：増加・修正値・達成数の −／＋ と、コピーのボタンも横幅いっぱいに */
+#bld .brow>.step{display:flex;flex:1 1 0;min-width:0}
+#bld .brow>.step>.stepin,#bld .brow>.step>output{flex:1 1 auto;width:auto;min-width:3em}
+#bld .brow>.step>button{flex:none;width:52px}
+#bld .brow>[data-act=reset],#bld .brow>[data-act=resetX]{flex:none}
+#bld .brow>.msg{flex-basis:100%;margin:0}
+#bld .brow:has(> [data-act=cpCmd])>.btn{flex:1 1 0;justify-content:center}
+/* 達成数：説明は数の下に、中央そろえ */
+#bld .combo .brow:has(#achIn)>.msg{text-align:center;padding-left:calc(5.5em + 10px)}
