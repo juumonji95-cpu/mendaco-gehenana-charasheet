@@ -140,7 +140,7 @@
     let h = '';
     // 基本情報
     h += sec('s-basic', '基本情報', '', `<div class="grid basic">`
-      + fld('PC名', inp('name', 'PC名', { ph: '例：シエル/Ciel' }), 'w2')
+      + fld('PC名', inp('name', 'PC名', { ph: '名前なし' }), 'w2')
       + fld('PL名', inp('pl', 'PL名'), 'w2')
       + fld('種族', sel('race', '種族', [['', '選んでください'], ...Object.keys(D.RACES)]))
       + fld('性別', inp('sex', '性別'))
@@ -166,7 +166,7 @@
     h += sec('s-bt', '戦闘能力値', '',
       `<div class="lh keep" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
       + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">生命力</span>', 'full')}${cell('その他', inp('hp.other', '生命力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:hp', 'big'))}<p class="formula" data-o="f:hp"></p></div>`
-      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">気力</span>', 'full')}${cell('その他', inp('mp.other', '気力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true, ph: '〈錬身〉など' }))}${cell('合計', out('v:mp', 'big'))}<p class="formula" data-o="f:mp"></p></div>`
+      + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">気力</span>', 'full')}${cell('その他', inp('mp.other', '気力のその他', { num: true, blank0: true }))}${cell('魔具など', inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }))}${cell('合計', out('v:mp', 'big'))}<p class="formula" data-o="f:mp"></p></div>`
       + `<div class="lh keep" style="--cols:${btCols};margin-top:12px" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">合計</div></div>`
       + `<div class="lr keep" style="--cols:${btCols}">${cell('', '<span class="nm">イニシアチブ</span>', 'full')}${cell('成長', out('v:rankInit'))}${cell('その他', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }))}${cell('合計', out('v:init', 'big'))}<p class="formula" data-o="f:init"></p></div>`
       + `<p class="formula" data-o="f:move"></p>`
@@ -352,7 +352,7 @@
         case 'rgdue': { const due = r.rankGrowthDue, have = s.rankGrowth.length;
           return `総ランク${r.rankTotal}：ランク成長は${due}回分（入力 ${have}回）` + (have < due ? `　あと${due - have}回分を入れてください` : '') + `。合計：生命力 +${r.rankHp}・気力 +${r.rankMp}・イニシアチブ +${r.rankInit}`; }
         case 'moneywarn': return r.money < 0 ? '　所持金がマイナスです' : '';
-        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／フリーポイント ${r.pFree}（残り ${r.pLeft}）` + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
+        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${r.pLeft}（フリーポイント ${r.pFree}）` + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
         case 'f': return formula(a, r, s, A);
         default: return '';
       }
