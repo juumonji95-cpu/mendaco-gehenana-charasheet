@@ -63,7 +63,7 @@
   }
   // 補正：欄の前に「+」を出し、欄には数だけ書く（保存は "+1"・"-1" の形。判定では足し算・引き算として読む）
   const modInp = (p, label) => { const v = String(getP(sh(), p) ?? '').replace(/^\+/, '');
-    return `<div class="modin"><span aria-hidden="true">+</span><input type="text" inputmode="numeric" data-p="${esc(p)}" data-mod value="${esc(v)}" aria-label="${esc(label)}（+のあとの数。下げるときは -1）" autocomplete="off" placeholder=" "></div>`; };
+    return `<div class="modin"><span aria-hidden="true">+</span><input type="text" inputmode="numeric" data-p="${esc(p)}" data-mod value="${esc(v)}" aria-label="${esc(label)}（+のあとの数。下げるときは -1）" autocomplete="off" placeholder="0"></div>`; };
   const chk = (p, label, text) => `<label class="ckl"><input type="checkbox" data-p="${esc(p)}"${getP(sh(), p) ? ' checked' : ''}${text ? '' : ` aria-label="${esc(label)}"`}>${text ? esc(text) : ''}</label>`;
   const txt = (p, label, ph) => `<textarea data-p="${esc(p)}" aria-label="${esc(label)}"${ph ? ` placeholder="${esc(ph)}"` : ''}>${esc(getP(sh(), p) ?? '')}</textarea>`;
   const fld = (label, html, cls = '') => `<div class="fld ${cls}"><span aria-hidden="true">${esc(label)}</span>${html}</div>`;
@@ -187,11 +187,11 @@
     const skHead = `<div class="lh keep" style="--cols:${skCols}" aria-hidden="true"><div>技能</div><div class="num">基本</div><div class="num">作成時</div><div class="num">成長</div><div class="num">判定数</div><div>補正</div></div>`;
     const skRow = (k, n, base, lvP, modP) => `<div class="lr keep" style="--cols:${skCols}">${cell('', `<span class="nm">${esc(n)}</span>`, 'full')}${cell('基本', out(`${k}:base`))}${cell('作成時', inp(lvP, `${n}の作成時のレベル`, { num: true, blank0: true }))}${cell('成長', out(`${k}:lvGrow`, 'grow'))}${cell('判定数', out(`${k}:dice`, 'big'))}${cell('補正', modInp(modP, `${n}の補正`))}</div>`;
     h += sec('s-sk', '一般技能', 'レベル＝作成時（術技で習得したものなど）＋成長（成長の記録から自動）。補正は判定のときの修正値になります',
-      '<div class="sgrid">' + D.ABILITIES.map(a => {
+      D.ABILITIES.map(a => {
         const L = D.GENERAL_SKILLS.filter(x => x.ab === a);
         return `<div class="sgrp"><h4>${a}<small>判定数 <span data-o="ab:${a}:dice"></span></small></h4>${skHead}${L.map(x => skRow(`sk:${x.n}`, x.n, null, `skills.${x.n}.lv`, `skills.${x.n}.mod`)).join('')}</div>`;
-      }).join('') + '</div>'
-      + `<div class="sgrp own"><h4>自分で足した一般技能<small>コネなど。名前は自由に書いて、対応能力を選ぶ（「-」なら判定なし）</small></h4>`
+      }).join('')
+      + `<div class="sgrp"><h4>自分で足した一般技能<small>コネなど。名前は自由に書いて、対応能力を選ぶ（「-」なら判定なし）</small></h4>`
       + rows('connections', 'minmax(7em,1.2fr) minmax(5.5em,1fr) 3em 3.4em 3em 5em 5.5em auto',
         [['名前'], ['対応能力'], ['基本', 'num'], ['作成時', 'num'], ['成長', 'num'], ['判定数', 'num'], ['補正']],
         (c, i) => cell('名前', inp(`connections.${i}.n`, `${i + 1}つ目の足した一般技能の名前`, { ph: '例：所属紫杯連、部下' }), 'full') + cell('対応能力', sel(`connections.${i}.ab`, `${c.n || i + 1 + 'つ目の足した一般技能'}の対応能力`, ABS))
