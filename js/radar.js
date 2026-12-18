@@ -14,7 +14,8 @@
     const P = arr => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const ink = o.ink || 'var(--ink)', sub = o.sub || 'var(--sub)', line = o.line || 'var(--line2)', acc = o.accent || 'var(--brass)', fill = o.fill || 'color-mix(in srgb,var(--brass) 26%,transparent)';
     const id = o.id || 'radar';
-    const rings = [0.2, 0.4, 0.6, 0.8, 1].map((f, k) => `<polygon points="${P(values.map((_, i) => pt(i, f)))}" fill="none" stroke="${line}" stroke-opacity="${k === 4 ? 0.9 : 0.45}" stroke-width="1"/>`).join('');
+    const RF = o.rings || [0.2, 0.4, 0.6, 0.8, 1];
+    const rings = RF.map((f, k) => `<polygon points="${P(values.map((_, i) => pt(i, f)))}" fill="none" stroke="${line}" stroke-opacity="${k === RF.length - 1 ? 0.9 : 0.45}" stroke-width="1"/>`).join('');
     const spokes = values.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${line}" stroke-opacity=".6" stroke-width="1"/>`; }).join('');
     const ls = o.labelSize || 12;
     const labels = values.map((x, i) => {
@@ -23,10 +24,11 @@
       // 名前の下に数（上の軸は、名前の上に数がこないよう、2行とも上へ）
       const isTop = ly < cy - R * 0.6, isBottom = ly > cy + R * 0.6;
       const y1 = isTop ? ly - ls * 1.25 : isBottom ? ly + ls * 0.95 : ly - ls * 0.15;
-      const val = o.showValues !== false && nums[i] != null ? `<tspan x="${lx.toFixed(1)}" dy="${(ls * 1.15).toFixed(1)}" fill="${acc}" font-weight="800">${nums[i]}</tspan>` : '';
-      return `<text x="${lx.toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="${ls}" font-weight="700" fill="${ink}">${esc(x.label)}${val}</text>`;
+      const vs = o.valueSize || ls, vf = o.valueFont ? ` font-family="${o.valueFont}"` : '';
+      const val = o.showValues !== false && nums[i] != null ? `<tspan x="${lx.toFixed(1)}" dy="${(vs * 1.1).toFixed(1)}" fill="${acc}" font-weight="${o.valueWeight || 800}" font-size="${vs}"${vf}>${nums[i]}</tspan>` : '';
+      return `<text x="${lx.toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="${ls}" font-weight="${o.labelWeight || 700}" fill="${ink}"${o.labelSpacing ? ` letter-spacing="${o.labelSpacing}"` : ''}>${esc(x.label)}${val}</text>`;
     }).join('');
-    const ticks = [0.5, 1].map(f => { const [, y] = pt(0, f); return `<text x="${cx - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="${Math.max(9, ls - 3)}" fill="${sub}">${Math.round(S * f)}</text>`; }).join('');
+    const ticks = (o.ticks === false ? [] : [0.5, 1]).map(f => { const [, y] = pt(0, f); return `<text x="${cx - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="${Math.max(9, ls - 3)}" fill="${sub}">${Math.round(S * f)}</text>`; }).join('');
     const shape = have ? `<polygon points="${P(nums.map((v, i) => pt(i, (v || 0) / S)))}" fill="${fill}" stroke="${acc}" stroke-width="2" stroke-linejoin="round"/>`
       + nums.map((v, i) => { const [x, y] = pt(i, (v || 0) / S); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${acc}"/>`; }).join('') : '';
     const desc = have ? values.map((x, i) => `${x.label}${nums[i] ?? '—'}`).join('、') : '種族を選ぶと、能力値の形が出ます';
