@@ -982,7 +982,7 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 .dhb-side{display:flex;flex-direction:column;min-height:0}
 .dhb-head{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px/1 var(--mincho);letter-spacing:.3em;color:var(--sepia);padding:6px 0 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
 .dhb-head svg{flex:none;width:26px;height:26px}
-.dhb-name{font-family:var(--mincho);font-weight:600;line-height:1.08;letter-spacing:.06em;color:var(--ink);margin-top:20px;white-space:nowrap;text-shadow:0 1px 0 rgba(255,250,235,.5)}
+.dhb-name{font-family:var(--mincho);font-weight:600;line-height:1.08;letter-spacing:.06em;color:var(--ink);margin-top:20px;white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 rgba(255,250,235,.5)}
 .dhb-name.wrap{white-space:normal;overflow-wrap:anywhere;max-height:calc(var(--lines) * 1.1em);overflow:hidden}
 .dhb-meta{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .dhb-latin{font:600 21px/1.2 var(--mincho);letter-spacing:.12em;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

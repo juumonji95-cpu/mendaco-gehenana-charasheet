@@ -15,7 +15,7 @@ const C=[
 ];
 const g=document.getElementById('g');
 C.forEach(([s,r])=>{const b=document.createElement('div');b.className='b';b.innerHTML=DH_CARD.cardHtml(s,r);g.appendChild(b);});
-const fit=()=>document.querySelectorAll('.b').forEach(b=>b.firstElementChild.style.transform='scale('+b.clientWidth/1000+')');
+document.fonts.ready.then(()=>document.querySelectorAll('.b>.dhcard').forEach(c=>DH_CARD.fitName(c)));const fit=()=>document.querySelectorAll('.b').forEach(b=>b.firstElementChild.style.transform='scale('+b.clientWidth/1000+')');
 new ResizeObserver(fit).observe(g);fit();
 document.getElementById('png').onclick=()=>DH_CARD.open(C[0][0],C[0][1]);
 }</script></body></html>

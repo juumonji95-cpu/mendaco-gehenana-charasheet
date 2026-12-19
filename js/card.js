@@ -104,6 +104,13 @@
       </div></div>`;
   }
 
+  // 名前が欄からはみ出すときは、収まるまで文字を小さくする（画面に置いてから測る）
+  function fitName(card) {
+    const n = card && card.querySelector('.dhb-name'); if (!n) return;
+    let fs = parseFloat(n.style.fontSize) || 60;
+    while ((n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1) && fs > 24) { fs -= 2; n.style.fontSize = fs + 'px'; }
+  }
+
   // ---- ダイアログ：作る → 見せる → 保存・コピー
   let dlg = null, lastUrl = '', lastBlob = null, lastName = '';
   function ensureDialog() {
@@ -138,6 +145,7 @@
     try {
       await loadLib();
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      fitName(card);
       const css = await fontCss(card.textContent + 'ゲヘナ～アナスタシス～享受者の契約書生命力気力イニシアチブ装甲値総ランク信条堕落十文字版CSPL0123456789', [
         { family: 'Shippori Mincho B1', weight: 600 }, { family: 'Zen Kaku Gothic New', weight: 400 }, { family: 'Zen Kaku Gothic New', weight: 700 }]);
       const opt = { width: SIZE, height: SIZE, pixelRatio: 1, cacheBust: false, fontEmbedCSS: css, backgroundColor: '#e8dcc2' };
@@ -152,6 +160,6 @@
     } finally { stage.remove(); }
   }
 
-  const API = { open, cardHtml };
+  const API = { open, cardHtml, fitName };
   root.DH_CARD = API;
 })(typeof window !== 'undefined' ? window : globalThis);
