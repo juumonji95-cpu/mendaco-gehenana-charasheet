@@ -50,7 +50,19 @@
   };
   // 紙（#ece2cc）の上で4.5:1以上になる濃さのPCの色。番号なしは真鍮色
   const PC_INK = { 1: '#b3304b', 2: '#2c5fae', 3: '#1f7347', 4: '#984514', 5: '#6a48b5' };
-  const pcInk = no => PC_INK[no] || '#7a5a20';
+  // 自分で選んだ色は、紙の上で4.5:1になるまで暗くして使う（色みは残す）
+  const lum = hex => { const c = parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  const PAPER = lum('#ece2cc');
+  function onPaper(hex) {
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    for (let k = 0; k < 60; k++) {
+      const h = '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+      if ((PAPER + 0.05) / (lum(h) + 0.05) >= 4.5) return h;
+      r *= 0.94; g *= 0.94; b *= 0.94;
+    }
+    return '#3a2a1a';
+  }
+  const pcInk = s => (/^#[0-9a-f]{6}$/i.test(String(s.pcColor || '')) ? onPaper(s.pcColor) : PC_INK[s.pcNo] || '#7a5a20');
   // 立ち絵：data URL の画像だけを使う（外から読み込まない）。s.portrait か、立ち絵の一覧 s.portraits の選んでいるもの
   function portraitOf(s) {
     const list = Array.isArray(s.portraits) ? s.portraits : [];
@@ -63,7 +75,7 @@
     const name = short(s.name) || '名前なし';
     const creeds = (s.creeds || []).filter(c => c.n);
     const max = r.corruptionMax, nCorr = (s.corruption || []).slice(0, max).filter(Boolean).length;
-    const pc = pcInk(s.pcNo), por = portraitOf(s);
+    const pc = pcInk(s), por = portraitOf(s);
     const radar = root.DH_RADAR ? root.DH_RADAR.svg(root.DH_DATA.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })),
       { id: 'card-radar', size: 440, pad: 92, labelSize: 19, labelWeight: 500, labelSpacing: '.12em', valueSize: 30, valueWeight: 600, valueFont: "'Shippori Mincho B1',serif",
         ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: pc, fill: pc + '24', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
@@ -162,6 +174,6 @@
     } finally { stage.remove(); }
   }
 
-  const API = { open, cardHtml, fitName };
+  const API = { open, cardHtml, fitName, onPaper };
   root.DH_CARD = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -26,6 +26,8 @@
     return {
       version: 2,                        // 2：技能の lv は「作成時のレベル」（成長の記録の分は自動で足す）
       name: '', pl: '', pcNo: '', race: '', raceAbilities: [], sex: '', age: '', affiliation: '',
+      pcColor: '',                       // 自分で選んだPCの色（#rrggbb）。空ならPC番号の色
+      portraits: [], portraitIndex: 0,   // 立ち絵 [{id, src（縮めた画像の data URL）}] と、選んでいる1枚。キャラシコードには入れない
       ledger: startLedger(),             // 収支の記録 [{kind:'in'|'out', amount, note}]。所持金はこの合計
       creeds: [{ n: '', v: '肯定' }, { n: '', v: '肯定' }], corruption: [false, false, false, false, false, false],
       memo: '',
