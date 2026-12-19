@@ -134,7 +134,7 @@
       out.push(`■${g}`);
       G.forEach(c => {
         out.push(...lines(c));
-        if (g === '術技') L.filter(x => x.g === '闘技・魔術' && x.art === c.art).forEach(x => out.push(spellLine(x.spell)));
+        if (g === '術技') L.filter(x => x.g === '闘技・魔術' && x.art === c.art && x.spell.pal !== false).forEach(x => out.push(spellLine(x.spell))); // 「チャットパレットに表示」を外した闘技・魔術は出さない
       });
     });
     return out.join('\n');
@@ -154,8 +154,10 @@
     L.forEach(c => { if (!varied(c) || seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(diceOf(c)) }); }); // 判定数がマイナスなら0（0個で振る）
     const creeds = (sheet.creeds || []).filter(c => c.n);
     const gear = gearText(sheet, r);
-    const memo = [`PL：${sheet.pl || '-'}　種族：${sheet.race || '-'}　総ランク：${r.rankTotal ?? '-'}`,
-      creeds.length ? '信条：' + creeds.map(c => `${c.n}（${c.v}）`).join('・') : '', gear ? '防具：' + gear : ''].filter(Boolean).join('\n');
+    // キャラクターメモ：PC名・PL名・種族・性別・年齢・所属紫杯連・信条（空の欄は「-」）、そのあとに総ランクと防具
+    const v = x => String(x ?? '').replace(/\s*\n\s*/g, ' ').trim() || '-';
+    const memo = [`PC名：${v(sheet.name)}`, `PL名：${v(sheet.pl)}`, `種族：${v(sheet.race)}　性別：${v(sheet.sex)}　年齢：${v(sheet.age)}`, `所属紫杯連：${v(sheet.affiliation)}`,
+      '信条：' + (creeds.length ? creeds.map(c => `${c.n}（${c.v}）`).join('・') : '-'), `総ランク：${r.rankTotal ?? '-'}`, gear ? '防具：' + gear : ''].filter(Boolean).join('\n');
     return { kind: 'character', data: { name: nameOf(sheet), memo, initiative: +r.init || 0,
       status: [{ label: '生命力', value: +r.hp || 0, max: +r.hp || 0 }, { label: '気力', value: +r.mp || 0, max: +r.mp || 0 }],
       params, commands: palette(sheet, r) } };
