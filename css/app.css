@@ -1236,3 +1236,6 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .lr>.full.line.gline{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .gline>.ckl{grid-column:1/-1}
 }
+/* 日付の欄だけ1px高くなるので、日付・獲得ランク・メモの高さをそろえる */
+.gline input{height:36px}
+@media(max-width:600px){.gline input{height:auto}}
