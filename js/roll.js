@@ -94,11 +94,14 @@
   const wrapName = c => { const n = String(c.n || ''); return n.startsWith(c.br[0]) && n.endsWith(c.br[1]) && n.length > 2 ? n : `${c.br[0]}${n}${c.br[1]}`; };
   // コマンド：o = {kind:'G'|'GA', t:目標値・基準値, x:追加ダイス（戦闘判定では「増加」）, m:追加の修正値}
   // 戦闘判定は連撃などでダイスが増えるので「(判定数+増加)GA基準値」の形にする。BCDiceがカッコの中を先に計算する。
+  // 判定数が0以下のとき（重装ペナルティなど）は0個で振る（この卓の決まり）。BCDiceは0個でも動き、達成数は修正値だけになる。
+  // 増加（連撃など）は、マイナスの判定数にそのまま足してから0で止める（−1＋2なら1個）
+  const diceOf = (c, x = 0) => Math.max(0, c.dice + x);
   function command(c, o) {
     const x = o.x || 0, m = c.mod + (o.m || 0), t = c.fixed || o.t;
     const tail = `${t}${sgnStr(m)} ${wrapName(c)}`;
-    if (o.kind === 'GA') return `(${c.dice}${x < 0 ? '-' : '+'}${Math.abs(x)})GA${tail}`;
-    return `${Math.max(1, c.dice + x)}G${tail}`;
+    if (o.kind === 'GA' && c.dice >= 0 && c.dice + x >= 0) return `(${c.dice}${x < 0 ? '-' : '+'}${Math.abs(x)})GA${tail}`;
+    return `${diceOf(c, x)}${o.kind === 'GA' ? 'GA' : 'G'}${tail}`;
   }
   // ココフォリアの変数を使う形：判定数だけ変数（{隠密}）にして、増加と修正はツールで決めた数をそのまま入れる
   //   通常判定 {隠密}G4+0、戦闘判定 ({刀術}+0)GA3+0（＋0 も書く。ココフォリアでその数を書きかえやすいように）
@@ -108,7 +111,9 @@
   function varCommand(c, o) {
     const t = c.fixed || (o.kind === 'GA' ? (o.t || defaultTarget(c, 'GA')) : NORMAL_T);
     const m = c.mod + (o.m || 0), x = o.x || 0;
-    const head = o.kind === 'GA' ? `({${varOf(c)}}${signed(x)})` : `{${varOf(c)}}`;
+    // 判定数がマイナスのとき、コマの変数は0（koma の params）。増加はマイナスの分を引いてから足す
+    const add = c.dice < 0 ? Math.max(0, c.dice + x) : x;
+    const head = o.kind === 'GA' ? `({${varOf(c)}}${signed(add)})` : `{${varOf(c)}}`;
     return `${head}${o.kind}${t}${signed(m)} ${wrapName(c)}`;
   }
   // 一般技能のうち、ふつう（能力値そのまま）から変わっているもの：レベルがある・補正がある・自分で足した技能
@@ -120,7 +125,9 @@
   const spellCommand = c => `${varCommand(c, { kind: c.kind, t: defaultTarget(c, c.kind) })}`.replace(/ 《[^》]*》$/, '') + ' ' + spellLine(c.spell);
   function palette(sheet, r) {
     const L = checks(sheet, r), out = [`◆${nameOf(sheet)}（増加・修正は、振る前に＋0のところを書きかえてね）`];
-    const lines = c => (c.kind === 'GA' ? targetsFor(c, 'GA').map(x => `${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}`) : [varCommand(c, { kind: c.kind })]);
+    // 判定数がマイナスの戦闘判定は、変数が0なので「増加はマイナスの分を引いて書く」と添える
+    const negNote = c => (c.dice < 0 ? `　※判定数${c.dice}なので、増加は${-c.dice}引いて書いてね` : '');
+    const lines = c => (c.kind === 'GA' ? targetsFor(c, 'GA').map(x => `${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}${negNote(c)}`) : [varCommand(c, { kind: c.kind })]);
     // 一般技能は、割り振った（レベル・補正がある・自分で足した）ものだけ出す。闘技・魔術は、それぞれの術技の下に名称・機会・消費・効果だけを並べる
     GRP.filter(g => g !== '闘技・魔術').forEach(g => {
       const G = L.filter(c => c.g === g && varied(c)); if (!G.length) return;
@@ -144,7 +151,7 @@
     const L = checks(sheet, r), seen = new Set();
     const params = [{ label: '装甲値', value: String(r.armor.total ?? '') }];
     // 変数：ふつうのままの一般技能は能力値の変数で振るので、変数を作らない
-    L.forEach(c => { if (!varied(c) || seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(c.dice) }); });
+    L.forEach(c => { if (!varied(c) || seen.has(c.v)) return; seen.add(c.v); params.push({ label: c.v, value: String(diceOf(c)) }); }); // 判定数がマイナスなら0（0個で振る）
     const creeds = (sheet.creeds || []).filter(c => c.n);
     const gear = gearText(sheet, r);
     const memo = [`PL：${sheet.pl || '-'}　種族：${sheet.race || '-'}　総ランク：${r.rankTotal ?? '-'}`,
@@ -154,7 +161,7 @@
       params, commands: palette(sheet, r) } };
   }
 
-  const API = { weaponDice, spellLine, spellCommand, varOf, varied, comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
+  const API = { diceOf, weaponDice, spellLine, spellCommand, varOf, varied, comboFor, comboTable, NORMAL_T, STANCES, targetsFor, defaultTarget, GRP, GNOTE, parseMod, lab, checks, command, varCommand, palette, koma, short };
   if (isNode) module.exports = API;
   else root.DH_ROLL = API;
 })(typeof window !== 'undefined' ? window : globalThis);

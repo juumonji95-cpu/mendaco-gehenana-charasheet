@@ -75,7 +75,7 @@
     const r = RANGES.find(([re]) => re.test(p)); if (!r) return null;
     if (P_RE.test(p)) { const race = D.RACES[(sh() || {}).race], a = p.split('.')[1], i = D.ABILITIES.indexOf(a);
       if (race && i >= 0) { const base = race.base[i], max = Math.max(0, Math.min(race.free, D.ABILITY_CAP - base));
-        return [0, max, `${a}は基礎${base}なので、基礎＋Pが${D.ABILITY_CAP}になるPは${max}`]; } }
+        return [0, max, `基礎${base}＋Pで${D.ABILITY_CAP}まで`]; } }
     return [r[1], r[2], ''];
   }
   const rangeOf = p => { const b = boundsOf(p); return b ? ` min="${b[0]}" max="${b[1]}" title="${b[0]}〜${b[1]}の数"` : ''; };
@@ -1019,7 +1019,7 @@
       case 'step': {
         const c = curChecks().find(x => x.k === S.r.sel); if (!c) return; const d = +b.dataset.d;
         if (b.dataset.step === 'a') { S.r.ach = Math.max(0, Math.min(99, (S.r.ach === '' || S.r.ach == null ? 0 : +S.r.ach) + d)); renderBuilder(); return; }
-        if (b.dataset.step === 'x') S.r.x = Math.max(1 - c.dice, Math.min(30, S.r.x + d)); else S.r.m = Math.max(-20, Math.min(20, S.r.m + d));
+        if (b.dataset.step === 'x') S.r.x = Math.max(Math.min(0, -c.dice), Math.min(30, S.r.x + d)); else S.r.m = Math.max(-20, Math.min(20, S.r.m + d));
         renderBuilder(); return;
       }
       case 'reset': S.r.m = 0; renderBuilder(); return;      // 修正値だけ0に
@@ -1232,7 +1232,7 @@
   function renderChecks() {
     const L = curChecks(), q = S.r.q.trim();
     const sgnS = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '±0';
-    const btn = c => `<button type="button" class="ck ${c.dice ? '' : 'zero'}" data-act="ck" data-k="${esc(c.k)}" aria-pressed="${S.r.sel === c.k}"><span class="n">${esc(c.n)}</span><span class="a">${esc(c.ab || '')}</span><span class="d">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</span></button>`;
+    const btn = c => `<button type="button" class="ck ${c.dice > 0 ? '' : 'zero'}" data-act="ck" data-k="${esc(c.k)}" aria-pressed="${S.r.sel === c.k}"><span class="n">${esc(c.n)}</span><span class="a">${esc(c.ab || '')}</span><span class="d">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</span></button>`;
     // 能力値・戦闘技能は3列（3・3）。一般技能は能力値ごとにまとめて、能力値が変わるところで改行する
     const body = (g, G) => {
       if (g === '一般技能') {
@@ -1269,10 +1269,10 @@
       : `<span class="fixedv">${c.fixed || o.t}</span><span class="msg padx">${c.fixed ? '防御・避けは3で固定' : '通常判定は4で固定'}</span>`;
     $('#tSeg').classList.toggle('seg', stance); $('#tSeg').classList.toggle('stance', stance);
     $('#lbT').textContent = stance ? '基準値' : '目標値';
-    const total = Math.max(1, c.dice + o.x);
+    const total = R.diceOf(c, o.x); // 0以下は0個で振る
     $('#lbX').textContent = o.kind === 'GA' ? '増加' : '追加ダイス';
     const xi = $('#xIn'); if (document.activeElement !== xi) xi.value = String(o.x);
-    $('#xTot').textContent = o.kind === 'GA' ? `連撃などで増えたダイス。合計 ${total}個（判定数${c.dice}${o.x ? sgnS(o.x) : ''}）` : `合計 ${total}個`;
+    $('#xTot').textContent = o.kind === 'GA' ? `連撃などで増えたダイス。合計 ${total}個（判定数${c.dice}${o.x ? sgnS(o.x) : ''}）` : `合計 ${total}個${c.dice + o.x < 0 ? `（判定数${c.dice + o.x}なので0個で振ります。達成数は修正値だけ）` : ''}`;
     $('#mOut').textContent = sgnS(c.mod + o.m);
     $('#dmg').innerHTML = stance && T.some(x => x.dm != null) ? `<div class="dmg" aria-label="基準値ごとの基本ダメージ">${T.map(x => `<span class="${x.t === o.t ? 'on' : ''}">${x.name}：ダメージ ${x.dm ?? '-'}</span>`).join('')}</div>` : '';
     $('#cmd').textContent = R.command(c, o);
@@ -1307,7 +1307,7 @@
     if (e.target.id === 'achIn') { const v = e.target.value.trim(); S.r.ach = v === '' ? '' : Math.max(0, parseInt(v, 10) || 0); renderBuilder(); }
     if (e.target.id === 'xIn') { // 増加・追加ダイスを直接入力
       const c = curChecks().find(x => x.k === S.r.sel); if (!c) return;
-      const v = parseInt(e.target.value, 10); S.r.x = Number.isFinite(v) ? Math.max(1 - c.dice, Math.min(30, v)) : 0; renderBuilder();
+      const v = parseInt(e.target.value, 10); S.r.x = Number.isFinite(v) ? Math.max(Math.min(0, -c.dice), Math.min(30, v)) : 0; renderBuilder();
     }
   });
 
