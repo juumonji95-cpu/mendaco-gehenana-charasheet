@@ -43,7 +43,14 @@
     o.pcColor = /^#[0-9a-f]{6}$/i.test(String(x.pcColor || '')) ? String(x.pcColor).toLowerCase() : '';
     // 立ち絵：縮めた画像の data URL だけ（外の画像は読まない）。多くても PORTRAIT_MAX 枚
     o.portraits = (Array.isArray(x.portraits) ? x.portraits : []).filter(q => q && typeof q.src === 'string' && PORTRAIT_RE.test(q.src)).slice(0, PORTRAIT_MAX)
-      .map((q, i) => ({ id: String(q.id || 'p' + i), src: q.src }));
+      .map((q, i) => {
+        // 差分の名前（「通常」など）と、窓に入れる位置・大きさ（数だけ。画像は切り抜かない）
+        const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 10000) / 10000 : d; };
+        const p = { id: String(q.id || 'p' + i), src: q.src, name: String(q.name || '').replace(/[\r\n]+/g, ' ').slice(0, 20) };
+        const a = num(q.a, 0, 20, 0);
+        if (a > 0.05) Object.assign(p, { a, x: num(q.x, -3, 3, 0), y: num(q.y, -3, 3, 0), z: num(q.z, 0.3, 5, 1) });
+        return p;
+      });
     o.portraitIndex = Math.min(Math.max(0, Math.floor(Number(x.portraitIndex) || 0)), Math.max(0, o.portraits.length - 1));
     o.weapons = o.weapons.map(w => Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w));
     return o;

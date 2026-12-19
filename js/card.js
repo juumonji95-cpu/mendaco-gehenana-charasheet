@@ -66,8 +66,9 @@
   // 立ち絵：data URL の画像だけを使う（外から読み込まない）。s.portrait か、立ち絵の一覧 s.portraits の選んでいるもの
   function portraitOf(s) {
     const list = Array.isArray(s.portraits) ? s.portraits : [];
-    const p = (list[s.portraitIndex | 0] && (list[s.portraitIndex | 0].src || list[s.portraitIndex | 0])) || s.portrait;
-    return typeof p === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
+    const q = list[s.portraitIndex | 0] || list[0];
+    const p = q && typeof q === 'object' ? q : { src: q || s.portrait };
+    return typeof p.src === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p.src) ? p : null;
   }
   function cardHtml(s, r) {
     const short = n => String(n || '').split('/')[0].trim();
@@ -88,7 +89,7 @@
     // アーチ窓（上がとがった、オジー・アーチ）。幅380×高さ600
     const W = 380, H = 600, arch = `M14 ${H - 10} V200 C14 122 104 98 146 58 C166 38 180 26 ${W / 2} 12 C${W - 180} 26 ${W - 166} 38 ${W - 146} 58 C${W - 104} 98 ${W - 14} 122 ${W - 14} 200 V${H - 10} Z`;
     const win = por
-      ? `<image href="${esc(por)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMin slice" clip-path="url(#dhb-clip)"/>`
+      ? `<g clip-path="url(#dhb-clip)">${root.DH_PORTRAIT ? root.DH_PORTRAIT.svgImage(por, W, H) : `<image href="${esc(por.src)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMin slice"/>`}</g>`
       : `<path d="${arch}" fill="rgba(160,134,96,.10)"/><g transform="translate(${W / 2} ${H * 0.46})">${STAR(0, 0, 66, 'st')}${STAR(0, 0, 26, 'pc')}</g>`;
     const latin = second ? `<span class="dhb-latin">${esc([...second].length > 26 ? [...second].slice(0, 25).join('') + '…' : second)}</span>` : '';
     return `<div class="dhcard" style="--pc:${pc};--corr:${(nCorr / max).toFixed(3)}" role="img" aria-label="${esc(name)}のキャラカード">
