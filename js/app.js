@@ -69,11 +69,13 @@
   const RANGES = [[/^abilities\.[^.]+\.p$/, 0, 20], [/^abilities\.[^.]+\.other$/, -20, 20], [/^(skills|combat)\.[^.]+\.lv$|^connections\.\d+\.lv$/, 0, 10],
     [/^spells\.\d+\.rank$/, 0, 99], [/^weapons\.\d+\.dice$/, 0, 30], [/^weapons\.\d+\.tg\.\d$/, 1, 6], [/^weapons\.\d+\.dm\.\d$/, 0, 999],
     [/^(hp|mp)\.(other|item)$|^init\.other$|^armor\.other$/, -999, 999], [/\.price$|^ledger\.\d+\.amount$/, 0, 9999999]];
-  // 能力値のPの上限は、種族のフリーポイント（種族を選ぶ前は20）
+  // 能力値のPの上限は「基礎＋Pが5まで」になる数（5−基礎）。フリーポイントより多くはしない。種族を選ぶ前は20
   const P_RE = /^abilities\.[^.]+\.p$/;
   function boundsOf(p) {
     const r = RANGES.find(([re]) => re.test(p)); if (!r) return null;
-    if (P_RE.test(p)) { const race = D.RACES[(sh() || {}).race]; if (race) return [0, race.free, `${sh().race}のフリーポイントは${race.free}`]; }
+    if (P_RE.test(p)) { const race = D.RACES[(sh() || {}).race], a = p.split('.')[1], i = D.ABILITIES.indexOf(a);
+      if (race && i >= 0) { const base = race.base[i], max = Math.max(0, Math.min(race.free, D.ABILITY_CAP - base));
+        return [0, max, `${a}は基礎${base}なので、基礎＋Pが${D.ABILITY_CAP}になるPは${max}`]; } }
     return [r[1], r[2], ''];
   }
   const rangeOf = p => { const b = boundsOf(p); return b ? ` min="${b[0]}" max="${b[1]}" title="${b[0]}〜${b[1]}の数"` : ''; };
@@ -393,7 +395,9 @@
         case 'rgdue': { const due = r.rankGrowthDue, have = s.rankGrowth.length;
           return `総ランク${r.rankTotal}：ランク成長は${due}回分${r.rankGrowthCut ? `（堕落リセットで−${r.rankGrowthCut}）` : ''}（入力 ${have}回）` + (have < due ? `　あと${due - have}回分を入れてください` : '') + `。合計：生命力 +${r.rankHp}・気力 +${r.rankMp}・イニシアチブ +${r.rankInit}`; }
         case 'moneywarn': return r.money < 0 ? '　所持金がマイナスです' : '';
-        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${Math.max(0, r.pLeft)}（フリーポイント ${r.pFree}）` + (r.pLeft < 0 ? `　フリーポイントより${-r.pLeft}多く振っています` : '') + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
+        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${Math.max(0, r.pLeft)}（フリーポイント ${r.pFree}。基礎＋Pは${D.ABILITY_CAP}まで）` + (r.pLeft < 0 ? `　フリーポイントより${-r.pLeft}多く振っています` : '')
+          + (r.abOver.length ? `　${r.abOver.map(x => `${x}（基礎＋P ${r.abilities[x].base + r.abilities[x].p}）`).join('・')}が${D.ABILITY_CAP}を超えています。Pを減らしてください` : '')
+          + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
         case 'f': return formula(a, r, s, A);
         default: return '';
       }
@@ -411,7 +415,7 @@
       if (k.startsWith('wp:')) el.className = 'hint';
       if (el.classList.contains('big')) el.dataset.len = Math.min(7, String(txt).length); // 桁が多いときは文字を小さく（数は省略しない）
     });
-    const bad = r.pLeft != null && r.pLeft < 0;
+    const bad = (r.pLeft != null && r.pLeft < 0) || r.abOver.length > 0;
     $$('[data-o="pinfo"]').forEach(el => el.classList.toggle('bad-t', bad));
     // 武器・闘技のカード見出しと、術技名の候補
     $$('#v-edit .item').forEach(el => { const [l, i] = el.dataset.row.split('-'); const x = s[l][+i]; if (!x) return;
@@ -773,7 +777,8 @@
       const b = boundsOf(p), c = b ? Math.min(b[1], Math.max(b[0], v)) : v;
       if (c !== v) {
         if (e.type === 'change') { el.value = c === 0 && el.hasAttribute('data-blank0') ? '' : String(c);
-          toast(`${el.getAttribute('aria-label') || 'この欄'}は${b[0]}〜${b[1]}までです${b[2] ? `（${b[2]}）` : ''}。${c}にしました`, { kind: 'bad' }); }
+          const lb = el.getAttribute('aria-label') || 'この欄';
+          toast(v < 0 && b[0] === 0 ? `${lb}にマイナスは入れられません。0にしました` : `${lb}は${b[0]}〜${b[1]}までです${b[2] ? `（${b[2]}）` : ''}。${c}にしました`, { kind: 'bad' }); }
         v = c;
       } }
     setP(s, p, v);
@@ -782,12 +787,21 @@
       const cb = $('#v-edit [data-p="armor.penalty"]'); if (cb) cb.checked = s.armor.penalty;
     }
     touch(); update();
+    if (p === 'race') { // 種族で能力値Pの上限（5−基礎）が変わる。欄の数は書きかえず、超えていれば下の行で知らせる
+      $$('#v-edit input[data-num]').forEach(x => { const b = P_RE.test(x.dataset.p) && boundsOf(x.dataset.p); if (!b) return;
+        x.min = b[0]; x.max = b[1]; x.title = `${b[0]}〜${b[1]}の数`; });
+    }
     if (p === 'race') { // 種族で堕落Pの数が変わる
       const box = $('#v-edit .corr'); if (box) box.outerHTML = corruptionBoxes(s);
     }
   }
   document.addEventListener('input', onEdit);
   document.addEventListener('change', onEdit);
+  // マイナスにならない数の欄（能力値のPなど）では、「-」をはじめから打てないようにする。「e」「+」も数の欄では使わないので止める
+  document.addEventListener('keydown', e => {
+    const el = e.target; if (!el.matches || !el.matches('#v-edit input[type=number][data-num]')) return;
+    if (['e', 'E', '+'].includes(e.key) || (e.key === '-' && el.min !== '' && Number(el.min) >= 0)) e.preventDefault();
+  });
 
   // 自動計算の数が変わったら、新しい数をすぐに出して、数字だけを一瞬光らせる（途中の数は見せない。読み間違いのもとになるため）。
   // 前は数を数え上げていたが、フレームの時刻が開始より前になると途中の数が −829090 のように暴れたので、数え上げはやめた

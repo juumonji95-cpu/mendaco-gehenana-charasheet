@@ -41,3 +41,19 @@ test('コマはココフォリアの Clipboard API の形（kind:character、数
   k.data.status.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'number'); assert.equal(typeof x.max, 'number'); });
   k.data.params.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'string'); });
 });
+
+test('能力値は基礎＋Pが5まで：Pの上限は5−基礎。超えたデータは書きかえず abOver で知らせる', () => {
+  const D = require('../js/data.js');
+  assert.equal(D.ABILITY_CAP, 5);
+  const s = C.newSheet(); s.race = '獣人(有翼種)'; // 敏捷力の基礎は4
+  let r = C.calc(s);
+  assert.equal(r.abilities['敏捷力'].pMax, 1);
+  assert.equal(r.abilities['筋力'].pMax, 3);
+  assert.deepEqual(r.abOver, []);
+  s.abilities['敏捷力'].p = 2; // 基礎4＋P2＝6
+  r = C.calc(s);
+  assert.deepEqual(r.abOver, ['敏捷力']);
+  assert.equal(r.abilities['敏捷力'].over, 1);
+  assert.equal(s.abilities['敏捷力'].p, 2); // 計算で勝手に書きかえない
+  assert.equal(r.abilities['敏捷力'].dice, 6);
+});
