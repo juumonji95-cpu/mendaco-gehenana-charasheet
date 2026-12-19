@@ -495,8 +495,8 @@
           + `<div class="full line gline">${chk(`growth.${i}.reset`, `成長${i + 1}回目は堕落リセット`, '堕落リセット（総ランク成長が1点減る）')}`
           + `<label class="gdate"><span>日付</span><input type="date" data-p="growth.${i}.date" value="${esc(g.date || '')}" aria-label="成長${i + 1}回目の日付"></label>`
           + `<label class="gsm"><span>獲得ランク</span>${inp(`growth.${i}.rank`, `成長${i + 1}回目の獲得ランク`, { num: true, blank0: true })}</label>`
-          + `<label class="gmemo"><span>メモ</span>${inp(`growth.${i}.memo`, `成長${i + 1}回目のメモ`, { ph: '例：第3話、〈抗魔〉入手' })}</label>`
-          + `<output class="guse" data-o="gu:${i}"></output></div>`,
+          // FPの使い方は「メモ」の見出しの右に（メモ欄を戦闘技能の右端まで伸ばすため）
+          + `<div class="gmemo"><div class="gmemoh"><label for="gm-${i}">メモ</label><output class="guse" data-o="gu:${i}"></output></div>${inp(`growth.${i}.memo`, `成長${i + 1}回目のメモ`, { ph: '例：第3話、〈抗魔〉入手' }).replace('<input ', `<input id="gm-${i}" `)}</div></div>`,
         '成長', g => '')
       + `<p class="formula mt10" data-o="f:grow"></p><p class="note">記録した技能は、技能の欄の「成長」に自動で足されます。</p>`);
 

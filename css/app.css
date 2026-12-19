@@ -1200,7 +1200,6 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .menu.hist button small{font-size:var(--font-size-0);color:var(--sub)}
 .menu .hnote{margin:var(--size-1) var(--size-2) var(--size-2);font-size:var(--font-size-0);color:var(--sub);max-width:24rem}
 /* 成長の記録の日付 */
-.gline .gdate{width:10.5em}
 /* URLから受け取ったキャラシ */
 .urlband{border-left-color:var(--p1)}
 
@@ -1222,4 +1221,18 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .ib{position:relative}
   .ib::after{content:'';position:absolute;inset:-5px -2px}
   .tipb::after{content:'';position:absolute;inset:-6px}
+}
+
+/* 成長の記録の2行目：右端を戦闘技能の欄にそろえる（↑↓🗑の列には入れない）。
+   上の段＝堕落リセット（日付・獲得ランクの高さの真ん中）・日付・獲得ランク、下の段＝メモ（見出しの右にFPの使い方） */
+.lr>.full.line.gline{grid-column:1/-2;display:grid;grid-template-columns:minmax(0,1fr) 9.5em 6.5em;gap:var(--size-2) var(--size-2);align-items:end}
+.gline>.ckl{align-self:center;min-height:36px}
+.gline .gdate,.gline .gsm{width:auto}
+.gline .gmemo{grid-column:1/-1;min-width:0}
+.gmemoh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--size-2);flex-wrap:wrap;margin-bottom:2px}
+.gmemoh>label{font-size:var(--font-size-0);color:var(--sub)}
+.gmemoh>.guse{min-height:0;align-self:auto;text-align:right}
+@container sec (max-width:560px){
+  .lr>.full.line.gline{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .gline>.ckl{grid-column:1/-1}
 }
