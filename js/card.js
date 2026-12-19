@@ -1,4 +1,4 @@
-// 「キャラカードを画像で保存」：PC名・種族・信条・能力値のレーダー・生命力と気力を、古い契約書のような1枚にして PNG にする。
+// 「キャラカードを画像で保存」：立ち絵・PC名・種族・信条・能力値のレーダー・生命力と気力を、肖像画つきの古い契約書のような1枚にして PNG にする。
 // 画像にするのは html-to-image 1.11.13（vendor/ に同梱、押したときだけ読み込む）。外部へは何も送らない。
 // 文字は fonts/ の書体を、カードに出てくる文字の分だけ埋め込む（日本語の書体は大きいので、全部は入れない）。
 (function (root) {
@@ -40,40 +40,71 @@
     return parts.join('\n');
   }
 
-  // ---- カードの中身（色は明暗の表示に関係なく、象牙色の紙と墨・真鍮・臙脂で固定）
-  // 構成：上に題、左にアーチ窓の中のレーダー、右に縦書きの名前、下に台帳のような数の列と信条、いちばん下に堕落の印
+  // ---- カードの中身「肖像画の契約書」（色は明暗の表示に関係なく、象牙色の紙と墨・真鍮・臙脂で固定）
+  // 構成：左上にアーチ窓（立ち絵。カード全体の約4分の1）、右に名前と能力値の形、下に台帳のような数の列・信条・堕落の印
+  // PCの色は、窓のふち・PC番号の札・能力値の形に使う。立ち絵がないときは、窓に八芒星とPC番号を出す。
   const STAR = (cx, cy, r, cls) => { // 八芒星（アラビアの幾何学模様の基本の形）
     const pts = []; for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r * 0.62 : r; pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`); }
-    const st = cls === 'st2' ? 'fill="#8c6a2c"' : 'fill="#ece2cc" stroke="#8c6a2c" stroke-width="1.4"'; // 画像にするとき CSS の塗りが落ちることがあるので、属性で書く
+    const st = cls === 'st2' ? 'fill="#8c6a2c"' : cls === 'pc' ? 'fill="var(--pc)"' : 'fill="#ece2cc" stroke="#8c6a2c" stroke-width="1.4"'; // 画像にするとき CSS の塗りが落ちることがあるので、属性で書く
     return `<polygon ${st} points="${pts.join(' ')}"/>`;
   };
-  function cardHtml(s, r, pcColor) {
+  // 紙（#ece2cc）の上で4.5:1以上になる濃さのPCの色。番号なしは真鍮色
+  const PC_INK = { 1: '#b3304b', 2: '#2c5fae', 3: '#1f7347', 4: '#984514', 5: '#6a48b5' };
+  // 自分で選んだ色は、紙の上で4.5:1になるまで暗くして使う（色みは残す）
+  const lum = hex => { const c = parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+  const PAPER = lum('#ece2cc');
+  function onPaper(hex) {
+    let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    for (let k = 0; k < 60; k++) {
+      const h = '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+      if ((PAPER + 0.05) / (lum(h) + 0.05) >= 4.5) return h;
+      r *= 0.94; g *= 0.94; b *= 0.94;
+    }
+    return '#3a2a1a';
+  }
+  const pcInk = s => (/^#[0-9a-f]{6}$/i.test(String(s.pcColor || '')) ? onPaper(s.pcColor) : PC_INK[s.pcNo] || '#7a5a20');
+  // 立ち絵：data URL の画像だけを使う（外から読み込まない）。s.portrait か、立ち絵の一覧 s.portraits の選んでいるもの
+  function portraitOf(s) {
+    const list = Array.isArray(s.portraits) ? s.portraits : [];
+    const p = (list[s.portraitIndex | 0] && (list[s.portraitIndex | 0].src || list[s.portraitIndex | 0])) || s.portrait;
+    return typeof p === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
+  }
+  function cardHtml(s, r) {
     const short = n => String(n || '').split('/')[0].trim();
     const second = String(s.name || '').split('/').slice(1).join('/').trim();
     const name = short(s.name) || '名前なし';
     const creeds = (s.creeds || []).filter(c => c.n);
     const max = r.corruptionMax, nCorr = (s.corruption || []).slice(0, max).filter(Boolean).length;
+    const pc = pcInk(s), por = portraitOf(s);
     const radar = root.DH_RADAR ? root.DH_RADAR.svg(root.DH_DATA.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })),
-      { id: 'card-radar', size: 470, pad: 96, labelSize: 19, labelWeight: 500, labelSpacing: '.12em', valueSize: 30, valueWeight: 600, valueFont: "'Shippori Mincho B1',serif",
-        ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: '#7b2318', fill: 'rgba(123,35,24,.13)', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
-    const len = [...name].length;
-    const nameSize = Math.max(44, Math.min(112, Math.floor(470 / (len * 1.16)))); // 1列に収まる大きさ（長い名前は2列に折る）
+      { id: 'card-radar', size: 440, pad: 92, labelSize: 19, labelWeight: 500, labelSpacing: '.12em', valueSize: 30, valueWeight: 600, valueFont: "'Shippori Mincho B1',serif",
+        ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: pc, fill: pc + '24', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
+    // 名前：右の欄（幅410px）に1行で入る大きさ。入らなければ2行に折る
+    const len = [...name].length, one = Math.floor(400 / (len * 1.08)), two = Math.floor(800 / (len * 1.08));
+    const lines = one >= 46 ? 1 : two >= 40 ? 2 : 3;
+    const nameSize = lines === 1 ? Math.min(96, one) : lines === 2 ? Math.min(70, two) : Math.max(28, Math.min(40, Math.floor(1180 / (len * 1.08))));
     const num = v => (v == null ? '—' : esc(v));
     const corr = Array.from({ length: max }, (_, i) => `<i class="${i < nCorr ? 'on' : ''}"></i>`).join('');
-    // アーチ窓（上がとがった、オジー・アーチ）
-    const W = 520, H = 560, arch = `M24 ${H - 20} V250 C24 150 150 120 210 70 C236 48 254 34 ${W / 2} 16 C${W - 254} 34 ${W - 236} 48 ${W - 210} 70 C${W - 150} 120 ${W - 24} 150 ${W - 24} 250 V${H - 20} Z`;
-    return `<div class="dhcard" style="--pc:${pcColor};--corr:${(nCorr / max).toFixed(3)}" role="img" aria-label="${esc(name)}のキャラカード">
+    // アーチ窓（上がとがった、オジー・アーチ）。幅380×高さ600
+    const W = 380, H = 600, arch = `M14 ${H - 10} V200 C14 122 104 98 146 58 C166 38 180 26 ${W / 2} 12 C${W - 180} 26 ${W - 166} 38 ${W - 146} 58 C${W - 104} 98 ${W - 14} 122 ${W - 14} 200 V${H - 10} Z`;
+    const win = por
+      ? `<image href="${esc(por)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMin slice" clip-path="url(#dhb-clip)"/>`
+      : `<path d="${arch}" fill="rgba(160,134,96,.10)"/><g transform="translate(${W / 2} ${H * 0.46})">${STAR(0, 0, 66, 'st')}${STAR(0, 0, 26, 'pc')}</g>`;
+    const latin = second ? `<span class="dhb-latin">${esc([...second].length > 26 ? [...second].slice(0, 25).join('') + '…' : second)}</span>` : '';
+    return `<div class="dhcard" style="--pc:${pc};--corr:${(nCorr / max).toFixed(3)}" role="img" aria-label="${esc(name)}のキャラカード">
       <svg class="dhc-tex" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><filter id="dhc-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .14  0 0 0 .32 0"/></filter>
-        <filter id="dhc-fiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .4  0 0 0 0 .3  0 0 0 0 .18  0 0 0 .55 -.2"/></filter>
         <rect width="100%" height="100%" filter="url(#dhc-grain)"/></svg>
-      <div class="dhc-frame">
+      <div class="dhc-frame dhb">
         <svg class="dhc-corners" viewBox="0 0 912 912" aria-hidden="true">${[[0, 0], [912, 0], [0, 912], [912, 912]].map(([x, y]) => `<g transform="translate(${x},${y})">${STAR(0, 0, 13, 'st')}${STAR(0, 0, 5, 'st2')}</g>`).join('')}</svg>
-        <div class="dhc-head"><span>ゲヘナ～アナスタシス～</span><svg viewBox="0 0 40 40" aria-hidden="true">${STAR(20, 20, 15, 'st')}${STAR(20, 20, 6, 'st2')}</svg><span>享受者契約書</span></div>
-        <div class="dhc-main">
-          <div class="dhc-arch"><svg class="dhc-archline" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${arch}" fill="none" stroke="#a08660" stroke-width="1.2"/><path d="${arch}" fill="none" stroke="#8c6a2c" stroke-width=".8" stroke-dasharray="2 5" transform="translate(${W / 2} ${H}) scale(.955 .968) translate(${-W / 2} ${-H})"/></svg><div class="dhc-radar">${radar}</div></div>
-          <div class="dhc-id">
-            <div class="dhc-name" style="font-size:${nameSize}px">${esc(name)}</div>
-            <div class="dhc-idside">${second ? `<span class="dhc-latin">${esc([...second].length > 18 ? [...second].slice(0, 17).join('') + '…' : second)}</span>` : ''}<span>${esc(s.race || '種族未選択')}</span>${s.pl ? `<span>PL ${esc(s.pl)}</span>` : ''}</div>
+        <div class="dhb-top">
+          <div class="dhb-win"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="dhb-clip"><path d="${arch}"/></clipPath></defs>${win}
+            <path d="${arch}" fill="none" stroke="${pc}" stroke-width="4"/><path d="${arch}" fill="none" stroke="#8c6a2c" stroke-width="1.1" transform="translate(${W / 2} ${H}) scale(1.04 1.02) translate(${-W / 2} ${-H})"/></svg>
+            ${s.pcNo ? `<div class="dhb-pcno">PC${esc(s.pcNo)}</div>` : ''}</div>
+          <div class="dhb-side">
+            <div class="dhb-head"><span>ゲヘナ～アナスタシス～</span><svg viewBox="0 0 40 40" aria-hidden="true">${STAR(20, 20, 15, 'st')}${STAR(20, 20, 6, 'st2')}</svg><span>享受者契約書</span></div>
+            <div class="dhb-name${lines > 1 ? ' wrap' : ''}" style="--lines:${lines};font-size:${nameSize}px">${esc(name)}</div>
+            <div class="dhb-meta">${latin}<span class="dhb-sub"><span class="race">${esc(s.race || '種族未選択')}</span>${s.pl ? `<i aria-hidden="true"></i><span>PL ${esc(s.pl)}</span>` : ''}</span></div>
+            <div class="dhb-radar">${radar}</div>
           </div>
         </div>
         <div class="dhc-ledger">
@@ -83,6 +114,15 @@
         <div class="dhc-creeds${creeds.some(c => [...c.n].length > 8) ? ' long' : ''}"><em>信条</em>${creeds.length ? creeds.map(c => `<span><b>${esc(c.n)}</b><small>${esc(c.v)}</small></span>`).join('<i aria-hidden="true"></i>') : '<span class="none">まだ書かれていない</span>'}</div>
         <div class="dhc-foot"><div class="dhc-corr"><em>堕落</em>${corr}</div><div aria-hidden="true"></div><div class="dhc-sign">十文字版CS</div></div>
       </div></div>`;
+  }
+
+  // 名前が欄からはみ出すときは、収まるまで文字を小さくする（画面に置いてから測る）
+  function fitName(card) {
+    const n = card && card.querySelector('.dhb-name'); if (!n) return;
+    let fs = parseFloat(n.style.fontSize) || 60;
+    const wrap = n.classList.contains('wrap'); // 1行なら横、折るなら縦のはみ出しを見る（明朝の字面は行の高さより少し大きいので、縦は少し余裕をみる）
+    const over = () => (wrap ? n.scrollHeight > n.clientHeight + fs * 0.3 : n.scrollWidth > n.clientWidth + 1);
+    while (over() && fs > 24) { fs -= 2; n.style.fontSize = fs + 'px'; }
   }
 
   // ---- ダイアログ：作る → 見せる → 保存・コピー
@@ -114,18 +154,19 @@
     img.hidden = true; wait.hidden = false; wait.textContent = '作っています…'; msg.textContent = ''; msg.classList.remove('bad');
     if (!d.open) d.showModal();
     const stage = document.createElement('div'); stage.className = 'dhc-stage'; stage.setAttribute('aria-hidden', 'true');
-    stage.innerHTML = cardHtml(s, r, pcColor); document.body.appendChild(stage);
+    stage.innerHTML = cardHtml(s, r); document.body.appendChild(stage);
     const card = stage.firstElementChild;
     try {
       await loadLib();
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const css = await fontCss(card.textContent + 'ゲヘナ～アナスタシス～享受者の契約書生命力気力イニシアチブ装甲値信条堕落十文字版CS0123456789', [
+      fitName(card);
+      const css = await fontCss(card.textContent + 'ゲヘナ～アナスタシス～享受者の契約書生命力気力イニシアチブ装甲値総ランク信条堕落十文字版CSPL0123456789', [
         { family: 'Shippori Mincho B1', weight: 600 }, { family: 'Zen Kaku Gothic New', weight: 400 }, { family: 'Zen Kaku Gothic New', weight: 700 }]);
       const opt = { width: SIZE, height: SIZE, pixelRatio: 1, cacheBust: false, fontEmbedCSS: css, backgroundColor: '#e8dcc2' };
       lastBlob = await root.htmlToImage.toBlob(card, opt);
       if (lastUrl) URL.revokeObjectURL(lastUrl);
       lastUrl = URL.createObjectURL(lastBlob); lastName = String(s.name || '名前なし').split('/')[0].trim() || '名前なし';
-      img.src = lastUrl; img.alt = `${lastName}のキャラカード（名前・種族・信条・能力値のレーダー・生命力と気力）`; img.hidden = false; wait.hidden = true;
+      img.src = lastUrl; img.alt = `${lastName}のキャラカード（立ち絵・名前・種族・信条・能力値のレーダー・生命力と気力）`; img.hidden = false; wait.hidden = true;
       d.querySelectorAll('[data-card=save],[data-card=copy]').forEach(b => { b.disabled = false; });
       d.querySelector('[data-card=save]').focus();
     } catch (err) {
@@ -133,6 +174,6 @@
     } finally { stage.remove(); }
   }
 
-  const API = { open, cardHtml };
+  const API = { open, cardHtml, fitName, onPaper };
   root.DH_CARD = API;
 })(typeof window !== 'undefined' ? window : globalThis);

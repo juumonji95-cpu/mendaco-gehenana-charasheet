@@ -497,6 +497,28 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .sw input:checked+.swd{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .sw input:focus-visible+.swd{outline:2px solid var(--brass2);outline-offset:6px}
 .sw:hover .swd{transform:scale(1.08)}
+/* PCの色を自分で選ぶ：虹色の輪。選んだあとは、その色の丸に輪をつける */
+.swc .swd{background:conic-gradient(from 0deg,#ec6f80,#e8894a,#e3c552,#4fb47e,#64a0f2,#b39af0,#ec6f80)}
+.swc.on .swd{background:var(--pc);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.swatches.custom .sw:not(.swc) input:checked+.swd{box-shadow:inset 0 0 0 1px rgb(0 0 0 / .25)}
+.swc input[type=color]{width:100%;height:100%;padding:0;border:0;background:none}
+/* 立ち絵 */
+.porf>.flab{display:flex;align-items:baseline;gap:var(--size-2)}
+.porw{display:flex;gap:var(--size-3);align-items:flex-start;flex-wrap:wrap}
+.porbig{flex:none;width:120px;height:190px;border-radius:60px 60px 6px 6px;border:2px solid var(--pc);background:var(--panel2);overflow:hidden;display:grid;place-items:center;color:var(--sub);font-size:var(--font-size-0)}
+.porbig img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.porbig span{display:flex;flex-direction:column;align-items:center;gap:var(--size-1)}
+.porbig .ic{width:24px;height:24px}
+.porside{flex:1 1 16rem;display:flex;flex-direction:column;gap:var(--size-2)}
+.porside .hint{margin:0}
+.porlist{display:flex;flex-wrap:wrap;gap:var(--size-2)}
+.porth{position:relative;width:44px;height:64px;border-radius:22px 22px 4px 4px;overflow:hidden;border:1px solid var(--line2);cursor:pointer;background:var(--panel2)}
+.porth img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+.porth input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.porth:has(input:checked){border:2px solid var(--brass2);box-shadow:0 0 0 2px var(--bg)}
+.porth:has(input:focus-visible){outline:2px solid var(--brass2);outline-offset:2px}
+.csface{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 0;flex:none;vertical-align:middle;margin-right:var(--size-1);border:1px solid var(--line2)}
+.rollface{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 0;vertical-align:middle;margin-right:var(--size-2);border:2px solid var(--pc)}
 .shead h3{flex-wrap:nowrap}
 .shead h3>span:not(.stepno){min-width:0}
 @media(max-width:600px){.shead h3{font-size:var(--font-size-2);flex-wrap:wrap}.shead h3 .stepno{flex:none}.shead h3>span:not(.stepno){flex:1 1 0}.shead .btn.pri{margin-left:0;width:100%}}
@@ -973,6 +995,32 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 .dhc-corr i{width:13px;height:13px;rotate:45deg;border:1.2px solid var(--rule)}
 .dhc-corr i.on{background:linear-gradient(135deg,#7b2318,#24090c);border-color:#3a1410}
 .dhc-sign{text-align:right;font:600 15px/1 var(--mincho);letter-spacing:.42em;color:var(--sepia)}
+.dhc-frame.dhb{padding:28px 40px 22px;grid-template-rows:auto auto auto auto;align-content:start}
+/* 肖像画の契約書：左上のアーチ窓（立ち絵、カードの約4分の1）と、右の名前・能力値の形 */
+.dhb-top{display:grid;grid-template-columns:380px minmax(0,1fr);gap:36px;height:612px}
+.dhb-win{position:relative;width:380px;height:600px;margin-top:6px}
+.dhb-win>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dhb-pcno{position:absolute;left:50%;bottom:-14px;translate:-50% 0;background:var(--pc);color:#fff6ee;font:600 22px/1 var(--mincho);letter-spacing:.2em;padding:9px 14px 9px 19px;box-shadow:0 3px 6px rgba(60,20,10,.3);white-space:nowrap}
+.dhb-side{display:flex;flex-direction:column;min-height:0}
+.dhb-head{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px/1 var(--mincho);letter-spacing:.3em;color:var(--sepia);padding:6px 0 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.dhb-head svg{flex:none;width:26px;height:26px}
+.dhb-name{font-family:var(--mincho);font-weight:600;line-height:1.08;letter-spacing:.06em;color:var(--ink);margin-top:20px;white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 rgba(255,250,235,.5)}
+.dhb-name.wrap{white-space:normal;overflow-wrap:anywhere;max-height:calc(var(--lines) * 1.1em);overflow:hidden}
+.dhb-meta{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.dhb-latin{font:600 21px/1.2 var(--mincho);letter-spacing:.12em;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhb-sub{display:flex;align-items:center;gap:12px;font:500 18px/1.2 var(--gothic);letter-spacing:.18em;color:var(--sepia);white-space:nowrap;overflow:hidden}
+.dhb-sub>span{overflow:hidden;text-overflow:ellipsis}
+.dhb-sub>.race{flex:none}
+.dhb-sub i{flex:none;width:7px;height:7px;background:var(--brass);rotate:45deg}
+.dhb-radar{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;margin-top:4px}
+.dhb-radar .radar-svg{width:100%;height:100%;max-width:400px;max-height:400px;font-family:var(--gothic)}
+.dhb~.dhc-ledger,.dhb .dhc-ledger{margin-top:18px}
+.dhb .dhc-ledger .c{padding:12px 6px 10px}
+.dhb .dhc-ledger b{font-size:42px}
+.dhb .dhc-ledger .hp b,.dhb .dhc-ledger .mp b{font-size:54px}
+.dhb .dhc-creeds{padding:14px 0 4px}
+.dhb .dhc-creeds b{font-size:28px}
+.dhb .dhc-foot{margin-top:10px}
 
 /* キャラカードのダイアログ */
 .cardlg{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--brass);border-radius:14px;background:var(--panel);color:var(--ink);padding:0}

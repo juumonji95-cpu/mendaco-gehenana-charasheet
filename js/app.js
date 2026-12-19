@@ -5,6 +5,13 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PCC = { '': 'var(--dim)', 1: 'var(--p0)', 2: 'var(--p1)', 3: 'var(--p2)', 4: 'var(--p3)', 5: 'var(--p4)' };
   const PCN = { 1: 'ピンク', 2: '青', 3: '緑', 4: 'オレンジ', 5: '紫' };
+  // PCの色：自分で選んだ色があればそれ、なければPC番号の色
+  const PCHEX = { 1: '#ec6f80', 2: '#64a0f2', 3: '#4fb47e', 4: '#e8894a', 5: '#b39af0' };
+  const hexOk = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+  const pcc = s => (s && hexOk(s.pcColor) ? s.pcColor : PCC[s && s.pcNo] || PCC['']);
+  // 立ち絵（選んでいる1枚）。版の履歴とくらべるときは、立ち絵を外す（大きいので）
+  const face = s => (s && Array.isArray(s.portraits) && s.portraits.length ? (s.portraits[s.portraitIndex | 0] || s.portraits[0]).src : '');
+  const jj = d => JSON.stringify(d, (k, v) => (k === 'portraits' ? undefined : v));
   // 卓：今の卓と、その卓のキャラシ
   const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
   const tSheets = () => S.db.sheets.filter(e => e.table === tbl().id);
@@ -22,7 +29,7 @@
   // 判定ビルダーが見ているキャラシ：GM画面ならGMが選んだPC、それ以外は自分のキャラシ
   const rollSheet = () => (S.view === 'gm' ? (gmEntry() || {}).data : sh());
   // GM画面のPCの色：PC番号があればその色、なければ並び順
-  const gmColor = (s, i) => (s.pcNo ? PCC[s.pcNo] : PCC[(i % 5) + 1]);
+  const gmColor = (s, i) => (hexOk(s.pcColor) ? s.pcColor : s.pcNo ? PCC[s.pcNo] : PCC[(i % 5) + 1]);
   const entry = () => S.db.sheets.find(e => e.id === S.db.current) || null;
   const sh = () => (entry() || {}).data;
 
@@ -33,21 +40,21 @@
   let saveFailToasted = false;
   // 版の履歴：保存するときに、前に保存した中身とくらべて、変わったキャラシの「変わる前の版」を残す（10分以上あけた編集のときだけ）
   S.hist = ST.loadHistory(new Set(S.db.sheets.map(e => e.id)));
-  const snapSaved = () => { S.savedJ = new Map(S.db.sheets.map(e => [e.id, { j: JSON.stringify(e.data), at: e.updatedAt }])); };
+  const snapSaved = () => { S.savedJ = new Map(S.db.sheets.map(e => [e.id, { j: jj(e.data), at: e.updatedAt }])); };
   snapSaved();
   function trackHistory() {
     const now = Date.now(); let changed = false;
-    S.db.sheets.forEach(e => { const j = JSON.stringify(e.data), prev = S.savedJ.get(e.id);
+    S.db.sheets.forEach(e => { const j = jj(e.data), prev = S.savedJ.get(e.id);
       if (prev && prev.j !== j && ST.recordHistory(S.hist, e.id, JSON.parse(prev.j), prev.at, now)) changed = true;
       S.savedJ.set(e.id, { j, at: e.updatedAt }); });
     if (changed) ST.saveHistory(S.hist);
   }
-  function saveNow() {
+  function saveNow(quiet) {
     clearTimeout(S.saveT); S.saveT = null;
     try { trackHistory(); } catch (e) { /* 履歴が残せなくても、保存は続ける */ }
     const ok = ST.save(S.db);
     if (ok) { status(`保存済み ${hhmm(new Date())}`, 'ok'); saveFailToasted = false; }
-    else { status('保存できません', 'bad'); if (!saveFailToasted) { saveFailToasted = true; toast('ブラウザに保存できません。キャラシコードかJSONで書き出してください', { ms: 12000 }); } }
+    else { status('保存できません', 'bad'); if (!saveFailToasted && !quiet) { saveFailToasted = true; toast('ブラウザに保存できません。キャラシコードかJSONで書き出してください', { ms: 12000 }); } }
     return ok;
   }
   function touch() { const e = entry(); if (e) e.updatedAt = Date.now(); clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400); }
@@ -158,6 +165,24 @@
   document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('secd')) setSecOpen(d.dataset.sec, d.open); }, true);
 
   // 堕落P：種族ごとの数だけ並べ、いちばん右（最後の1つ）は色を変える
+  // 立ち絵：選んでいる1枚を大きく、ほかは小さく並べて押すと切り替え。足す・消す
+  function portraitUi(s) {
+    const L = s.portraits || [], cur = Math.min(s.portraitIndex | 0, Math.max(0, L.length - 1));
+    const total = L.reduce((a, q) => a + DH_PORTRAIT.kb(q.src), 0);
+    const max = ST.PORTRAIT_MAX;
+    return `<div class="flab"><span>立ち絵</span><span class="hint">${L.length ? `${L.length}／${max}枚・約${total}KB` : ''}</span></div>
+      <div class="porw">
+        <div class="porbig" style="--pc:${pcc(s)}">${L.length ? `<img src="${esc(L[cur].src)}" alt="選んでいる立ち絵（${cur + 1}枚目）">` : `<span>${I('image-plus')}まだありません</span>`}</div>
+        <div class="porside">
+          ${L.length > 1 ? `<div class="porlist" role="radiogroup" aria-label="キャラカードに使う立ち絵">${L.map((q, i) => `<label class="porth"><input type="radio" name="porpick" value="${i}" data-por-pick${i === cur ? ' checked' : ''} aria-label="${i + 1}枚目の立ち絵を使う"><img src="${esc(q.src)}" alt=""></label>`).join('')}</div>` : ''}
+          <div class="row"><button type="button" class="btn" data-act="porAdd"${L.length >= max ? ' disabled' : ''}>${I('image-plus')}立ち絵を足す</button>${L.length ? `<button type="button" class="btn danger" data-act="porDel">${ICON.del}この立ち絵を消す</button>` : ''}</div>
+          <p class="hint">${L.length >= max ? `立ち絵は${max}枚までです。` : ''}選んでいる1枚がキャラカードの窓に入ります。ブラウザに保存できるよう、小さく縮めて保存します。キャラシコードとURLには入りません（JSONファイルとまるごと控えには入ります）。</p>
+          <input type="file" id="porFile" accept="image/*" hidden>
+        </div>
+      </div>`;
+  }
+  const redrawPortraits = () => { const box = $('#porBox'), s = sh(); if (box && s) box.innerHTML = portraitUi(s); };
+
   function corruptionBoxes(s) {
     const max = C.calc(s).corruptionMax;
     return `<div class="row corr">${s.corruption.slice(0, max).map((_, i) => {
@@ -181,7 +206,8 @@
       + fld('種族能力', `<textarea data-p="raceAbilities" data-lines aria-label="種族能力（1行に1つ）" rows="2" placeholder="1行に1つずつ書けます">${esc((s.raceAbilities || []).join('\n').replace(/\n+$/, ''))}</textarea>`, 's8')
       + s.creeds.map((c, i) => fld(`信条${i + 1}`, `<div class="creed">${inp(`creeds.${i}.n`, `信条${i + 1}`)}${sel(`creeds.${i}.v`, `信条${i + 1}の肯定・否定`, ['肯定', '否定'])}</div>`, 's4')).join('')
       + `<div class="fld s8 corrpc">${fld('堕落P', corruptionBoxes(s))}`
-      + `<fieldset class="fld swatches"><legend>PCの色</legend><div class="row">${[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => `<label class="sw" style="--pc:${PCC[n]}"><input type="radio" name="pcno" value="${n}" data-p="pcNo"${String(s.pcNo) === String(n) ? ' checked' : ''}><span class="swd" aria-hidden="true"></span><span class="sr">PC${n}（${PCN[n]}）</span></label>`).join('')}<span class="hint" data-o="pcname"></span></div></fieldset></div>`
+      + `<fieldset class="fld swatches${hexOk(s.pcColor) ? ' custom' : ''}"><legend>PCの色</legend><div class="row">${[1, 2, 3, 4, 5].filter(n => n <= tbl().slots || String(n) === String(s.pcNo)).map(n => `<label class="sw" style="--pc:${PCC[n]}"><input type="radio" name="pcno" value="${n}" data-p="pcNo"${String(s.pcNo) === String(n) ? ' checked' : ''}><span class="swd" aria-hidden="true"></span><span class="sr">PC${n}（${PCN[n]}）</span></label>`).join('')}<label class="sw swc${hexOk(s.pcColor) ? ' on' : ''}" data-o="pcswatch" style="--pc:${hexOk(s.pcColor) ? s.pcColor : 'transparent'}" title="色を自分で選ぶ"><input type="color" data-p="pcColor" value="${esc(hexOk(s.pcColor) ? s.pcColor : PCHEX[s.pcNo] || '#c89640')}" aria-label="PCの色を自分で選ぶ"><span class="swd" aria-hidden="true"></span></label><button type="button" class="btn sm" data-act="pcColorReset"${hexOk(s.pcColor) ? '' : ' hidden'}>番号の色に戻す</button><span class="hint" data-o="pcname"></span></div></fieldset></div>`
+      + `<div class="fld s8 porf" id="porBox">${portraitUi(s)}</div>`
       + fld('メモ', txt('memo', 'メモ', 'HO、口調、外見など'), 's8 memof')
       + `</div>`);
 
@@ -409,8 +435,11 @@
     };
     $$('#v-edit [data-o]').forEach(el => {
       const k = el.dataset.o;
-      if (k === 'dot') { el.style.setProperty('--pc', PCC[s.pcNo] || PCC['']); el.closest('h2')?.style.setProperty('--pc', PCC[s.pcNo] || PCC['']); return; }
-      if (k === 'pcname') { el.textContent = s.pcNo ? `PC${s.pcNo}（${PCN[s.pcNo]}）` : ''; return; }
+      if (k === 'pcswatch') { el.style.setProperty('--pc', hexOk(s.pcColor) ? s.pcColor : 'transparent'); el.classList.toggle('on', hexOk(s.pcColor)); el.closest('.swatches')?.classList.toggle('custom', hexOk(s.pcColor));
+        const rb = $('#v-edit [data-act="pcColorReset"]'); if (rb) rb.hidden = !hexOk(s.pcColor);
+        $('#porBox .porbig')?.style.setProperty('--pc', pcc(s)); return; }
+      if (k === 'dot') { el.style.setProperty('--pc', pcc(s)); el.closest('h2')?.style.setProperty('--pc', pcc(s)); return; }
+      if (k === 'pcname') { el.textContent = s.pcNo ? `PC${s.pcNo}（${hexOk(s.pcColor) ? '自分で選んだ色' : PCN[s.pcNo]}）` : hexOk(s.pcColor) ? '自分で選んだ色' : ''; return; }
       const v = val(k);
       if (!k.startsWith('f:') && /:(lvGrow|grow)$/.test(k)) { el.textContent = v ? '+' + v : ''; return; }
       if (k.startsWith('gu:')) { el.classList.toggle('warn', /まで|足りません|マイナス/.test(v)); }
@@ -682,7 +711,7 @@
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
-      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
+      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${pcc(s)}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}">${face(s) ? `<img class="csface" src="${esc(face(s))}" alt="">` : ''}<i class="pcdot" style="--pc:${pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
         <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・URL・テキスト・JSON・複製・削除" title="キャラシコード・URL・テキスト・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
         <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${e.id}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${e.id}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
@@ -694,7 +723,7 @@
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
         <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき下の「まるごと控えを保存」で控えを取っておいてください。</p>
-        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${PCC[e.data.pcNo] || PCC['']}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
+        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${pcc(e.data)}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
@@ -725,7 +754,7 @@
     const NAVICON = { list: 'users', edit: 'pencil', roll: 'dice-5', gm: 'crown' };
     const miss = s ? missingOf(s) : [];
     const badge = v => (v === 'edit' && miss.length ? `<span class="nbadge" aria-hidden="true">${miss.length}</span><span class="sr">（まだ入っていない所 ${miss.length}つ）</span>` : '');
-    $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
+    $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${pcc(s)}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
     // はみ出したタブがあることを、右端をぼかして知らせる
     const nv = $('#nav'); nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
     // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
@@ -789,6 +818,7 @@
         v = c;
       } }
     setP(s, p, v);
+    if (p === 'pcNo') s.pcColor = ''; // 番号を選び直したら、その番号の色に
     if (p === 'armor.name') { // 防具を選んだら、重装ペナルティのチェックも合わせる
       const a = D.ARMORS[v]; s.armor.penalty = !!(a && a.penalty);
       const cb = $('#v-edit [data-p="armor.penalty"]'); if (cb) cb.checked = s.armor.penalty;
@@ -802,6 +832,23 @@
       const box = $('#v-edit .corr'); if (box) box.outerHTML = corruptionBoxes(s);
     }
   }
+  // 立ち絵：ファイルを選んだら縮めて足す。ブラウザの容量が足りなければ、足さずに知らせる
+  document.addEventListener('change', async e => {
+    const t = e.target; if (!t || !t.closest || !t.closest('#porBox')) return;
+    const s = sh(); if (!s) return;
+    if (t.matches('[data-por-pick]')) { s.portraitIndex = Number(t.value) || 0; touch(); redrawPortraits(); update(); $(`#porBox [data-por-pick][value="${s.portraitIndex}"]`)?.focus(); return; }
+    if (t.id !== 'porFile' || !t.files || !t.files[0]) return;
+    const file = t.files[0]; t.value = '';
+    let src; try { src = await DH_PORTRAIT.shrink(file); } catch (err) { toast(err && err.message || '画像を読めませんでした', { kind: 'bad' }); return; }
+    if (sh() !== s) return;
+    if (s.portraits.length >= ST.PORTRAIT_MAX) { toast(`立ち絵は${ST.PORTRAIT_MAX}枚までです`, { kind: 'bad' }); return; }
+    s.portraits.push({ id: ST.newId(), src }); s.portraitIndex = s.portraits.length - 1; touch();
+    if (!saveNow(true)) {
+      s.portraits.pop(); s.portraitIndex = Math.max(0, s.portraits.length - 1); saveNow();
+      toast('ブラウザの保存の容量がいっぱいで、立ち絵を足せませんでした。ほかの立ち絵を消すか、別の画像にしてください', { kind: 'bad', ms: 10000 });
+    } else toast(`立ち絵を足しました（約${DH_PORTRAIT.kb(src)}KB）`);
+    redrawPortraits(); update(); $('#v-edit [data-act="porAdd"]')?.focus();
+  });
   document.addEventListener('input', onEdit);
   document.addEventListener('change', onEdit);
   // マイナスにならない数の欄（能力値のPなど）では、「-」をはじめから打てないようにする。「e」「+」も数の欄では使わないので止める
@@ -926,6 +973,15 @@
     const target = b.dataset.id ? byId(b.dataset.id) : entry();
     const msgEl = b.dataset.id ? $(`[data-msg="${b.dataset.id}"]`) : $('#eMsg');
     switch (act) {
+      case 'pcColorReset': { const s = sh(); if (!s) return; s.pcColor = ''; touch(); update(); $('#v-edit input[name="pcno"]:checked')?.focus(); return; }
+      case 'porAdd': { $('#porFile')?.click(); return; }
+      case 'porDel': {
+        const s = sh(); if (!s || !s.portraits.length) return; const at = s.portraitIndex | 0, gone = s.portraits[at], keepIdx = s.portraitIndex;
+        s.portraits.splice(at, 1); s.portraitIndex = Math.max(0, Math.min(at, s.portraits.length - 1)); touch(); redrawPortraits(); update();
+        toast('立ち絵を消しました', { undo: () => { if (sh() !== s) return; s.portraits.splice(at, 0, gone); s.portraitIndex = keepIdx; touch(); redrawPortraits(); update(); } });
+        ($('#v-edit [data-act="porDel"]') || $('#v-edit [data-act="porAdd"]'))?.focus();
+        return;
+      }
       case 'add': {
         const s = sh(); const nx = BLANK[list](); if (b.dataset.kind) nx.kind = b.dataset.kind; s[list].push(nx); S.open.add(nx); touch(); renderEdit();
         const rowsEl = $$(`#v-edit [data-row^="${list}-"]`); const last = rowsEl[rowsEl.length - 1];
@@ -1035,7 +1091,7 @@
       case 'cpCmd': return copy($('#cmd').textContent, $('#cpMsg'), 'コピーしました。ココフォリアのチャットに貼って送信してね');
       case 'cpVar': { const c = curChecks().find(x => x.k === S.r.sel); if (c) copy(R.varCommand(c, { kind: S.r.kind, t: S.r.t, x: S.r.x, m: S.r.m }), $('#cpMsg'), '変数の形でコピーしました。チャットパレットに貼ってね'); return; }
       case 'cpKoma': return copy(JSON.stringify(R.koma(rollSheet())), $('#kMsg'), 'コマをコピーしました。ココフォリアの盤面で貼り付けてね');
-      case 'cardRoll': { const rs = rollSheet(); if (rs) DH_CARD.open(rs, C.calc(rs), PCC[rs.pcNo] || PCC['']); return; }
+      case 'cardRoll': { const rs = rollSheet(); if (rs) DH_CARD.open(rs, C.calc(rs), pcc(rs)); return; }
       case 'cpPal': return copy(R.palette(rollSheet()), $('#kMsg'), 'チャットパレットをコピーしました');
       // ---- GM画面
       case 'gmRead': {
@@ -1099,10 +1155,11 @@
       }
       case 'histTake': {
         const e = entry(); if (!e) return; const before = e.data, v = (S.hist[e.id] || [])[i]; if (!v) return;
-        const d = ST.takeVersion(S.hist, e.id, i, JSON.parse(JSON.stringify(before)), e.updatedAt); if (!d) return;
-        e.data = d; e.updatedAt = Date.now(); S.savedJ.set(e.id, { j: JSON.stringify(d), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit();
+        const d = ST.takeVersion(S.hist, e.id, i, JSON.parse(jj(before)), e.updatedAt); if (!d) return;
+        d.portraits = before.portraits; d.portraitIndex = before.portraitIndex; // 立ち絵は版の履歴に入れていないので、今のものを残す
+        e.data = d; e.updatedAt = Date.now(); S.savedJ.set(e.id, { j: jj(d), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit();
         toast(`${whenStr(v.at)} の版に戻しました`, { undo: () => { if (entry() !== e) return; e.data = before; (S.hist[e.id] || []).shift(); e.updatedAt = Date.now();
-          S.savedJ.set(e.id, { j: JSON.stringify(before), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit(); } });
+          S.savedJ.set(e.id, { j: jj(before), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit(); } });
         return;
       }
       case 'manReset': {
@@ -1115,7 +1172,7 @@
       case 'urlAdd': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; if (!room()) { S.urlSheet = u; return; } addSheets([u], `URLから「${nm(u.name)}」を読み込みました`); return; }
       case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], ''); go('gm'); return; }
       case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
-      case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), PCC[target.data.pcNo] || PCC['']); return;
+      case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data)); return;
       case 'json': if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); } return;
       case 'jsonAll': { const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); return; }
       case 'backup': {
@@ -1186,7 +1243,7 @@
     const st = [['生命力', r.hp], ['気力', r.mp], ['イニシアチブ', r.init], ['装甲値', r.armor.total], ['所持金', r.money, 'Di']];
     const creeds = s.creeds.filter(c => c.n);
     $(target).innerHTML = `<div class="pchead">
-        <div><h2 id="h-roll"><i class="pcdot" style="--pc:${color || PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h2>
+        <div><h2 id="h-roll">${face(s) ? `<img class="rollface" src="${esc(face(s))}" alt="" style="--pc:${color || pcc(s)}">` : ''}<i class="pcdot" style="--pc:${color || pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h2>
           <div class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal].filter(Boolean).join('・'))}</div>
           <div class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v)}）</span>`).join('')}</div>
           ${target === '#v-roll' ? `<a class="btn sm mt10" href="#edit">${I('pencil')}このキャラシを編集</a>` : ''}</div>

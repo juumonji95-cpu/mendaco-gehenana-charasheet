@@ -7,6 +7,7 @@
   const SLOTS_MIN = 1, SLOTS_MAX = 5, SLOTS_DEFAULT = 4;
   const clampSlots = v => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(SLOTS_MAX, Math.max(SLOTS_MIN, x)) : SLOTS_DEFAULT; };
 
+  const PORTRAIT_MAX = 6, PORTRAIT_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   const arr = (v, len, fill) => { const a = Array.isArray(v) ? v.slice() : []; if (len != null) { while (a.length < len) a.push(fill()); } return a; };
 
@@ -38,6 +39,12 @@
     // 古い形（version 1）は、技能のレベルを「作成時」に直す（判定数は変わらない）
     if (oldForm) C.migrateLevels(o);
     o.version = 2;
+    // PCの色：自分で選んだ色（#rrggbb）だけを残す
+    o.pcColor = /^#[0-9a-f]{6}$/i.test(String(x.pcColor || '')) ? String(x.pcColor).toLowerCase() : '';
+    // 立ち絵：縮めた画像の data URL だけ（外の画像は読まない）。多くても PORTRAIT_MAX 枚
+    o.portraits = (Array.isArray(x.portraits) ? x.portraits : []).filter(q => q && typeof q.src === 'string' && PORTRAIT_RE.test(q.src)).slice(0, PORTRAIT_MAX)
+      .map((q, i) => ({ id: String(q.id || 'p' + i), src: q.src }));
+    o.portraitIndex = Math.min(Math.max(0, Math.floor(Number(x.portraitIndex) || 0)), Math.max(0, o.portraits.length - 1));
     o.weapons = o.weapons.map(w => Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w));
     return o;
   }
@@ -90,7 +97,9 @@
     return new Uint8Array(await res.arrayBuffer());
   }
   async function encode(sheet) {
-    const bytes = new TextEncoder().encode(JSON.stringify(normalize(sheet)));
+    // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
+    const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
+    const bytes = new TextEncoder().encode(JSON.stringify(d));
     if (typeof CompressionStream !== 'undefined') {
       try { return 'DH1:' + toB64(await pipe(bytes, CompressionStream, 'deflate-raw')); } catch (e) { /* 圧縮できなければ下へ */ }
     }
@@ -198,7 +207,7 @@
   const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
   const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; const c = decodeURIComponent(h.slice(URL_KEY.length)); return /^DH[01]:[A-Za-z0-9_-]+$/.test(c) ? c : ''; };
 
-  const API = { recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
+  const API = { PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
