@@ -1223,9 +1223,9 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .tipb::after{content:'';position:absolute;inset:-6px}
 }
 
-/* 成長の記録の2行目：右端を戦闘技能の欄にそろえる（↑↓🗑の列には入れない）。
+/* 成長の記録の2行目：右端を🗑の右端（行の右端）にそろえる。上の行との間と、メモとの間は同じすき間（--size-2）。
    上の段＝堕落リセット（日付・獲得ランクの高さの真ん中）・日付・獲得ランク、下の段＝メモ（見出しの右にFPの使い方） */
-.lr>.full.line.gline{grid-column:1/-2;display:grid;grid-template-columns:minmax(0,1fr) 9.5em 6.5em;gap:var(--size-2) var(--size-2);align-items:end}
+.lr>.full.line.gline{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 9.5em 6.5em;gap:var(--size-2) var(--size-2);align-items:end;padding-top:0}
 .gline>.ckl{align-self:center;min-height:36px}
 .gline .gdate,.gline .gsm{width:auto}
 .gline .gmemo{grid-column:1/-1;min-width:0}
@@ -1236,3 +1236,6 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .lr>.full.line.gline{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .gline>.ckl{grid-column:1/-1}
 }
+/* 日付の欄だけ1px高くなるので、日付・獲得ランク・メモの高さをそろえる */
+.gline input:not([type=checkbox]){height:36px}
+@media(max-width:600px){.gline input:not([type=checkbox]){height:auto}}
