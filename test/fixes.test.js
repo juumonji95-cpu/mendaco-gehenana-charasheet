@@ -91,3 +91,15 @@ test('イニシアチブの「魔具など」も合計に入る（古いデー�
   assert.equal(old.init.item, 0);
   assert.equal(C.calc(old).init, base);
 });
+
+test('堕落Pは左から順にだけ埋まる', () => {
+  const S = require('../js/store.js');
+  const F = Array(6).fill(false);
+  const t = n => F.map((_, k) => k < n);
+  assert.deepEqual(C.corruptionAfterClick(F, 3, true, 6), t(4));     // 4つ目を押すと1〜4が埋まる
+  assert.deepEqual(C.corruptionAfterClick(t(4), 3, false, 6), t(3)); // いちばん右を押すとその1つだけ外れる
+  assert.deepEqual(C.corruptionAfterClick(t(4), 1, false, 6), t(2)); // 真ん中を押すとそこより右が外れる
+  assert.deepEqual(C.corruptionAfterClick(t(2), 5, true, 5), t(5));  // 半妖霊（5つ）では6つ目まで埋めない
+  const old = C.newSheet(); old.corruption = [false, true, false, true, false, false];
+  assert.deepEqual(S.normalize(old).corruption, t(2));                 // 飛び飛びの古いデータは左に詰める
+});

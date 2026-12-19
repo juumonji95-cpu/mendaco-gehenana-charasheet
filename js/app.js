@@ -961,6 +961,13 @@
     const el = e.target; if (!el.matches || !el.matches('#v-edit [data-p]')) return;
     const s = sh(); if (!s) return;
     const p = el.dataset.p;
+    const cm = /^corruption\.(\d+)$/.exec(p);
+    if (cm) { // 堕落Pは左から順にだけ埋まる（チェックの切りかえは change の1回だけで受ける）
+      if (e.type !== 'change') return;
+      s.corruption = C.corruptionAfterClick(s.corruption, Number(cm[1]), el.checked, C.calc(s).corruptionMax);
+      $$('#v-edit [data-p^="corruption."]').forEach(b => { b.checked = !!s.corruption[Number(b.dataset.p.split('.')[1])]; });
+      touch(); update(); return;
+    }
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (el.hasAttribute('data-mod')) { const t = String(v).trim().replace(/^＋/, '+').replace(/^[−ー－]/, '-'); v = !t ? '' : /^[+-]/.test(t) ? t : '+' + t; }
     if (el.hasAttribute('data-lines')) v = String(v).split('\n');
@@ -1381,10 +1388,12 @@
     const r = C.calc(s);
     const st = [['生命力', r.hp], ['気力', r.mp], ['イニシアチブ', r.init], ['装甲値', r.armor.total], ['所持金', r.money, 'Di']];
     const creeds = s.creeds.filter(c => c.n);
-    $(target).innerHTML = `<div class="pchead">
+    // 判定タブでは数値の帯と信条を出さない（GM画面には残す）
+    const gm = target !== '#v-roll';
+    $(target).innerHTML = `<div class="pchead${gm ? '' : ' nostats'}">
         <h2 id="h-roll">${face(s) ? `<img class="rollface" src="${esc(face(s))}" alt="" style="--pc:${color || pcc(s)}">` : ''}<i class="pcdot" style="--pc:${color || pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h2>
-        <div class="stats5">${st.map(([l, v, u]) => `<div class="stat"><span>${I(STATICON[l])}${l}</span><b>${v == null ? '—' : esc(Number(v).toLocaleString('ja-JP'))}${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>
-        <div class="row pcmeta">${target === '#v-roll' ? `<a class="btn sm" href="#edit">${I('pencil')}このキャラシを編集</a>` : ''}<span class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal].filter(Boolean).join('・'))}</span>${creeds.length ? `<span class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v)}）</span>`).join('')}</span>` : ''}</div>
+        ${gm ? `<div class="stats5">${st.map(([l, v, u]) => `<div class="stat"><span>${I(STATICON[l])}${l}</span><b>${v == null ? '—' : esc(Number(v).toLocaleString('ja-JP'))}${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>` : ''}
+        <div class="row pcmeta">${target === '#v-roll' ? `<a class="btn sm" href="#edit">${I('pencil')}このキャラシを編集</a>` : ''}<span class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal].filter(Boolean).join('・'))}</span>${gm && creeds.length ? `<span class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v)}）</span>`).join('')}</span>` : ''}</div>
       </div>
       <div class="play">
         <div>

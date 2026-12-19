@@ -184,7 +184,17 @@
     return { inc, chit, dmg };
   }
 
-  const API = { growthKey, growthCounts, growthUse, migrateLevels, startLedger, moneyOf, newSheet, calc, artLevel, comboRow };
+  // 堕落P：左から順にだけ埋まる。i番目（0から）を押したら、そこまでを埋める。
+  // いちばん右の埋まった箱をもう一度押したときだけ、その1つを外す。真ん中を押したら、そこより右を外す
+  function corruptionAfterClick(list, i, checked, max) {
+    const len = Math.max((list || []).length, 6), m = Math.min(max == null ? len : max, len);
+    const prev = Math.min(m, (list || []).slice(0, m).filter(Boolean).length);
+    const n = checked ? i + 1 : (i + 1 >= prev ? i : i + 1);
+    return Array.from({ length: len }, (_, k) => k < Math.min(n, m));
+  }
+  // 古いデータで飛び飛びに埋まっていても、埋まった数だけ左から並べ直す
+  function packCorruption(list) { const a = (list || []).map(Boolean); const n = a.filter(Boolean).length; return a.map((_, k) => k < n); }
+  const API = { corruptionAfterClick, packCorruption, growthKey, growthCounts, growthUse, migrateLevels, startLedger, moneyOf, newSheet, calc, artLevel, comboRow };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.DH_CALC = API;
 })(typeof window !== 'undefined' ? window : globalThis);

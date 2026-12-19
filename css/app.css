@@ -1254,3 +1254,9 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .pcmeta .creeds{margin:0}
 @media(min-width:901px){#v-edit .ehead,#v-roll .pchead{min-height:calc(var(--hname) * 1.2 + 44px + 24px + var(--size-2) * 2)}}
 @media(max-width:900px){.pchead{grid-template-columns:minmax(0,1fr)}.pchead>.stats5{grid-column:1;grid-row:auto}}
+/* 判定タブの見出し：数字の帯は右に2段ぶんで置き、「このキャラシを編集」は編集タブの「キャラシコードをコピー」と同じ高さに */
+.pchead>.stats5{grid-row:1/span 2;align-self:center}
+.pchead>.pcmeta{grid-column:1}
+@media(max-width:900px){.pchead>.stats5{grid-row:auto}}
+/* 判定タブ：数値の帯なし。名前の下に編集ボタンの段 */
+.pchead.nostats{grid-template-columns:minmax(0,1fr)}
