@@ -41,3 +41,42 @@ test('コマはココフォリアの Clipboard API の形（kind:character、数
   k.data.status.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'number'); assert.equal(typeof x.max, 'number'); });
   k.data.params.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'string'); });
 });
+
+test('能力値は基礎＋Pが5まで：Pの上限は5−基礎。超えたデータは書きかえず abOver で知らせる', () => {
+  const D = require('../js/data.js');
+  assert.equal(D.ABILITY_CAP, 5);
+  const s = C.newSheet(); s.race = '獣人(有翼種)'; // 敏捷力の基礎は4
+  let r = C.calc(s);
+  assert.equal(r.abilities['敏捷力'].pMax, 1);
+  assert.equal(r.abilities['筋力'].pMax, 3);
+  assert.deepEqual(r.abOver, []);
+  s.abilities['敏捷力'].p = 2; // 基礎4＋P2＝6
+  r = C.calc(s);
+  assert.deepEqual(r.abOver, ['敏捷力']);
+  assert.equal(r.abilities['敏捷力'].over, 1);
+  assert.equal(s.abilities['敏捷力'].p, 2); // 計算で勝手に書きかえない
+  assert.equal(r.abilities['敏捷力'].dice, 6);
+});
+
+test('判定数がマイナスなら0個で振る：コマンドは 0G4、コマの変数は0、増加はマイナスに足してから', () => {
+  const s = C.newSheet(); s.race = '人間'; s.armor.penalty = true; // 敏捷力 1−2＝−1
+  s.skills['隠密'].lv = 0; s.skills['軽業'].lv = 0;
+  s.connections.push({ n: '逃げ足', ab: '敏捷力', lv: 0, mod: '' });
+  s.weapons = [{ n: '短剣', ab: '-', dice: -1, tg: [3, 4, 5], dm: [1, 2, 3] }];
+  const r = C.calc(s);
+  assert.equal(r.abilities['敏捷力'].dice, -1);
+  const L = R.checks(s, r), agi = L.find(c => c.k === 'a:敏捷力');
+  assert.equal(R.command(agi, { kind: 'G', t: 4 }), '0G4 【敏捷力】');
+  assert.equal(R.command(agi, { kind: 'G', t: 4, x: 3 }), '2G4 【敏捷力】');
+  const ga = Object.assign({}, agi, { kind: 'GA', br: ['〈', '〉'], n: 'テスト' });
+  assert.equal(R.command(ga, { kind: 'GA', t: 3 }), '0GA3 〈テスト〉');
+  assert.equal(R.command(ga, { kind: 'GA', t: 3, x: 2 }), '1GA3 〈テスト〉');
+  assert.equal(R.varCommand(ga, { kind: 'GA', t: 3, x: 2 }), '({敏捷力}+1)GA3+0 〈テスト〉');
+  const k = R.koma(s), P = Object.fromEntries(k.data.params.map(x => [x.label, x.value]));
+  assert.equal(P['逃げ足'], '0');
+  assert.doesNotMatch(k.data.commands, /-\d+G/);
+  // ふつうの判定数は今までどおり
+  const str = L.find(c => c.k === 'a:筋力');
+  assert.equal(R.command(str, { kind: 'G', t: 4 }), '1G4 【筋力】');
+  assert.equal(R.command(Object.assign({}, str, { kind: 'GA' }), { kind: 'GA', t: 3, x: 2 }), '(1+2)GA3 【筋力】');
+});

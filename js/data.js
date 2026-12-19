@@ -19,6 +19,9 @@
     '海の民':       { base: [1, 1, 0, 4, 3, 3], free: 6 },
   };
 
+  // 能力値の上限：作成時の「基礎＋P」はこの数まで（成長・その他は別）
+  const ABILITY_CAP = 5;
+
   // 所持金：はじめに持っているお金（収支の記録の1行目）
   const START_MONEY = 1000;
 
@@ -82,7 +85,7 @@
     { n: '精神抵抗', ab: '精神力' },
   ];
 
-  const DATA = { ABILITIES, RACES, START_MONEY, GROWTH, RANK_GROWTH, CORRUPTION_MAX, ARMORS, ARMOR_PENALTY, SHIELDS, ART_LEVELS, ARTS,
+  const DATA = { ABILITIES, RACES, ABILITY_CAP, START_MONEY, GROWTH, RANK_GROWTH, CORRUPTION_MAX, ARMORS, ARMOR_PENALTY, SHIELDS, ART_LEVELS, ARTS,
     GENERAL_SKILLS, CONNECTION_ROWS, COMBAT_SKILLS };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
   else root.DH_DATA = DATA;

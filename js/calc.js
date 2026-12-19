@@ -110,11 +110,14 @@
       const grow = n(s.grow) + rankAb(a);
       const p = Math.max(0, n(s.p)); // Pはフリーポイントを振る数なので、マイナスは0として数える（マイナスで「未使用」が増えないように）
       pUsed += p;
-      abilities[a] = { base, p, grow, other: n(s.other), penalty: pen,
+      // Pの上限：基礎＋Pが ABILITY_CAP（5）まで。前に保存したデータで超えていても数は書きかえず、over で知らせる
+      const pMax = race ? Math.max(0, D.ABILITY_CAP - base) : null;
+      abilities[a] = { base, p, grow, other: n(s.other), penalty: pen, pMax, over: race ? Math.max(0, p - pMax) : 0,
         dice: race ? base + p + grow + n(s.other) + pen : null };
     });
     const A = a => (abilities[a] ? abilities[a].dice : null);
     const pFree = race ? race.free : null;
+    const abOver = D.ABILITIES.filter(a => abilities[a].over > 0); // 基礎＋Pが上限を超えている能力値
 
     // 成長の記録（振ったポイント×3。堕落リセットの回も成長する）
     const growth = sheet.growth || [];
@@ -159,7 +162,7 @@
 
     return {
       corruptionMax, money: moneyOf(sheet),
-      abilities, pFree, pUsed, pLeft: race ? pFree - pUsed : null,
+      abilities, abOver, pFree, pUsed, pLeft: race ? pFree - pUsed : null,
       hp, mp, init, moveFull, moveBattle, hpGrow, mpGrow, rankHp, rankMp, rankInit,
       hpGrowAll: hpGrow + rankHp, mpGrowAll: mpGrow + rankMp,
       growthUse: (sheet.growth || []).map(growthUse),
