@@ -1103,3 +1103,23 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .gline .gdate{width:10.5em}
 /* URLから受け取ったキャラシ */
 .urlband{border-left-color:var(--p1)}
+
+/* Museの改善案をうけて */
+/* A1：小さな窓（…・ほかの書き出し・版の履歴）は、画面の8割までの高さにし、はみ出したら中でスクロール */
+.menu[popover]{max-height:min(80dvh,32rem);overflow:auto;overscroll-behavior:contain}
+/* A2：スマホ・タブレットの編集画面に、項目へ飛ぶ横並びのチップ（ヘッダーの下に残る） */
+.mtoc{display:none}
+@media(max-width:960px){
+  .mtoc{display:flex;gap:var(--size-1);position:sticky;top:var(--hdr,64px);z-index:5;margin:0 calc(var(--size-3) * -1) var(--size-3);padding:var(--size-1) var(--size-3);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .mtoc::-webkit-scrollbar{display:none}
+  #v-edit>.mtoc{position:sticky;z-index:6} /* 堕落の縁の重なり順（#v-edit>*）より上に、ヘッダーの下で止まるように */
+  .mtoc a{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 var(--size-3);border:1px solid var(--line2);border-radius:999px;color:var(--sub);text-decoration:none;font-size:var(--font-size-0);white-space:nowrap}
+  .mtoc a[aria-current=true]{color:var(--ink);border-color:var(--brass);background:color-mix(in srgb,var(--brass) 16%,transparent);font-weight:700}
+  #v-edit .sec{scroll-margin-top:56px} /* 飛んだ先の見出しが、チップの帯に隠れないように */
+}
+/* A3：指で押す画面では、小さなボタンの「押せる範囲」だけを44px前後に広げる（見た目の大きさは変えない） */
+@media(pointer:coarse){
+  .ib{position:relative}
+  .ib::after{content:'';position:absolute;inset:-5px -2px}
+  .tipb::after{content:'';position:absolute;inset:-6px}
+}

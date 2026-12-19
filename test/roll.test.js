@@ -86,20 +86,21 @@ for (const s of pcs) {
       const n = na.find(x => x.g === c.g && x.n === c.n); assert.ok(n, c.n);
       // 通常判定のコマンドは現行版と同じ（目標値4のとき）。戦闘判定は形を変えたので下のテストで確かめる
       for (const o of [{ kind: 'G', t: 4, x: 0, m: 0 }, { kind: 'G', t: 4, x: 2, m: -1 }, { kind: 'G', t: 4, x: -20, m: 3 }])
-        assert.equal(R.command(n, o), OLD.command(c, o), `${c.n} ${JSON.stringify(o)}`);
+        // 現行版はダイスを最低1個にしていたが、今は判定数がマイナスなら0個で振る（0G4）
+        { const exp = OLD.command(c, o); assert.equal(R.command(n, o), n.dice + o.x <= 0 ? exp.replace(/^1G/, '0G') : exp, `${c.n} ${JSON.stringify(o)}`); }
       if (c.kind === 'G') assert.equal(R.varCommand(n, { kind: 'G' }), oldToNew(OLD.varCommand(c, { kind: 'G' })).replace(/^\{[^}]+\}/, `{${R.varOf(n)}}`));
     }
   });
 }
 
-test('コマンドの形：防御・避けは目標値3で固定、補正は修正値に足す、ダイスは最低1個', () => {
+test('コマンドの形：防御・避けは目標値3で固定、補正は修正値に足す、ダイスがマイナスなら0個', () => {
   const L = R.checks(pcs[0]);
   const def = L.find(c => c.n === '防御');
   assert.equal(R.command(def, { kind: 'G', t: 5, x: 0, m: 0 }), '2G3 《防御》');
   const mech = L.find(c => c.n === '機械工作');
   assert.equal(R.command(mech, { kind: 'G', t: 4, x: 0, m: 0 }), '5G4+1 《機械工作》');
   assert.equal(R.command(mech, { kind: 'G', t: 4, x: 0, m: -3 }), '5G4-2 《機械工作》');
-  assert.equal(R.command(mech, { kind: 'G', t: 4, x: -99, m: -1 }), '1G4 《機械工作》');
+  assert.equal(R.command(mech, { kind: 'G', t: 4, x: -99, m: -1 }), '0G4 《機械工作》');
   const wind = L.find(c => c.n === '風術');
   assert.equal(wind.kind, 'G', '武器と結びついていない術技は通常判定');
   assert.equal(R.command(wind, { kind: wind.kind, t: 4 }), '9G4 《風術》');

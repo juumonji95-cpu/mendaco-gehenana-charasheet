@@ -297,7 +297,7 @@
         null, e => e.note)
       + `<div class="row add">${addBtn('ledger', '収入').replace('data-list="ledger"', 'data-list="ledger" data-kind="in"').replace(I('plus'), I('circle-plus'))}${addBtn('ledger', '支出').replace('data-list="ledger"', 'data-list="ledger" data-kind="out"').replace(I('plus'), I('circle-minus'))}</div>`
       + `<p class="moneysum">所持金 <output class="out" data-o="v:money"></output><small>Di</small><span class="warn" data-o="moneywarn"></span></p>
-      <p class="note">魔具・アイテム・武器の「値段」を入れて ${I('shopping-cart')} を押すと、「〇〇購入」の支出がここに足されます。</p>`);
+      <p class="note">魔具・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。</p>`);
 
     // 成長の記録（1回ごと）：入手FPを、生命力・気力（2まで）、一般技能・戦闘技能（1つずつ）に割り振る
     const gSkills = [['', '（なし）'], ...[...D.GENERAL_SKILLS.map(x => x.n), ...s.connections.map(c => c.n).filter(Boolean)].map(n => [n, n])];
@@ -340,6 +340,7 @@
       <div class="menu" id="exMenu" popover role="group" aria-label="ほかの書き出し"><button type="button" data-act="url">${I('link')}URLをコピー（開くと読み込める）</button><button type="button" data-act="text">${I('file-text')}テキストでコピー（Discordなどに貼る）</button><button type="button" data-act="json">${ICON.dl}JSONで保存</button></div>
       <div class="menu hist" id="histMenu" popover role="group" aria-label="版の履歴"></div>
       <p class="missing" data-miss hidden></p></div>
+      <nav class="mtoc" aria-label="項目へ移動（スマホ）">${SECS.map(([id, t]) => `<a href="#${id}" data-jump>${t}</a>`).join('')}</nav>
       <div class="edit"><div class="form">${h}</div>
       <aside class="side" aria-label="自動計算の結果"><div class="stats">${stats.map(([l, k, u, z]) => `<div class="stat ${z}" data-stat="${k}"><span>${I(STATICON[l])}${l}</span><b><span data-o="${k}"></span>${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>
       <nav class="toc" aria-label="項目へ移動">${SECS.map(([id, t]) => `<a href="#${id}" data-jump>${I(SECICON[id])}${t}</a>`).join('')}</nav></aside></div>`;
@@ -350,12 +351,16 @@
   // 目次：今いる節（上端がヘッダーの下を通り過ぎた最後の節）のリンクに印（aria-current）
   function markToc() {
     if (S.view !== 'edit') return;
-    const line = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 0) + 40;
+    const mt = $('#v-edit .mtoc'), mh = mt && mt.offsetParent ? mt.offsetHeight : 0;
+    const line = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 0) + mh + 40;
     const secs = $$('#v-edit .sec'); if (!secs.length) return;
     let id = secs[0].id;
     secs.forEach(el => { if (el.getBoundingClientRect().top <= line) id = el.id; });
     if (innerHeight + scrollY >= document.body.scrollHeight - 2) id = secs[secs.length - 1].id; // いちばん下まで来たら最後の節
-    $$('#v-edit .toc a').forEach(a => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    $$('#v-edit .toc a, #v-edit .mtoc a').forEach(a => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    // スマホの目次：今いる節のチップが見えるところまで横に動かす
+    const ma = mt && mt.querySelector('[aria-current]');
+    if (ma && mt.scrollWidth > mt.clientWidth) { const l = ma.offsetLeft - (mt.clientWidth - ma.offsetWidth) / 2; if (Math.abs(mt.scrollLeft - l) > 4) mt.scrollLeft = Math.max(0, l); }
   }
   function watchToc() { markToc(); }
   let tocRaf = 0;
@@ -664,7 +669,9 @@
     const L = tSheets();
     const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
     const full = room() === 0;
-    const step = S.step || (S.nt ? 1 : !L.length ? 2 : 3);
+    // 未入力が残っているキャラシがあるうちは、手順2（作る）を「今ここ」にする。全部うまったら手順3（GMに渡す）
+    const missN = L.reduce((n, e) => n + missingOf(e.data).length, 0);
+    const step = S.step || (S.nt ? 1 : !L.length || missN ? 2 : 3);
     const cur = n => (step === n ? ' is-cur' : '');
     const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
     $('#v-list').innerHTML = `<h2 id="h-list" class="sr">卓とキャラクターシート</h2>
@@ -700,7 +707,7 @@
             <div class="row mt8"><button type="button" class="btn" data-act="readSheet">${I('table')}取り込む</button></div></details>
           <p class="msg mt10" id="inMsg" role="status"></p></div>
         <div class="card"><h3>${ICON.dl}控えを取る・まとめて書き出す</h3>
-          <p class="lead">「まるごと控え」は、すべての卓・キャラシ・GM画面の並びを1つのJSONファイルにします。ブラウザのデータが消えたときは、左の「JSONファイルを選ぶ」でこのファイルを選ぶと戻せます（今あるものは上書きしません）。</p>
+          <p class="lead">「まるごと控え」は、すべての卓・キャラシ・GM画面の並びを1つのJSONファイルにします。ブラウザのデータが消えたときは、「JSONファイルを選ぶ」でこのファイルを選ぶと戻せます（今あるものは上書きしません）。</p>
           <div class="row"><button type="button" class="btn pri bk" data-act="backup"${S.db.sheets.length ? '' : ' disabled'}>${I('archive')}まるごと控えを保存</button></div>
           <p class="msg mt6" id="bkInfo">${esc(backupInfo())}</p>
           <p class="lead mt10">今の卓（${esc(tbl().name)}）のキャラシだけを1つのJSONにするときは、こちら。別のPCに移すときや、GMにまとめて渡すときに。</p>
@@ -1065,7 +1072,7 @@
         S.db.sheets = S.db.sheets.filter(x => x !== target);
         if (wasCur) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
         saveNow(); renderList(); navRender(); $('#v-list [data-act="new"]')?.focus();
-        toast(`「${nm(target.data.name)}」を削除しました`, { ms: 10000, undo: () => {
+        toast(`「${nm(target.data.name)}」を削除しました${(tbl().gm || []).some(g => short(g.data.name) && short(g.data.name) === short(target.data.name)) ? '（GM画面の分は残ります）' : ''}`, { ms: 10000, undo: () => {
           if (S.db.sheets.includes(target)) return;
           S.db.sheets.splice(Math.min(at, S.db.sheets.length), 0, target); if (wasCur) { S.db.current = target.id; $('#v-edit').innerHTML = ''; }
           saveNow(); renderList(); navRender(); toast(`「${nm(target.data.name)}」を元に戻しました`);
