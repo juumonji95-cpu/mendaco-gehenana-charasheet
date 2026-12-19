@@ -1260,3 +1260,5 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 @media(max-width:900px){.pchead>.stats5{grid-row:auto}}
 /* 判定タブ：数値の帯なし。名前の下に編集ボタンの段 */
 .pchead.nostats{grid-template-columns:minmax(0,1fr)}
+/* ボタンの段と中身のあいだを短く：「まだ入っていない所」の行の分は、その行があるときだけあける（判定タブも同じ） */
+@media(min-width:901px){#v-edit .ehead,#v-roll .pchead{min-height:calc(var(--hname) * 1.2 + 44px + var(--size-2))}#v-roll .pchead.hasmiss{min-height:calc(var(--hname) * 1.2 + 44px + 24px + var(--size-2) * 2)}}
