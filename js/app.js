@@ -53,15 +53,22 @@
     's-sp': 'wand-sparkles', 's-wp': 'sword', 's-combo': 'zap', 's-armor': 'shield', 's-items': 'gem', 's-goods': 'backpack', 's-money': 'wallet', 's-grow': 'trending-up', 's-rank': 'award' };
   const GRPICON = { '能力値': 'activity', '一般技能': 'list-checks', '戦闘技能': 'swords', '術技': 'sparkles', '闘技・魔術': 'wand-sparkles', '武器': 'sword' };
   const STATICON = { '生命力': 'heart', '気力': 'flame', 'イニシアチブ': 'timer', '装甲値': 'shield', '総ランク': 'award', '能力値P 残り': 'coins', '戦闘移動': 'footprints', '全力移動': 'wind', '所持金': 'wallet' };
-  // 数の欄の目安の範囲：範囲の外でも値は消さず、欄を赤くして知らせるだけ（計算はそのまま）
+  // 数の欄の範囲：打っている途中は欄を赤くするだけで、計算には範囲の中の数を使う。欄から離れたら範囲の中の数に直して、理由を知らせる
   const RANGES = [[/^abilities\.[^.]+\.p$/, 0, 20], [/^abilities\.[^.]+\.other$/, -20, 20], [/^(skills|combat)\.[^.]+\.lv$|^connections\.\d+\.lv$/, 0, 10],
     [/^spells\.\d+\.rank$/, 0, 99], [/^weapons\.\d+\.dice$/, 0, 30], [/^weapons\.\d+\.tg\.\d$/, 1, 6], [/^weapons\.\d+\.dm\.\d$/, 0, 999],
     [/^(hp|mp)\.(other|item)$|^init\.other$|^armor\.other$/, -999, 999], [/\.price$|^ledger\.\d+\.amount$/, 0, 9999999]];
-  const rangeOf = p => { const r = RANGES.find(([re]) => re.test(p)); return r ? ` min="${r[1]}" max="${r[2]}" title="${r[1]}〜${r[2]}の数"` : ''; };
+  // 能力値のPの上限は、種族のフリーポイント（種族を選ぶ前は20）
+  const P_RE = /^abilities\.[^.]+\.p$/;
+  function boundsOf(p) {
+    const r = RANGES.find(([re]) => re.test(p)); if (!r) return null;
+    if (P_RE.test(p)) { const race = D.RACES[(sh() || {}).race]; if (race) return [0, race.free, `${sh().race}のフリーポイントは${race.free}`]; }
+    return [r[1], r[2], ''];
+  }
+  const rangeOf = p => { const b = boundsOf(p); return b ? ` min="${b[0]}" max="${b[1]}" title="${b[0]}〜${b[1]}の数"` : ''; };
   function inp(p, label, o = {}) {
     let v = getP(sh(), p);
     // placeholder は空でも必ずつける（空の欄を CSS の :placeholder-shown で控えめに見せるため）
-    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input type="number" step="1"${rangeOf(p)} data-p="${esc(p)}" data-num value="${esc(v ?? '')}" aria-label="${esc(label)}" placeholder="${esc(o.ph || ' ')}">`; }
+    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input type="number" step="1"${rangeOf(p)} data-p="${esc(p)}" data-num${o.blank0 ? ' data-blank0' : ''} value="${esc(v ?? '')}" aria-label="${esc(label)}" placeholder="${esc(o.ph || ' ')}">`; }
     return `<input type="text" data-p="${esc(p)}" value="${esc(v ?? '')}" aria-label="${esc(label)}" autocomplete="off"${o.list ? ` list="${o.list}"` : ''} placeholder="${esc(o.ph || ' ')}">`;
   }
   function sel(p, label, opts) {
@@ -370,7 +377,7 @@
         case 'rgdue': { const due = r.rankGrowthDue, have = s.rankGrowth.length;
           return `総ランク${r.rankTotal}：ランク成長は${due}回分${r.rankGrowthCut ? `（堕落リセットで−${r.rankGrowthCut}）` : ''}（入力 ${have}回）` + (have < due ? `　あと${due - have}回分を入れてください` : '') + `。合計：生命力 +${r.rankHp}・気力 +${r.rankMp}・イニシアチブ +${r.rankInit}`; }
         case 'moneywarn': return r.money < 0 ? '　所持金がマイナスです' : '';
-        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${r.pLeft}（フリーポイント ${r.pFree}）` + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
+        case 'pinfo': return r.pFree == null ? '種族を選ぶと、基礎値とフリーポイントが入ります。' : `能力値P：使用 ${r.pUsed}／未使用 ${Math.max(0, r.pLeft)}（フリーポイント ${r.pFree}）` + (r.pLeft < 0 ? `　フリーポイントより${-r.pLeft}多く振っています` : '') + (r.abilities['敏捷力'].penalty ? '　※重装ペナルティで敏捷力−2' : '');
         case 'f': return formula(a, r, s, A);
         default: return '';
       }
@@ -408,6 +415,9 @@
     $$('[data-stat="v:money"]').forEach(el => el.classList.toggle('bad', r.money < 0));
     refreshLists();
     navRender();
+    // 種族が変わったら、能力値のPの上限も変わる
+    $$('#v-edit [data-p$=".p"][data-num]').forEach(el => { const b = boundsOf(el.dataset.p); if (b && el.max !== String(b[1])) { el.max = b[1]; el.title = `${b[0]}〜${b[1]}の数`; } });
+    setTitle();
   }
   const wpSub = (w, r) => { const d = R.weaponDice(w, r || C.calc(sh())); return `${w.ab || '-'}${w.art ? '・' + w.art : ''}・判定数${d.dice ?? 0}${d.auto ? '' : '（手入力）'}`; };
   function formula(k, r, s, A) {
@@ -646,7 +656,13 @@
     if (v === 'gm') { if (changed) S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); }
     navRender();
     if (changed && !S.pendingSel) { const y = scrollPos[v] || 0; requestAnimationFrame(() => scrollTo(0, y)); }
-    document.title = (v === 'gm' ? 'GM画面｜' : v !== 'list' ? (short(sh().name) || '名前なし') + '｜' : '') + 'ゲヘナ～アナスタシス～　十文字版CS';
+    setTitle();
+  }
+  // ブラウザのタブの名前（PC名を変えたら、すぐに変わる）
+  function setTitle() {
+    const v = S.view, s = sh();
+    const t = (v === 'gm' ? 'GM画面｜' : v !== 'list' && s ? (short(s.name) || '名前なし') + '｜' : '') + 'ゲヘナ～アナスタシス～　十文字版CS';
+    if (document.title !== t) document.title = t;
   }
   // fresh：別のキャラシを開いたときなど、前のスクロール位置を使わず上から
   function go(view, fresh) {
@@ -664,7 +680,14 @@
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (el.hasAttribute('data-mod')) { const t = String(v).trim().replace(/^＋/, '+').replace(/^[−ー－]/, '-'); v = !t ? '' : /^[+-]/.test(t) ? t : '+' + t; }
     if (el.hasAttribute('data-lines')) v = String(v).split('\n');
-    if (el.hasAttribute('data-num')) { const x = Number(String(v).trim()); v = String(v).trim() === '' || !Number.isFinite(x) ? 0 : x; }
+    if (el.hasAttribute('data-num')) { const x = Number(String(v).trim()); v = String(v).trim() === '' || !Number.isFinite(x) ? 0 : x;
+      // 範囲の外：計算には範囲の中の数を使う。欄から離れたとき（change）に欄も直して、理由を知らせる
+      const b = boundsOf(p), c = b ? Math.min(b[1], Math.max(b[0], v)) : v;
+      if (c !== v) {
+        if (e.type === 'change') { el.value = c === 0 && el.hasAttribute('data-blank0') ? '' : String(c);
+          toast(`${el.getAttribute('aria-label') || 'この欄'}は${b[0]}〜${b[1]}までです${b[2] ? `（${b[2]}）` : ''}。${c}にしました`, { kind: 'bad' }); }
+        v = c;
+      } }
     setP(s, p, v);
     if (p === 'armor.name') { // 防具を選んだら、重装ペナルティのチェックも合わせる
       const a = D.ARMORS[v]; s.armor.penalty = !!(a && a.penalty);
@@ -1030,7 +1053,7 @@
         <aside class="rside" aria-label="判定コマンドとココフォリア">
           <div class="card bld" id="bld">
             <h3><span id="bName">判定を選んでね</span><small id="bInfo"></small></h3>
-            <p class="lead m0" id="bHint">左の一覧から技能や武器を押すと、ここに判定コマンドができます。</p>
+            <p class="lead m0" id="bHint"><span class="wide">左</span><span class="narrow">上</span>の一覧から技能や武器を押すと、ここに判定コマンドができます。</p>
             <div id="bBody" hidden>
               <div class="brow"><span class="lb" id="lbKind">判定の種類</span><div class="seg" role="group" aria-labelledby="lbKind"><button type="button" data-act="kind" data-kind="G" aria-pressed="true">通常判定</button><button type="button" data-act="kind" data-kind="GA" aria-pressed="false">戦闘判定</button></div></div>
               <div class="brow"><span class="lb" id="lbT">目標値</span><div class="seg" role="group" aria-labelledby="lbT" id="tSeg"></div></div>

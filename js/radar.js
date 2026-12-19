@@ -6,7 +6,9 @@
   // values: [{label, v}] ／ o: {size, id, title, scaleMin, ink, sub, line, accent, fill, labelSize, showValues}
   function svg(values, o = {}) {
     const N = values.length, size = o.size || 240, pad = o.pad ?? 42, R = size / 2 - pad, cx = size / 2, cy = size / 2;
-    const nums = values.map(x => (Number.isFinite(+x.v) && x.v !== null && x.v !== '' ? Math.max(0, +x.v) : null));
+    // raw：数の表示に使う実際の数（マイナスもそのまま）。nums：形を描く数（マイナスは中心＝0で止める）
+    const raw = values.map(x => (Number.isFinite(+x.v) && x.v !== null && x.v !== '' ? +x.v : null));
+    const nums = raw.map(v => (v == null ? null : Math.max(0, v)));
     const have = nums.some(v => v != null);
     const top = Math.max(o.scaleMin || 6, ...nums.filter(v => v != null));
     const S = top <= 10 ? Math.ceil(top / 2) * 2 : Math.ceil(top / 5) * 5; // 目盛りの最大（偶数か5の倍数にそろえる）
@@ -25,13 +27,13 @@
       const isTop = ly < cy - R * 0.6, isBottom = ly > cy + R * 0.6;
       const y1 = isTop ? ly - ls * 1.25 : isBottom ? ly + ls * 0.95 : ly - ls * 0.15;
       const vs = o.valueSize || ls, vf = o.valueFont ? ` font-family="${o.valueFont}"` : '';
-      const val = o.showValues !== false && nums[i] != null ? `<tspan x="${lx.toFixed(1)}" dy="${(vs * 1.1).toFixed(1)}" fill="${acc}" font-weight="${o.valueWeight || 800}" font-size="${vs}"${vf}>${nums[i]}</tspan>` : '';
+      const val = o.showValues !== false && nums[i] != null ? `<tspan x="${lx.toFixed(1)}" dy="${(vs * 1.1).toFixed(1)}" fill="${acc}" font-weight="${o.valueWeight || 800}" font-size="${vs}"${vf}>${raw[i]}</tspan>` : '';
       return `<text x="${lx.toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="${ls}" font-weight="${o.labelWeight || 700}" fill="${ink}"${o.labelSpacing ? ` letter-spacing="${o.labelSpacing}"` : ''}>${esc(x.label)}${val}</text>`;
     }).join('');
     const ticks = (o.ticks === false ? [] : [0.5, 1]).map(f => { const [, y] = pt(0, f); return `<text x="${cx - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="${Math.max(9, ls - 3)}" fill="${sub}">${Math.round(S * f)}</text>`; }).join('');
     const shape = have ? `<polygon points="${P(nums.map((v, i) => pt(i, (v || 0) / S)))}" fill="${fill}" stroke="${acc}" stroke-width="2" stroke-linejoin="round"/>`
       + nums.map((v, i) => { const [x, y] = pt(i, (v || 0) / S); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${acc}"/>`; }).join('') : '';
-    const desc = have ? values.map((x, i) => `${x.label}${nums[i] ?? '—'}`).join('、') : '種族を選ぶと、能力値の形が出ます';
+    const desc = have ? values.map((x, i) => `${x.label}${raw[i] ?? '—'}`).join('、') : '種族を選ぶと、能力値の形が出ます';
     return `<svg class="radar-svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-labelledby="${id}-title ${id}-desc"><title id="${id}-title">${esc(o.title || '能力値のかたち')}</title><desc id="${id}-desc">${esc(desc)}</desc>${rings}${spokes}${ticks}${shape}${labels}</svg>`;
   }
   const API = { svg };

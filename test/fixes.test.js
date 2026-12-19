@@ -1,0 +1,43 @@
+// 細かい使いにくさの直し：能力値Pのマイナス、レーダーの数、ココフォリアの変数名のぶつかり、コマの形
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../js/calc.js');
+const R = require('../js/roll.js');
+const RADAR = require('../js/radar.js');
+
+test('能力値のPのマイナスは0として数える（未使用Pが増えない）', () => {
+  const s = C.newSheet(); s.race = '人間'; s.abilities['感覚'].p = -2; s.abilities['筋力'].p = 3;
+  const r = C.calc(s);
+  assert.equal(r.pUsed, 3);
+  assert.equal(r.pLeft, 14 - 3);
+  assert.equal(r.abilities['感覚'].dice, 1);
+});
+
+test('レーダーは判定数がマイナスでも、その数を書く（形は中心で止める）', () => {
+  const svg = RADAR.svg([{ label: '筋力', v: 3 }, { label: '感覚', v: -1 }, { label: '知力', v: 2 }], { id: 't' });
+  assert.match(svg, />-1<\/tspan>/);
+  assert.match(svg, /感覚-1/);
+});
+
+test('同じ名前で判定数がちがう武器・コネは、ココフォリアの変数名を分ける', () => {
+  const s = C.newSheet(); s.race = '人間';
+  s.weapons = [{ n: 'ナイフ', ab: '筋力', dice: 3, tg: [3, 4, 5], dm: [1, 2, 3] }, { n: 'ナイフ', ab: '筋力', dice: 5, tg: [3, 4, 5], dm: [1, 2, 3] }];
+  s.connections[0] = { n: '筋力', ab: '知力', lv: 2, mod: '' };
+  const k = R.koma(s), P = Object.fromEntries(k.data.params.map(x => [x.label, x.value]));
+  assert.equal(P['ナイフ'], '3'); assert.equal(P['ナイフ2'], '5');
+  assert.equal(P['筋力'], '1'); assert.equal(P['筋力2'], '3');
+  assert.match(k.data.commands, /\(\{ナイフ2\}\+0\)GA3\+0 〈ナイフ〉/);
+  // パレットの {変数} は、すべてステータスかパラメータにある
+  const names = new Set([...k.data.status.map(x => x.label), ...k.data.params.map(x => x.label)]);
+  [...k.data.commands.matchAll(/\{([^}]+)\}/g)].forEach(m => assert.ok(names.has(m[1]), m[1]));
+});
+
+test('コマはココフォリアの Clipboard API の形（kind:character、数と文字の型）', () => {
+  const s = C.newSheet(); s.name = 'テスト'; s.race = '天使';
+  const k = R.koma(s);
+  assert.equal(k.kind, 'character');
+  assert.equal(typeof k.data.name, 'string'); assert.equal(typeof k.data.memo, 'string'); assert.equal(typeof k.data.commands, 'string');
+  assert.equal(typeof k.data.initiative, 'number');
+  k.data.status.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'number'); assert.equal(typeof x.max, 'number'); });
+  k.data.params.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'string'); });
+});

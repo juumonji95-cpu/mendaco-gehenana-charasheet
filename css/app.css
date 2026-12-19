@@ -820,6 +820,11 @@ html{scroll-padding-top:calc(var(--hdr,115px) + 12px)}
 .ehead h2{min-width:0}
 .ehead h2 .tag.count{max-width:min(100%,28em)}
 nav a .lg{display:inline-block;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+/* スマホ：タブは短い名前（キャラシ・編集・判定・GM）だけにして、4つを1行に並べ、余った幅を分け合う（はみ出して見切れないように。360px幅でも入る） */
+@media(max-width:600px){nav{gap:var(--size-1)}nav a{flex:1 1 auto;justify-content:center;gap:var(--size-1);padding:0 var(--size-1)}nav a .lg{display:none}}
+/* 置き場所で言い方が変わる説明（広い画面は左右、スマホは上下に並ぶ） */
+.narrow{display:none}
+@media(max-width:900px){.wide{display:none}.narrow{display:inline}}
 nav.more{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
 .creeds .tag{white-space:normal;border-radius:12px;line-height:1.5}
 /* F5：桁の多い数は少し小さく（数そのものは省略しない） */
