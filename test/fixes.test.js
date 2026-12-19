@@ -103,3 +103,21 @@ test('堕落Pは左から順にだけ埋まる', () => {
   const old = C.newSheet(); old.corruption = [false, true, false, true, false, false];
   assert.deepEqual(S.normalize(old).corruption, t(2));                 // 飛び飛びの古いデータは左に詰める
 });
+
+test('闘技・魔術は「チャットパレットに表示」を外すとパレットに出ない（前のデータは出る）', () => {
+  const s = C.newSheet(); s.name = 'テスト'; s.race = '人間';
+  s.arts = [{ n: '刀術', ab: '筋力', mod: '' }];
+  s.spells = [{ n: '一閃', art: '刀術', when: '標準', rank: 1, cost: '気力2', eff: '' }, { n: '影縫い', art: '刀術', when: '標準', rank: 1, eff: '', pal: false }];
+  const pal = R.palette(s);
+  assert.ok(pal.includes('《一閃》'), 'pal がない前のデータは出す');
+  assert.ok(!pal.includes('《影縫い》'), 'pal:false は出さない');
+});
+
+test('コマのキャラクターメモにPC名・PL名・種族・性別・年齢・所属紫杯連・信条が入る', () => {
+  const s = C.newSheet(); Object.assign(s, { name: 'ルゥ', pl: 'めんだこ', race: '人間', sex: '女', age: '20', affiliation: '白杯連' });
+  s.creeds = [{ n: '仲間', v: '肯定' }, { n: '', v: '肯定' }];
+  const m = R.koma(s).data.memo;
+  ['PC名：ルゥ', 'PL名：めんだこ', '種族：人間', '性別：女', '年齢：20', '所属紫杯連：白杯連', '信条：仲間（肯定）'].forEach(t => assert.ok(m.includes(t), t));
+  const e = R.koma(C.newSheet()).data.memo;
+  assert.ok(e.includes('性別：-') && e.includes('信条：-'), '空の欄は「-」');
+});
