@@ -305,7 +305,12 @@
     return porDlg;
   }
   function peZoom(z, fromRange, px, py) { const q = peCur(); if (!q || !q.a) return; Object.assign(q, DH_PORTRAIT.zoomAt(q, PW, PH, z, px, py)); peDraw(); peSync(fromRange); clearTimeout(peZoom.t); peZoom.t = setTimeout(peCommit, 250); }
-  function peCommit() { peDraw(); peSync(); touch(); const box = $('#porBox'), s = sh(); if (box && s) box.innerHTML = portraitUi(s); }
+  function peCommit() {
+    peDraw(); peSync(); touch(); const box = $('#porBox'), s = sh(); if (box && s) box.innerHTML = portraitUi(s);
+    // ダイアログの差分の一覧でも、選んでいる1枚の小さな絵を合わせる
+    const q = peCur(), th = porDlg && porDlg.querySelector('.pe-var.on .porth svg');
+    if (q && th) { const i = Math.min(s.portraitIndex | 0, s.portraits.length - 1); th.outerHTML = archSvg(q, 'pe-t' + i); }
+  }
   function peSync(skipRange) { if (!porDlg) return; const q = peCur(), z = q && q.z || 1; const r = porDlg.querySelector('[data-pe="range"]'), n = porDlg.querySelector('[data-pe="num"]'); if (!skipRange) r.value = z; if (document.activeElement !== n) n.value = z.toFixed(2); }
   function peTint() { const s = sh(); if (!porDlg || !s) return; porDlg.style.setProperty('--pc', pcc(s)); const c = porDlg.querySelector('[data-pe="color"]'); if (document.activeElement !== c) c.value = hexOk(s.pcColor) ? s.pcColor : PCHEX[s.pcNo] || '#c89640'; porDlg.querySelector('.pe-sw').style.setProperty('--pc', hexOk(s.pcColor) ? s.pcColor : pcc(s)); porDlg.querySelector('[data-pe="colorReset"]').hidden = !hexOk(s.pcColor); }
   // 窓の中と外（うすく）に同じ画像を描く。動かしている間は、画像を作り直さずに位置だけ変える
