@@ -475,7 +475,7 @@
     const L = (S.hist[e.id] || []).slice(0, ST.HIST_MAX);
     if (!L.length) return `<p class="hnote">まだ前の版はありません。編集すると、変える前の版がこのブラウザに残ります（10分以上あけて編集するたびに1つ、直近${ST.HIST_MAX}版まで）。</p>`;
     return `<p class="hnote">押すと、その版に戻します。今の版も履歴に残るので、すぐに戻し直せます。</p>` + L.map((v, i) => { const d = ST.diffSections(v.data, e.data);
-      return `<button type="button" data-act="histTake" data-i="${i}">${I('history')}<span><b>${whenStr(v.at)}</b> の版<small>${d.length ? '今と違う所：' + esc(d.join('・')) : '今と同じ中身'}</small></span></button>`; }).join('');
+      return `<button type="button" data-act="histTake" data-i="${i}">${I('history')}<span><span><b>${whenStr(v.at)}</b> の版</span><small>${d.length ? '今と違う所：' + esc(d.join('・')) : '今と同じ中身'}</small></span></button>`; }).join('');
   }
   document.addEventListener('beforetoggle', e => { if (e.target.id === 'histMenu' && e.newState === 'open') e.target.innerHTML = histHtml(); }, true);
 
@@ -555,7 +555,8 @@
     return `<section class="${cls} tsec mb16" id="step-1" aria-labelledby="tsec-h">${head}
       ${body}</section>`;
   }
-  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('tfold')) S.gmTblOpen = e.target.open; }, true);
+  // 開け閉めは、押したときだけ覚える（描き直しで open つきの details を入れたときにも toggle が起きるため）
+  document.addEventListener('click', e => { const sm = e.target.closest && e.target.closest('details.tfold>summary'); if (sm) S.gmTblOpen = !sm.parentElement.open; }, true);
   function switchTable(id) {
     if (!S.db.tables.some(t => t.id === id)) return;
     S.db.table = id; S.nt = null; const L = tSheets();
@@ -888,7 +889,7 @@
     }
     list.forEach(s => { const d = ST.normalize(s); if (!d.pcNo || tSheets().some(e => e.data.pcNo === d.pcNo)) d.pcNo = nextPcNo(); S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: d }); });
     S.db.current = S.db.sheets[S.db.sheets.length - list.length].id;
-    saveNow(); renderList();
+    saveNow(); renderList(); navRender();
     const m = $('#inMsg'); if (m) { m.textContent = ''; m.classList.remove('bad'); }
     toast(msg);
   }
