@@ -436,7 +436,8 @@
     $$('#v-edit [data-o]').forEach(el => {
       const k = el.dataset.o;
       if (k === 'pcswatch') { el.style.setProperty('--pc', hexOk(s.pcColor) ? s.pcColor : 'transparent'); el.classList.toggle('on', hexOk(s.pcColor)); el.closest('.swatches')?.classList.toggle('custom', hexOk(s.pcColor));
-        const rb = $('#v-edit [data-act="pcColorReset"]'); if (rb) rb.hidden = !hexOk(s.pcColor); return; }
+        const rb = $('#v-edit [data-act="pcColorReset"]'); if (rb) rb.hidden = !hexOk(s.pcColor);
+        $('#porBox .porbig')?.style.setProperty('--pc', pcc(s)); return; }
       if (k === 'dot') { el.style.setProperty('--pc', pcc(s)); el.closest('h2')?.style.setProperty('--pc', pcc(s)); return; }
       if (k === 'pcname') { el.textContent = s.pcNo ? `PC${s.pcNo}（${hexOk(s.pcColor) ? '自分で選んだ色' : PCN[s.pcNo]}）` : hexOk(s.pcColor) ? '自分で選んだ色' : ''; return; }
       const v = val(k);

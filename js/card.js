@@ -81,7 +81,7 @@
         ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: pc, fill: pc + '24', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
     // 名前：右の欄（幅410px）に1行で入る大きさ。入らなければ2行に折る
     const len = [...name].length, one = Math.floor(400 / (len * 1.08)), two = Math.floor(800 / (len * 1.08));
-    const lines = one >= 54 ? 1 : two >= 40 ? 2 : 3;
+    const lines = one >= 46 ? 1 : two >= 40 ? 2 : 3;
     const nameSize = lines === 1 ? Math.min(96, one) : lines === 2 ? Math.min(70, two) : Math.max(28, Math.min(40, Math.floor(1180 / (len * 1.08))));
     const num = v => (v == null ? '—' : esc(v));
     const corr = Array.from({ length: max }, (_, i) => `<i class="${i < nCorr ? 'on' : ''}"></i>`).join('');
