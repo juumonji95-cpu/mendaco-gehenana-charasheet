@@ -515,8 +515,9 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .porbg{fill:var(--panel2)}
 .poredge{fill:none;stroke:var(--pc,var(--brass));stroke-width:7}
 .porbig{position:relative;flex:none;width:126px;height:199px;padding:0;border:0;background:none;color:var(--sub);cursor:pointer;border-radius:8px}
-.porbig svg{display:block;width:100%;height:100%;transition:transform .2s var(--ease-out-3)}
-.porbig:hover svg{transform:translateY(-2px)}
+.porbig svg{display:block;width:100%;height:100%}
+.porbg{transition:fill .2s var(--ease-out-3)}
+.porbig:hover .porbg{fill:color-mix(in srgb,var(--brass) 12%,var(--panel2))}
 .porbig:focus-visible{outline:2px solid var(--brass2);outline-offset:4px}
 .porbig>span{position:absolute;inset:30% 0 0;display:flex;flex-direction:column;align-items:center;gap:var(--size-1);font-size:var(--font-size-0);line-height:1.4;pointer-events:none}
 .porbig .ic{width:24px;height:24px}
@@ -967,15 +968,8 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 @keyframes unfold{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
 .secd>summary .chev,.itog .chev{transition:rotate .22s var(--ease-out-5)}
 
-/* 堕落P：チェックは、墨が落ちて染みるような手応え */
-.corr .ckl{position:relative}
-.corr input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:0;border-radius:6px;border:1.5px solid var(--line2);background:var(--panel2);display:grid;place-items:center;cursor:pointer;transition:background-color .2s var(--ease-out-3),border-color .2s var(--ease-out-3),transform .16s var(--ease-out-5)}
-.corr input[type=checkbox]::before{content:"";width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--danger) 70%,#fff 0%),var(--night));transform:scale(0);transition:transform .22s var(--ease-out-5)}
-.corr input[type=checkbox]:checked{border-color:color-mix(in srgb,var(--danger) 70%,var(--night));background:color-mix(in srgb,var(--night) 55%,var(--panel2))}
-.corr input[type=checkbox]:checked::before{transform:scale(1)}
-.corr input[type=checkbox]:active{transform:scale(.9)}
-.corr input[type=checkbox]:checked{animation:ink .45s var(--ease-out-5)}
-@keyframes ink{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+/* 堕落P：ふつうのチェック（✓）。大きさは24px、最後の1つは赤い縁 */
+.corr input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--brass);cursor:pointer}
 .corr .ckl.last input{outline:2px solid var(--danger);outline-offset:1px}
 .corr .ckl.last input:focus-visible{outline-color:var(--brass2)}
 
@@ -1226,7 +1220,7 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 /* 成長の記録の2行目：右端を🗑の右端（行の右端）にそろえる。上の行との間と、メモとの間は同じすき間（--size-2）。
    上の段＝堕落リセット（日付・獲得ランクの高さの真ん中）・日付・獲得ランク、下の段＝メモ（見出しの右にFPの使い方） */
 .lr>.full.line.gline{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 9.5em 6.5em;gap:var(--size-2) var(--size-2);align-items:end;padding-top:0}
-.gline>.ckl{align-self:center;min-height:36px}
+.gline>.ckl{align-self:end;min-height:36px}
 .gline .gdate,.gline .gsm{width:auto}
 .gline .gmemo{grid-column:1/-1;min-width:0}
 .gmemoh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--size-2);flex-wrap:wrap;margin-bottom:2px}
@@ -1239,3 +1233,9 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 /* 日付の欄だけ1px高くなるので、日付・獲得ランク・メモの高さをそろえる */
 .gline input:not([type=checkbox]){height:36px}
 @media(max-width:600px){.gline input:not([type=checkbox]){height:auto}}
+
+/* PCの色の丸：堕落Pのチェック（24px）と同じ大きさに。押せる範囲は幅34px・高さ44px */
+.sw{width:34px}
+.swd{width:24px;height:24px}
+.sw input:checked+.swd,.swc.on .swd{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.sw input:focus-visible+.swd{outline-offset:5px}
