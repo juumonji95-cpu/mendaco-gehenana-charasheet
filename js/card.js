@@ -68,8 +68,9 @@
       { id: 'card-radar', size: 440, pad: 92, labelSize: 19, labelWeight: 500, labelSpacing: '.12em', valueSize: 30, valueWeight: 600, valueFont: "'Shippori Mincho B1',serif",
         ink: '#3a2a1a', sub: '#8a7356', line: '#a08660', accent: pc, fill: pc + '24', rings: [1 / 3, 2 / 3, 1], ticks: false, title: name + 'の能力値' }) : '';
     // 名前：右の欄（幅410px）に1行で入る大きさ。入らなければ2行に折る
-    const len = [...name].length, one = Math.floor(400 / (len * 1.08));
-    const nameSize = one >= 54 ? Math.min(96, one) : Math.max(40, Math.min(70, Math.floor(800 / (len * 1.08))));
+    const len = [...name].length, one = Math.floor(400 / (len * 1.08)), two = Math.floor(800 / (len * 1.08));
+    const lines = one >= 54 ? 1 : two >= 40 ? 2 : 3;
+    const nameSize = lines === 1 ? Math.min(96, one) : lines === 2 ? Math.min(70, two) : Math.max(28, Math.min(40, Math.floor(1180 / (len * 1.08))));
     const num = v => (v == null ? '—' : esc(v));
     const corr = Array.from({ length: max }, (_, i) => `<i class="${i < nCorr ? 'on' : ''}"></i>`).join('');
     // アーチ窓（上がとがった、オジー・アーチ）。幅380×高さ600
@@ -89,8 +90,8 @@
             ${s.pcNo ? `<div class="dhb-pcno">PC${esc(s.pcNo)}</div>` : ''}</div>
           <div class="dhb-side">
             <div class="dhb-head"><span>ゲヘナ～アナスタシス～</span><svg viewBox="0 0 40 40" aria-hidden="true">${STAR(20, 20, 15, 'st')}${STAR(20, 20, 6, 'st2')}</svg><span>享受者契約書</span></div>
-            <div class="dhb-name${one >= 54 ? '' : ' two'}" style="font-size:${nameSize}px">${esc(name)}</div>
-            <div class="dhb-meta">${latin}<span class="dhb-sub"><span>${esc(s.race || '種族未選択')}</span>${s.pl ? `<i aria-hidden="true"></i><span>PL ${esc(s.pl)}</span>` : ''}</span></div>
+            <div class="dhb-name${lines > 1 ? ' wrap' : ''}" style="--lines:${lines};font-size:${nameSize}px">${esc(name)}</div>
+            <div class="dhb-meta">${latin}<span class="dhb-sub"><span class="race">${esc(s.race || '種族未選択')}</span>${s.pl ? `<i aria-hidden="true"></i><span>PL ${esc(s.pl)}</span>` : ''}</span></div>
             <div class="dhb-radar">${radar}</div>
           </div>
         </div>

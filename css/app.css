@@ -983,11 +983,12 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 .dhb-head{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px/1 var(--mincho);letter-spacing:.3em;color:var(--sepia);padding:6px 0 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
 .dhb-head svg{flex:none;width:26px;height:26px}
 .dhb-name{font-family:var(--mincho);font-weight:600;line-height:1.08;letter-spacing:.06em;color:var(--ink);margin-top:20px;white-space:nowrap;text-shadow:0 1px 0 rgba(255,250,235,.5)}
-.dhb-name.two{white-space:normal;overflow-wrap:anywhere;max-height:2.2em;overflow:hidden}
+.dhb-name.wrap{white-space:normal;overflow-wrap:anywhere;max-height:calc(var(--lines) * 1.1em);overflow:hidden}
 .dhb-meta{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .dhb-latin{font:600 21px/1.2 var(--mincho);letter-spacing:.12em;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dhb-sub{display:flex;align-items:center;gap:12px;font:500 18px/1.2 var(--gothic);letter-spacing:.18em;color:var(--sepia);white-space:nowrap;overflow:hidden}
 .dhb-sub>span{overflow:hidden;text-overflow:ellipsis}
+.dhb-sub>.race{flex:none}
 .dhb-sub i{flex:none;width:7px;height:7px;background:var(--brass);rotate:45deg}
 .dhb-radar{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;margin-top:4px}
 .dhb-radar .radar-svg{width:100%;height:100%;max-width:400px;max-height:400px;font-family:var(--gothic)}
