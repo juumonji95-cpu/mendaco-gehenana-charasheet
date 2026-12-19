@@ -1262,3 +1262,6 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .pchead.nostats{grid-template-columns:minmax(0,1fr)}
 /* ボタンの段と中身のあいだを短く：「まだ入っていない所」の行の分は、その行があるときだけあける（判定タブも同じ） */
 @media(min-width:901px){#v-edit .ehead,#v-roll .pchead{min-height:calc(var(--hname) * 1.2 + 44px + var(--size-2))}#v-roll .pchead.hasmiss{min-height:calc(var(--hname) * 1.2 + 44px + 24px + var(--size-2) * 2)}}
+/* 闘技・魔術：「チャットパレットに表示」は入力欄の段の高さに合わせる */
+.g8>.palck{align-self:end}
+.palck .ckl{min-height:36px}
