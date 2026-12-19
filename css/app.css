@@ -1239,3 +1239,18 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .swd{width:24px;height:24px}
 .sw input:checked+.swd,.swc.on .swd{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .sw input:focus-visible+.swd{outline-offset:5px}
+
+/* 編集と判定の見出し：名前は同じ大きさ。ボタンはいつも名前の下の行に。
+   広い画面では見出しの高さをそろえ、基本情報・技能をさがす・判定を選んでね が同じ高さから始まるように */
+:root{--hname:clamp(28px,4.4vw,42px)}
+.ehead h2,.pchead h2{font-size:var(--hname)}
+.ehead{align-content:flex-start}
+.ehead>.row{flex-basis:100%}
+.pchead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;align-content:start;gap:var(--size-2) var(--size-5);margin-bottom:var(--size-3)}
+.pchead>h2{grid-column:1;grid-row:1}
+.pchead>.stats5{grid-column:2;grid-row:1}
+.pchead>.pcmeta{grid-column:1/-1;gap:var(--size-2) var(--size-3)}
+.pcmeta .who{margin:0;color:var(--sub);font-size:var(--font-size-1)}
+.pcmeta .creeds{margin:0}
+@media(min-width:901px){#v-edit .ehead,#v-roll .pchead{min-height:calc(var(--hname) * 1.2 + 44px + 24px + var(--size-2) * 2)}}
+@media(max-width:900px){.pchead{grid-template-columns:minmax(0,1fr)}.pchead>.stats5{grid-column:1;grid-row:auto}}
