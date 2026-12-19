@@ -22,7 +22,7 @@
     o.combat = {}; Object.keys(b.combat).forEach(k => { o.combat[k] = Object.assign({}, b.combat[k], isObj(x.combat) ? x.combat[k] : null); });
     ['hp', 'mp', 'init', 'armor'].forEach(k => { o[k] = Object.assign({}, b[k], isObj(x[k]) ? x[k] : null); });
     o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2);
-    o.corruption = arr(x.corruption, 6, () => false).slice(0, 6).map(Boolean);
+    o.corruption = C.packCorruption(arr(x.corruption, 6, () => false).slice(0, 6));
     o.raceAbilities = arr(x.raceAbilities, 2, () => '');
     // 自分で足した一般技能（コネなど）：何も書いていない行は捨てる（前は空の3行から始めていたため）
     const blankCn = c => !c || (!String(c.n || '').trim() && (!c.ab || c.ab === '-') && !Number(c.lv) && !String(c.mod || '').trim());

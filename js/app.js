@@ -961,6 +961,13 @@
     const el = e.target; if (!el.matches || !el.matches('#v-edit [data-p]')) return;
     const s = sh(); if (!s) return;
     const p = el.dataset.p;
+    const cm = /^corruption\.(\d+)$/.exec(p);
+    if (cm) { // 堕落Pは左から順にだけ埋まる（チェックの切りかえは change の1回だけで受ける）
+      if (e.type !== 'change') return;
+      s.corruption = C.corruptionAfterClick(s.corruption, Number(cm[1]), el.checked, C.calc(s).corruptionMax);
+      $$('#v-edit [data-p^="corruption."]').forEach(b => { b.checked = !!s.corruption[Number(b.dataset.p.split('.')[1])]; });
+      touch(); update(); return;
+    }
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (el.hasAttribute('data-mod')) { const t = String(v).trim().replace(/^＋/, '+').replace(/^[−ー－]/, '-'); v = !t ? '' : /^[+-]/.test(t) ? t : '+' + t; }
     if (el.hasAttribute('data-lines')) v = String(v).split('\n');
