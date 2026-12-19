@@ -973,6 +973,31 @@ nav a[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var
 .dhc-corr i{width:13px;height:13px;rotate:45deg;border:1.2px solid var(--rule)}
 .dhc-corr i.on{background:linear-gradient(135deg,#7b2318,#24090c);border-color:#3a1410}
 .dhc-sign{text-align:right;font:600 15px/1 var(--mincho);letter-spacing:.42em;color:var(--sepia)}
+.dhc-frame.dhb{padding:28px 40px 22px;grid-template-rows:auto auto auto auto;align-content:start}
+/* 肖像画の契約書：左上のアーチ窓（立ち絵、カードの約4分の1）と、右の名前・能力値の形 */
+.dhb-top{display:grid;grid-template-columns:380px minmax(0,1fr);gap:36px;height:612px}
+.dhb-win{position:relative;width:380px;height:600px;margin-top:6px}
+.dhb-win>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dhb-pcno{position:absolute;left:50%;bottom:-14px;translate:-50% 0;background:var(--pc);color:#fff6ee;font:600 22px/1 var(--mincho);letter-spacing:.2em;padding:9px 14px 9px 19px;box-shadow:0 3px 6px rgba(60,20,10,.3);white-space:nowrap}
+.dhb-side{display:flex;flex-direction:column;min-height:0}
+.dhb-head{display:flex;align-items:center;justify-content:center;gap:12px;font:600 14px/1 var(--mincho);letter-spacing:.3em;color:var(--sepia);padding:6px 0 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.dhb-head svg{flex:none;width:26px;height:26px}
+.dhb-name{font-family:var(--mincho);font-weight:600;line-height:1.08;letter-spacing:.06em;color:var(--ink);margin-top:20px;white-space:nowrap;text-shadow:0 1px 0 rgba(255,250,235,.5)}
+.dhb-name.two{white-space:normal;overflow-wrap:anywhere;max-height:2.2em;overflow:hidden}
+.dhb-meta{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.dhb-latin{font:600 21px/1.2 var(--mincho);letter-spacing:.12em;color:var(--brass);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhb-sub{display:flex;align-items:center;gap:12px;font:500 18px/1.2 var(--gothic);letter-spacing:.18em;color:var(--sepia);white-space:nowrap;overflow:hidden}
+.dhb-sub>span{overflow:hidden;text-overflow:ellipsis}
+.dhb-sub i{flex:none;width:7px;height:7px;background:var(--brass);rotate:45deg}
+.dhb-radar{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;margin-top:4px}
+.dhb-radar .radar-svg{width:100%;height:100%;max-width:400px;max-height:400px;font-family:var(--gothic)}
+.dhb~.dhc-ledger,.dhb .dhc-ledger{margin-top:18px}
+.dhb .dhc-ledger .c{padding:12px 6px 10px}
+.dhb .dhc-ledger b{font-size:42px}
+.dhb .dhc-ledger .hp b,.dhb .dhc-ledger .mp b{font-size:54px}
+.dhb .dhc-creeds{padding:14px 0 4px}
+.dhb .dhc-creeds b{font-size:28px}
+.dhb .dhc-foot{margin-top:10px}
 
 /* キャラカードのダイアログ */
 .cardlg{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--brass);border-radius:14px;background:var(--panel);color:var(--ink);padding:0}
