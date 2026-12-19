@@ -506,9 +506,10 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 /* .fld{gap:2px} があとに来るので、.fld.pormemo で強める */
 .fld.pormemo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--size-4) var(--size-6);align-items:stretch;margin-top:var(--size-4);padding-top:var(--size-4);border-top:1px solid var(--line)}
 .pormemo>.memof{display:flex;flex-direction:column;gap:var(--size-1)}
-.pormemo>.memof textarea{flex:1;min-height:190px}
+.pormemo>.memof textarea{flex:1;min-height:120px}
 @media(max-width:640px){.fld.pormemo{grid-template-columns:minmax(0,1fr);column-gap:0}.pormemo>.memof textarea{min-height:140px}}
-.porw{display:flex;gap:var(--size-4);align-items:flex-start}
+/* 立ち絵の窓・ボタン・メモの下をそろえる（ボタンとひとことは窓の下に寄せる） */
+.porw{display:flex;gap:var(--size-4);align-items:flex-end}
 .porbg{fill:var(--panel2)}
 .poredge{fill:none;stroke:var(--pc,var(--brass));stroke-width:7}
 .porbig{position:relative;flex:none;width:126px;height:199px;padding:0;border:0;background:none;color:var(--sub);cursor:pointer;border-radius:8px}
@@ -517,7 +518,7 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .porbig:focus-visible{outline:2px solid var(--brass2);outline-offset:4px}
 .porbig>span{position:absolute;inset:30% 0 0;display:flex;flex-direction:column;align-items:center;gap:var(--size-1);font-size:var(--font-size-0);line-height:1.4;pointer-events:none}
 .porbig .ic{width:24px;height:24px}
-.porside{display:flex;flex-direction:column;align-items:flex-start;gap:var(--size-2);min-width:11.5rem}
+.porside{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:var(--size-2);min-width:11.5rem}
 .porside .hint{margin:0;max-width:16em;font-size:var(--font-size-0);line-height:1.6}
 .porlist{display:flex;flex-wrap:wrap;gap:var(--size-1)}
 .porth{position:relative;flex:none;width:40px;height:63px;cursor:pointer;border-radius:6px}
@@ -584,8 +585,11 @@ h1,h2,h3,h4,.stepbtn b,.cs h3,.lb2{word-break:auto-phrase}
 .grid.basic{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){.grid.basic{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .grid.basic textarea[data-lines]{min-height:3.6em}
-.corrpc{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--size-2) var(--size-4)}
+.corrpc{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--size-2) var(--size-4)}
 .corrpc>.fld{flex:none}
+/* 堕落PとPCの色：見出しの高さと、四角・丸の中心の高さをそろえる（丸の行と同じ44pxの行に） */
+.corrpc>.fld:not(.swatches){gap:var(--size-1)}
+.corrpc .corr{min-height:44px}
 
 /* 右の自動計算：大（生命力・気力）・中（イニシアチブ・装甲値）・小（そのほか） */
 .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
