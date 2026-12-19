@@ -33,7 +33,7 @@
     delete o.money;
     const oldForm = (Number(x.version) || 1) < 2;
     // 入手FP：古い形なら migrateLevels が実際に使った分から入れる。今の形で欠けていればルールの値
-    o.growth = arr(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '' }, g));
+    o.growth = arr(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }, g));
     o.rankGrowth = arr(x.rankGrowth).map(g => Object.assign({ rank: 0, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }, g));
     // 古い形（version 1）は、技能のレベルを「作成時」に直す（判定数は変わらない）
     if (oldForm) C.migrateLevels(o);
@@ -154,7 +154,51 @@
     return r;
   }
 
-  const API = { KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
+  // ---- 版の履歴：キャラシごとに、編集する前の版を直近5つまで残す（ブラウザの中だけ。保存データとは別の場所）
+  // 続けて編集している間（前の版を残してから10分以内）は、版を増やさない。打つたびに版が増えて、すぐ5つ埋まらないように
+  const HKEY = 'dh-history-v1', HIST_MAX = 5, HIST_GAP = 10 * 60 * 1000;
+  // hist：{ キャラシのid: [{ at：その版の最後の変更時刻, savedAt：版を残した時刻, data }] }（新しい順）
+  function recordHistory(hist, id, prevData, prevAt, now = Date.now(), gap = HIST_GAP) {
+    const L = hist[id] || (hist[id] = []);
+    if (L.length && now - (L[0].savedAt || 0) < gap) return false;
+    L.unshift({ at: prevAt || now, savedAt: now, data: prevData });
+    if (L.length > HIST_MAX) L.length = HIST_MAX;
+    return true;
+  }
+  // 戻すとき：今の版を（時間に関係なく）いちばん上に残してから、選んだ版の中身を返す
+  function takeVersion(hist, id, idx, curData, curAt, now = Date.now()) {
+    const L = hist[id] || [], v = L[idx]; if (!v) return null;
+    L.unshift({ at: curAt || now, savedAt: now, data: curData });
+    if (L.length > HIST_MAX + 1) L.length = HIST_MAX + 1; // 戻した直後は「元に戻す」のために1つ多く持つ（次に残すときに5つへ）
+    return normalize(JSON.parse(JSON.stringify(v.data)));
+  }
+  function loadHistory(ids) {
+    try {
+      const raw = root.localStorage && root.localStorage.getItem(HKEY), h = raw ? JSON.parse(raw) : {};
+      const out = {}; if (!isObj(h)) return out;
+      // もうないキャラシの履歴は捨てる
+      Object.keys(h).forEach(id => { if ((!ids || ids.has(id)) && Array.isArray(h[id])) out[id] = h[id].filter(v => v && isObj(v.data)).slice(0, HIST_MAX); });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveHistory(hist) { try { root.localStorage.setItem(HKEY, JSON.stringify(hist)); return true; } catch (e) { return false; } }
+  // 2つの版で、どの項目が違うか（編集画面の項目の名前で）
+  const SECTION_OF = [[['name', 'pl', 'pcNo', 'race', 'raceAbilities', 'sex', 'age', 'affiliation', 'creeds', 'corruption', 'memo'], '基本情報'], [['abilities'], '能力値'], [['hp', 'mp', 'init'], '戦闘能力値'],
+    [['arts'], '術技'], [['skills', 'connections'], '一般技能'], [['combat'], '戦闘技能'], [['spells'], '闘技・魔術'], [['weapons'], '武器'], [['combos'], '連撃表'], [['armor'], '防具・盾'],
+    [['items', 'beasts'], '魔具・獣甲'], [['goods'], 'アイテム'], [['ledger'], '収支'], [['growth'], '成長の記録'], [['rankGrowth'], '総ランク成長']];
+  function diffSections(a, b) {
+    a = normalize(a); b = normalize(b);
+    // 開け閉めの印など、中身でないものは比べない
+    const j = v => JSON.stringify(v, (k, x) => (k === 'paidId' ? undefined : x));
+    return SECTION_OF.filter(([keys]) => keys.some(k => j(a[k]) !== j(b[k]))).map(([, label]) => label);
+  }
+
+  // ---- URLで渡す：キャラシコードをURLの「#code=」のあとに入れる（「#」のあとはサーバーに送られない）
+  const URL_KEY = 'code=';
+  const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
+  const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; const c = decodeURIComponent(h.slice(URL_KEY.length)); return /^DH[01]:[A-Za-z0-9_-]+$/.test(c) ? c : ''; };
+
+  const API = { recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);

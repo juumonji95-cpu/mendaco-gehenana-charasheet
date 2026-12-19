@@ -31,8 +31,20 @@
   const status = (t, cls) => { $('#stT').textContent = t; $('#st').className = 'st ' + (cls || ''); const ic = $('#stI'); if (ic) ic.innerHTML = I(cls === 'bad' ? 'circle-x' : 'circle-check'); };
   const hhmm = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   let saveFailToasted = false;
+  // 版の履歴：保存するときに、前に保存した中身とくらべて、変わったキャラシの「変わる前の版」を残す（10分以上あけた編集のときだけ）
+  S.hist = ST.loadHistory(new Set(S.db.sheets.map(e => e.id)));
+  const snapSaved = () => { S.savedJ = new Map(S.db.sheets.map(e => [e.id, { j: JSON.stringify(e.data), at: e.updatedAt }])); };
+  snapSaved();
+  function trackHistory() {
+    const now = Date.now(); let changed = false;
+    S.db.sheets.forEach(e => { const j = JSON.stringify(e.data), prev = S.savedJ.get(e.id);
+      if (prev && prev.j !== j && ST.recordHistory(S.hist, e.id, JSON.parse(prev.j), prev.at, now)) changed = true;
+      S.savedJ.set(e.id, { j, at: e.updatedAt }); });
+    if (changed) ST.saveHistory(S.hist);
+  }
   function saveNow() {
     clearTimeout(S.saveT); S.saveT = null;
+    try { trackHistory(); } catch (e) { /* 履歴が残せなくても、保存は続ける */ }
     const ok = ST.save(S.db);
     if (ok) { status(`保存済み ${hhmm(new Date())}`, 'ok'); saveFailToasted = false; }
     else { status('保存できません', 'bad'); if (!saveFailToasted) { saveFailToasted = true; toast('ブラウザに保存できません。キャラシコードかJSONで書き出してください', { ms: 12000 }); } }
@@ -121,7 +133,7 @@
     beasts: () => ({ at: '', n: '', kind: '', eff: '' }),
     goods: () => ({ n: '', eff: '', q: '1', once: false, price: 0 }),
     ledger: () => ({ kind: 'in', amount: 0, note: '' }),
-    growth: () => ({ fp: D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '' }),
+    growth: () => ({ fp: D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }),
     rankGrowth: () => ({ rank: (sh().rankGrowth.length + 1) * D.RANK_GROWTH.every, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }),
   };
 
@@ -176,7 +188,7 @@
     h += sec('s-ab', '能力値', '判定数＝基礎＋P＋成長＋その他。成長は「総ランク成長」（ランク50以上）から自動で入ります',
       `<div class="abwrap"><div class="abtab"><div class="lh keep ab" style="--cols:${abCols};--mcols:${abM}" aria-hidden="true"><div>能力値</div><div class="num">基礎</div><div class="num">P</div><div class="num">成長</div><div class="num">その他</div><div class="num">判定数</div></div>`
       + D.ABILITIES.map(a => `<div class="lr keep ab" style="--cols:${abCols};--mcols:${abM}">${cell('', `<span class="nm">${a}</span>`, 'full')}${cell('基礎', out(`ab:${a}:base`))}${cell('P', inp(`abilities.${a}.p`, `${a}のP`, { num: true, blank0: true }))}${cell('成長', out(`ab:${a}:grow`))}${cell('その他', inp(`abilities.${a}.other`, `${a}のその他`, { num: true, blank0: true }))}${cell('判定数', out(`ab:${a}:dice`, 'big'))}</div>`).join('')
-      + `<p class="formula" data-o="pinfo"></p></div><figure class="radar" data-radar></figure></div>`);
+      + `<p class="formula" data-o="pinfo"></p><p class="manline" data-man="ab" hidden></p></div><figure class="radar" data-radar></figure></div>`);
 
     // 戦闘能力値
     const btCols = 'minmax(6.5em,1fr) 3.2em 3.6em 3.6em 4.4em;--mcols:minmax(5rem,1fr) 2.6rem 3rem 3rem 3.4rem';
@@ -187,7 +199,7 @@
       + btRow('生命力', 'hp', 'v:hpGrowAll', inp('hp.other', '生命力のその他', { num: true, blank0: true }), inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }), 'v:hp')
       + btRow('気力', 'mp', 'v:mpGrowAll', inp('mp.other', '気力のその他', { num: true, blank0: true }), inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }), 'v:mp')
       + btRow('イニシアチブ', 'init', 'v:rankInit', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }), '', 'v:init')
-      + `<p class="formula" data-o="f:move"></p>`
+      + `<p class="formula" data-o="f:move"></p><p class="manline" data-man="bt" hidden></p>`
       + `<p class="note mt6">合計＝能力値の部分＋成長＋その他＋魔具など。成長は、成長の記録（振ったポイント×3）と総ランク成長の分が自動で入ります。</p>`);
 
     // 術技
@@ -251,7 +263,7 @@
       + fld('他補正', inp('armor.other', '装甲値の他補正', { num: true, blank0: true }), 's1')
       + fld('盾', sel('armor.shield', '盾', [['', 'なし'], ...Object.entries(D.SHIELDS).map(([k, v]) => [k, `${k}（避け+${v}）`])]), 's2')
       + fld('重装ペナルティ', chk('armor.penalty', '', '敏捷力−2・戦闘移動−10'), 's3')
-      + `</div><p class="formula mt10" data-o="f:armor"></p>`);
+      + `</div><p class="formula mt10" data-o="f:armor"></p><p class="manline" data-man="armor" hidden></p>`);
 
     // 魔具・獣甲
     h += sec('s-items', '魔具・獣甲', '',
@@ -297,6 +309,7 @@
           + cell('一般技能', sel(`growth.${i}.skill`, `成長${i + 1}回目に上げた一般技能`, withCur(gSkills, g.skill)))
           + cell('戦闘技能', sel(`growth.${i}.combat`, `成長${i + 1}回目に上げた戦闘技能`, withCur(gCombat, C.growthKey(g.combat)).map(o => o)))
           + `<div class="full line gline">${chk(`growth.${i}.reset`, `成長${i + 1}回目は堕落リセット`, '堕落リセット（総ランク成長が1点減る）')}`
+          + `<label class="gdate"><span>日付</span><input type="date" data-p="growth.${i}.date" value="${esc(g.date || '')}" aria-label="成長${i + 1}回目の日付"></label>`
           + `<label class="gsm"><span>獲得ランク</span>${inp(`growth.${i}.rank`, `成長${i + 1}回目の獲得ランク`, { num: true, blank0: true })}</label>`
           + `<label class="gmemo"><span>メモ</span>${inp(`growth.${i}.memo`, `成長${i + 1}回目のメモ`, { ph: '例：第3話、〈抗魔〉入手' })}</label>`
           + `<output class="guse" data-o="gu:${i}"></output></div>`,
@@ -321,7 +334,10 @@
     const stats = [['生命力', 'v:hp', '', 'l'], ['気力', 'v:mp', '', 'l'], ['イニシアチブ', 'v:init', '', 'm'], ['装甲値', 'v:armor.total', '', 'm'], ['総ランク', 'v:rankTotal', '', 's'], ['戦闘移動', 'v:moveBattle', 'm', 's'], ['全力移動', 'v:moveFull', 'm', 's'], ['所持金', 'v:money', 'Di', 's']];
     const etbl = S.db.tables.find(t => t.id === (entry() || {}).table) || tbl();
     $('#v-edit').innerHTML = `<div class="ehead"><h2 id="h-edit"><i class="pcdot" data-o="dot"></i><span data-o="name"></span><small class="tag count" title="卓：${esc(etbl.name)}">${I('dice-5')}<span class="tx">卓：${esc(etbl.name)}</span></small></h2>
-      <div class="row"><button type="button" class="btn pri" data-act="code">${ICON.copy}キャラシコードをコピー</button><button type="button" class="btn" data-act="json">${ICON.dl}JSONで保存</button><button type="button" class="btn" data-act="card">${I('image-down')}キャラカードを画像で保存</button><span class="msg" id="eMsg" role="status"></span></div></div>
+      <div class="row"><button type="button" class="btn pri" data-act="code">${ICON.copy}キャラシコードをコピー</button><button type="button" class="btn" data-act="card">${I('image-down')}キャラカードを画像で保存</button><button type="button" class="btn" popovertarget="exMenu">${I('ellipsis')}ほかの書き出し</button><button type="button" class="btn" popovertarget="histMenu">${I('history')}版の履歴</button><span class="msg" id="eMsg" role="status"></span></div>
+      <div class="menu" id="exMenu" popover role="group" aria-label="ほかの書き出し"><button type="button" data-act="url">${I('link')}URLをコピー（開くと読み込める）</button><button type="button" data-act="text">${I('file-text')}テキストでコピー（Discordなどに貼る）</button><button type="button" data-act="json">${ICON.dl}JSONで保存</button></div>
+      <div class="menu hist" id="histMenu" popover role="group" aria-label="版の履歴"></div>
+      <p class="missing" data-miss hidden></p></div>
       <div class="edit"><div class="form">${h}</div>
       <aside class="side" aria-label="自動計算の結果"><div class="stats">${stats.map(([l, k, u, z]) => `<div class="stat ${z}" data-stat="${k}"><span>${I(STATICON[l])}${l}</span><b><span data-o="${k}"></span>${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>
       <nav class="toc" aria-label="項目へ移動">${SECS.map(([id, t]) => `<a href="#${id}" data-jump>${I(SECICON[id])}${t}</a>`).join('')}</nav></aside></div>`;
@@ -413,12 +429,56 @@
       bt.disabled = paid || !(Number(x.price) > 0); bt.classList.toggle('paid', paid); bt.setAttribute('aria-label', lbl); bt.title = lbl;
       if (bt.dataset.paid !== String(paid)) { bt.dataset.paid = String(paid); bt.innerHTML = I(paid ? 'check' : 'shopping-cart'); } }); // 押した瞬間に中身を作り直すとクリックが消えるので、変わったときだけ
     $$('[data-stat="v:money"]').forEach(el => el.classList.toggle('bad', r.money < 0));
+    markManual(s);
+    markMissing(s);
     refreshLists();
     navRender();
     // 種族が変わったら、能力値のPの上限も変わる
     $$('#v-edit [data-p$=".p"][data-num]').forEach(el => { const b = boundsOf(el.dataset.p); if (b && el.max !== String(b[1])) { el.max = b[1]; el.title = `${b[0]}〜${b[1]}の数`; } });
     setTitle();
   }
+  // ---- 手で足した数の目印：自動計算の値に「その他」を足していたら、合計に小さな印をつけ、「計算値に戻す」を出す
+  const MAN = { ab: D.ABILITIES.map(a => [`abilities.${a}.other`, a, `ab:${a}:dice`]),
+    bt: [['hp.other', '生命力', 'v:hp'], ['mp.other', '気力', 'v:mp'], ['init.other', 'イニシアチブ', 'v:init']],
+    armor: [['armor.other', '装甲値', 'v:armor.total']] };
+  const manOn = (s, grp) => MAN[grp].filter(([p]) => Number(getP(s, p)) || 0);
+  function markManual(s) {
+    Object.keys(MAN).forEach(grp => {
+      MAN[grp].forEach(([p, l, o]) => { const v = Number(getP(s, p)) || 0, t = v ? `手で足した数（その他 ${sgn(v)}）が入っています` : '';
+        $$(`#v-edit [data-o="${o}"]`).forEach(el => { el.classList.toggle('man', !!v); if (v) el.title = t; else el.removeAttribute('title'); });
+        $$(`#v-edit [data-stat="${o}"]`).forEach(el => { el.classList.toggle('man', !!v); if (v) el.title = t; else el.removeAttribute('title'); }); });
+      const L = manOn(s, grp), el = $(`#v-edit [data-man="${grp}"]`); if (!el) return;
+      const html = L.length ? `${I('pencil')}<span>手で足した数：${L.map(([p, l]) => `${esc(l)} ${sgn(Number(getP(s, p)))}`).join('、')}<small>（合計の右上に印がつきます）</small></span><button type="button" class="btn sm" data-act="manReset" data-grp="${grp}">${I('rotate-ccw')}計算値に戻す</button>` : '';
+      if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } el.hidden = !L.length;
+    });
+  }
+  // ---- 未入力：PC名・PL名・種族・信条・振っていない能力値P。編集のタブに数を出し、見出しの下に一覧（押すとその欄へ）
+  function missingOf(s) {
+    const r = C.calc(s), L = [];
+    if (!String(s.name || '').trim()) L.push(['PC名', 'name', 's-basic']);
+    if (!String(s.pl || '').trim()) L.push(['PL名', 'pl', 's-basic']);
+    if (!s.race) L.push(['種族', 'race', 's-basic']);
+    (s.creeds || []).forEach((c, i) => { if (!String(c.n || '').trim()) L.push([`信条${i + 1}`, `creeds.${i}.n`, 's-basic']); });
+    if (r.pLeft > 0) L.push([`能力値P（あと${r.pLeft}）`, `abilities.${D.ABILITIES[0]}.p`, 's-ab']);
+    return L;
+  }
+  function markMissing(s) {
+    const el = $('#v-edit [data-miss]'); if (!el) return;
+    const L = missingOf(s);
+    const html = L.length ? `${I('circle-help')}<span>まだ入っていない所（${L.length}）：${L.map(([l, p, sid]) => `<a href="#${sid}" data-jump data-focus="${esc(p)}">${esc(l)}</a>`).join('、')}</span>` : '';
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } el.hidden = !L.length;
+  }
+  // ---- 版の履歴の小窓の中身（開くときに作る）
+  const whenStr = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  function histHtml() {
+    const e = entry(); if (!e) return '';
+    const L = (S.hist[e.id] || []).slice(0, ST.HIST_MAX);
+    if (!L.length) return `<p class="hnote">まだ前の版はありません。編集すると、変える前の版がこのブラウザに残ります（10分以上あけて編集するたびに1つ、直近${ST.HIST_MAX}版まで）。</p>`;
+    return `<p class="hnote">押すと、その版に戻します。今の版も履歴に残るので、すぐに戻し直せます。</p>` + L.map((v, i) => { const d = ST.diffSections(v.data, e.data);
+      return `<button type="button" data-act="histTake" data-i="${i}">${I('history')}<span><span><b>${whenStr(v.at)}</b> の版</span><small>${d.length ? '今と違う所：' + esc(d.join('・')) : '今と同じ中身'}</small></span></button>`; }).join('');
+  }
+  document.addEventListener('beforetoggle', e => { if (e.target.id === 'histMenu' && e.newState === 'open') e.target.innerHTML = histHtml(); }, true);
+
   const wpSub = (w, r) => { const d = R.weaponDice(w, r || C.calc(sh())); return `${w.ab || '-'}${w.art ? '・' + w.art : ''}・判定数${d.dice ?? 0}${d.auto ? '' : '（手入力）'}`; };
   function formula(k, r, s, A) {
     if (r.hp == null) return k === 'grow' ? '' : '種族を選ぶと計算されます。';
@@ -430,7 +490,8 @@
       case 'move': return `全力移動 ${r.moveFull}m（敏捷力×30＋50）・戦闘移動 ${r.moveBattle}m（敏捷力×5${r.armor.penalty ? '−10' : ''}）`;
       case 'armor': return `装甲値 ${r.armor.total}　＝ 防具${r.armor.def} ＋ 強靭力の半分${r.armor.half} ＋ 他補正${r.armor.other}`
         + (r.shieldBonus ? `　／避け ${sgn(r.shieldBonus)}（盾）` : '') + (r.armor.penalty ? '　／重装：敏捷力−2・戦闘移動−10' : '');
-      case 'grow': { const rs = s.growth.filter(g => g.reset).length; return `成長 ${s.growth.length}回${rs ? `（うち堕落リセット ${rs}回）` : ''}：生命力 ＋${r.hpGrow}・気力 ＋${r.mpGrow}`; }
+      case 'grow': { const rs = s.growth.filter(g => g.reset).length, fp = r.growthUse.reduce((t, u) => t + u.fp, 0), used = r.growthUse.reduce((t, u) => t + u.used, 0), rk = s.growth.reduce((t, g) => t + (Number(g.rank) || 0), 0);
+        return `成長 ${s.growth.length}回${rs ? `（うち堕落リセット ${rs}回）` : ''}：入手FP 合計${fp}（使用${used}）・獲得ランク 合計${rk}・生命力 ＋${r.hpGrow}・気力 ＋${r.mpGrow}`; }
     }
     return '';
   }
@@ -452,7 +513,8 @@
   // ---- ① 卓のセクション（一覧とGM画面の上）：今の卓を選ぶ・新しい卓を立てる・設定を変える
   const money = v => Number(v || 0).toLocaleString('ja-JP') + 'Di';
   const slotsSeg = (act, cur, lbl) => `<div class="seg" role="group" aria-labelledby="${lbl}">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-act="${act}" data-n="${k}" aria-pressed="${k === cur}">${k}人</button>`).join('')}</div>`;
-  function tableBar(cls = 'card') {
+  // fold：GM画面では、卓の説明を折りたたむ（スマホで最初の1画面が卓の説明だけで埋まらないように）。見出しに卓の名前とシナリオだけ出す
+  function tableBar(cls = 'card', fold = false) {
     const t = tbl(), n = S.db.sheets.filter(e => e.table === t.id).length, canDel = S.db.tables.length > 1 && !n && !t.gm.length;
     const head = `<div class="shead"><h3 id="tsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">1</span>卓</h3><span class="msg">遊ぶ卓（セッション）を選ぶか、新しく立てます。キャラクターシートとGM画面は卓ごとに分かれます。</span></div>`;
     // 新しい卓を立てるフォーム
@@ -468,8 +530,7 @@
         <div class="row mt12"><span id="ntSlotsLb" class="strong">PCの人数</span>${slotsSeg('ntSlots', d.slots, 'ntSlotsLb')}<span class="msg">この卓で作れるキャラクターシートの数です（あとで変えられます）</span></div>
         <div class="row mt14"><button type="button" class="btn pri" data-act="tblCreate">${I('check')}この内容で卓を立てる</button><button type="button" class="btn" data-act="tblCancel">やめる</button><span class="msg bad" id="ntMsg" role="status"></span></div></div></section>`;
     }
-    return `<section class="${cls} tsec mb16" id="step-1" aria-labelledby="tsec-h">${head}
-      <div class="row tpick"><label class="strong" for="tblSel">今の卓</label><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name || '名前のない卓')}</option>`).join('')}</select>
+    const body = `<div class="row tpick"><label class="strong" for="tblSel">今の卓</label><select id="tblSel">${S.db.tables.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name || '名前のない卓')}</option>`).join('')}</select>
         <button type="button" class="btn" data-act="tblEdit" aria-expanded="${!!S.tblEdit}" aria-controls="tblForm">${I('pencil')}卓の設定を変える</button>
         <button type="button" class="btn" data-act="tblNewOpen">${ICON.plus}新しい卓を立てる</button></div>
       <dl class="tinfo"><div><dt>シナリオ</dt><dd data-ti="scenario">${esc(t.scenario || '（未設定）')}</dd></div><div><dt>PCの人数</dt><dd>${t.slots}人<small>（あと${Math.max(0, t.slots - n)}人作れる）</small></dd></div><div><dt>初期所持金</dt><dd data-ti="startMoney">${money(t.startMoney)}</dd></div></dl>
@@ -484,8 +545,18 @@
           <span class="msg">この卓で作れるキャラクターシートの数と、PC番号（PC1〜PC${t.slots}）・GM画面に並べる数です。</span></div>
         <div class="row mt12"><button type="button" class="btn" data-act="tblEdit">${I('check')}閉じる</button><button type="button" class="btn danger sm" data-act="tblDel"${canDel ? '' : ' disabled aria-describedby="tblDelNote"'}>${ICON.del}この卓を消す</button>
           ${canDel ? '' : `<span class="msg" id="tblDelNote">${S.db.tables.length > 1 ? '卓を消すには、先にキャラクターシートを別の卓へ移すか削除して、GM画面も空にしてください' : '卓が1つだけのときは消せません'}</span>`}</div>
-      </div></section>`;
+      </div>`;
+    if (fold) {
+      // はじめは、GM画面にだれも並んでいないときだけ開いておく。開け閉めは、ページを開いている間だけ覚えておく
+      const open = S.tblEdit || (S.gmTblOpen ?? !t.gm.length);
+      return `<details class="${cls} tsec tfold mb16" id="step-1"${open ? ' open' : ''}><summary><h3 id="tsec-h">${I('dice-5')}<span class="tft">卓：<span data-tname>${esc(t.name || '名前のない卓')}</span></span><small data-ti="scenario">${esc(t.scenario || '（シナリオ未設定）')}</small></h3>${I('chevron-down', 'chev')}</summary>
+        <p class="msg mt0">遊ぶ卓（セッション）を選ぶか、新しく立てます。キャラクターシートとGM画面は卓ごとに分かれます。</p>${body}</details>`;
+    }
+    return `<section class="${cls} tsec mb16" id="step-1" aria-labelledby="tsec-h">${head}
+      ${body}</section>`;
   }
+  // 開け閉めは、押したときだけ覚える（描き直しで open つきの details を入れたときにも toggle が起きるため）
+  document.addEventListener('click', e => { const sm = e.target.closest && e.target.closest('details.tfold>summary'); if (sm) S.gmTblOpen = !sm.parentElement.open; }, true);
   function switchTable(id) {
     if (!S.db.tables.some(t => t.id === id)) return;
     S.db.table = id; S.nt = null; const L = tSheets();
@@ -530,7 +601,7 @@
     const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
     clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400);
     const opt = $(`#tblSel option[value="${t.id}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
-    const dd = $(`[data-ti="${f}"]`); if (dd) dd.textContent = f === 'startMoney' ? money(t.startMoney) : (t[f] || '（未設定）');
+    $$(`[data-ti="${f}"]`).forEach(dd => { dd.textContent = f === 'startMoney' ? money(t.startMoney) : (t[f] || '（未設定）'); });
     if (f === 'name') $$('[data-tname]').forEach(el => { el.textContent = t.name || '名前のない卓'; });
   });
   // 新しい卓のフォームの入力
@@ -563,6 +634,20 @@
     return `<div class="bkband" role="region" aria-label="控えのおすすめ">${I('archive')}<p><b>${b ? `最後の控えから${n}日たちました` : 'まだ控えを取っていません'}</b><span>キャラシはこのブラウザの中にだけあります。消えても戻せるよう、全部の卓とキャラシを1つのファイルにしておきましょう。</span></p>
       <div class="row"><button type="button" class="btn pri bk" data-act="backup">${I('archive')}まるごと控えを保存</button><button type="button" class="btn" data-act="bkLater">あとで</button></div></div>`;
   }
+  // URL（#code=…）で受け取ったキャラシ：勝手には足さず、一覧の上で「読み込む／GM画面に並べる／読み込まない」を選んでもらう（開き直すたびに増えないように）
+  function urlBand() {
+    const u = S.urlSheet; if (!u) return '';
+    const who = [u.pl && 'PL ' + u.pl, u.race].filter(Boolean).join('・');
+    return `<div class="bkband urlband" role="region" aria-label="URLから受け取ったキャラシ">${I('link')}<p><b>URLから「${esc(nm(u.name))}」のキャラシを受け取りました</b><span>${who ? esc(who) + '。' : ''}今の卓（${esc(tbl().name)}）に新しく足すか、GM画面に並べられます。今あるキャラシは上書きしません。${room() ? '' : `この卓は人数いっぱい（PC ${tbl().slots}人）なので、足すには「卓の設定を変える」で人数を増やしてください。`}</span></p>
+      <div class="row"><button type="button" class="btn pri" data-act="urlAdd"${room() ? '' : ' disabled'}>${ICON.plus}今の卓に読み込む</button><button type="button" class="btn" data-act="urlGm">${I('crown')}GM画面に並べる</button><button type="button" class="btn" data-act="urlNo">読み込まない</button></div></div>`;
+  }
+  async function takeUrlCode() {
+    const c = ST.codeFromHash(location.hash); if (c == null) return false;
+    try { history.replaceState(null, '', location.pathname + location.search + '#list'); } catch (e) { location.hash = 'list'; }
+    if (!c) { toast('URLのキャラシコードが読めませんでした（途中で切れているかもしれません）', { kind: 'bad', ms: 8000 }); return true; }
+    try { S.urlSheet = await ST.decode(c); } catch (err) { toast('URLのキャラシが読めませんでした：' + (err && err.message || err), { kind: 'bad', ms: 8000 }); }
+    return true;
+  }
   // 「このサイトのデータを消さないで」とブラウザに頼む（ボタンを押したときだけ。断られても動きは同じ）
   async function askPersist() {
     try { if (navigator.storage && navigator.storage.persist) S.persisted = await navigator.storage.persist(); } catch (e) { /* 頼めなくても動く */ }
@@ -580,6 +665,7 @@
     const newBtn = (cls = 'pri') => `<button type="button" class="btn ${cls}" data-act="new"${full ? ' disabled aria-describedby="fullMsg"' : ''}>${ICON.plus}新規キャラクターシートを作る</button>`;
     $('#v-list').innerHTML = `<h2 id="h-list" class="sr">卓とキャラクターシート</h2>
       <ol class="flow" aria-label="使い方の流れ（押すとその区画へ移動）">${[['卓を決める', '卓', '選ぶ・立てる'], ['キャラクターシートを作る', 'キャラシ', '今の卓に作る'], ['GMに渡す', 'GMへ', 'キャラシコードを送る']].map(([a, sh2, b], i) => `<li><button type="button" class="stepbtn" data-act="goStep" data-n="${i + 1}"${step === i + 1 ? ' aria-current="step"' : ''}><span class="stepno" aria-hidden="true">${i + 1}</span><span><b><span class="lg">${a}</span><span class="smv" aria-hidden="true">${sh2}</span></b><small>${b}</small></span></button></li>`).join('')}</ol>
+      ${urlBand()}
       ${backupBand()}
       ${tableBar('stepsec' + cur(1))}
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
@@ -587,8 +673,8 @@
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${PCC[s.pcNo] || PCC['']}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}"><i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・JSON・複製・削除" title="キャラシコード・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
-        <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
+        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・URL・テキスト・JSON・複製・削除" title="キャラシコード・URL・テキスト・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
+        <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${e.id}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${e.id}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
         : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
@@ -626,7 +712,9 @@
     if (s) items.push(['edit', '編集', '：' + (short(s.name) || '名前なし')], ['roll', '判定', '・ココフォリア']);
     items.push(['gm', 'GM', '画面']);
     const NAVICON = { list: 'users', edit: 'pencil', roll: 'dice-5', gm: 'crown' };
-    $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more)}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span></a>`).join('');
+    const miss = s ? missingOf(s) : [];
+    const badge = v => (v === 'edit' && miss.length ? `<span class="nbadge" aria-hidden="true">${miss.length}</span><span class="sr">（まだ入っていない所 ${miss.length}つ）</span>` : '');
+    $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${PCC[s.pcNo] || PCC['']}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
     // はみ出したタブがあることを、右端をぼかして知らせる
     const nv = $('#nav'); nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
     // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
@@ -801,7 +889,7 @@
     }
     list.forEach(s => { const d = ST.normalize(s); if (!d.pcNo || tSheets().some(e => e.data.pcNo === d.pcNo)) d.pcNo = nextPcNo(); S.db.sheets.push({ id: ST.newId(), updatedAt: Date.now(), table: tbl().id, data: d }); });
     S.db.current = S.db.sheets[S.db.sheets.length - list.length].id;
-    saveNow(); renderList();
+    saveNow(); renderList(); navRender();
     const m = $('#inMsg'); if (m) { m.textContent = ''; m.classList.remove('bad'); }
     toast(msg);
   }
@@ -809,7 +897,7 @@
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) {
-      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); const dd = t.querySelector('details.secd'); if (dd && !dd.open) dd.open = true; t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); t.querySelector('input,select,textarea')?.focus({ preventScroll: true }); }
+      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); const dd = t.querySelector('details.secd'); if (dd && !dd.open) dd.open = true; t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); (j.dataset.focus ? t.querySelector(`[data-p="${CSS.escape(j.dataset.focus)}"]`) : null || t.querySelector('input,select,textarea'))?.focus({ preventScroll: true }); }
       return;
     }
     const act = b.dataset.act, list = b.dataset.list, i = +b.dataset.i;
@@ -906,6 +994,11 @@
       case 'addInc': { const c = curChecks().find(x => x.k === S.r.sel); const inc = c && R.comboFor(c, S.r.ach).inc; if (!inc) return;
         S.r.x = Math.min(30, S.r.x + inc); renderBuilder(); toast(`次の連撃の増加に+${inc}しました（増加 ${S.r.x}）`); return; }
       case 'goRoll': S.pendingSel = b.dataset.k; go('roll', true); return;
+      case 'skFew': {
+        S.skFew = !S.skFew; try { localStorage.setItem('dh-sk-few', S.skFew ? '1' : '0'); } catch (err) { /* 覚えられなくても動く */ }
+        if (S.view === 'gm') renderGm(); else { $$('.skfew').forEach(x => { x.outerHTML = skFewBtn(); }); renderChecks(); }
+        $('.skfew')?.focus(); return;
+      }
       case 'gmSel': { const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k); if (!c) return; selectCheck(c); renderGm(); $('#bld')?.scrollIntoView({ block: 'start' }); $('#bName')?.focus({ preventScroll: true }); return; }
       case 'kind': { S.r.kind = b.dataset.kind; const c = curChecks().find(x => x.k === S.r.sel); if (c) S.r.t = R.defaultTarget(c, S.r.kind); } renderBuilder(); $(`#bld [data-kind="${S.r.kind}"]`)?.focus(); return;
       case 't': S.r.t = +b.dataset.t; renderBuilder(); $(`#tSeg [data-t="${S.r.t}"]`)?.focus(); return;
@@ -919,7 +1012,7 @@
       case 'resetX': S.r.x = 0; renderBuilder(); return;     // 増加だけ0に
       case 'backList': { const c = $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`) || $('#rq'); c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); return; }
       case 'cpCmd': return copy($('#cmd').textContent, $('#cpMsg'), 'コピーしました。ココフォリアのチャットに貼って送信してね');
-      case 'cpVar': { const c = curChecks().find(x => x.k === S.r.sel); if (c) copy(R.varCommand(c, { kind: S.r.kind, t: S.r.t, x: S.r.x, m: S.r.m }), $('#cpMsg'), '変数の形でコピーしました'); return; }
+      case 'cpVar': { const c = curChecks().find(x => x.k === S.r.sel); if (c) copy(R.varCommand(c, { kind: S.r.kind, t: S.r.t, x: S.r.x, m: S.r.m }), $('#cpMsg'), '変数の形でコピーしました。チャットパレットに貼ってね'); return; }
       case 'cpKoma': return copy(JSON.stringify(R.koma(rollSheet())), $('#kMsg'), 'コマをコピーしました。ココフォリアの盤面で貼り付けてね');
       case 'cardRoll': { const rs = rollSheet(); if (rs) DH_CARD.open(rs, C.calc(rs), PCC[rs.pcNo] || PCC['']); return; }
       case 'cpPal': return copy(R.palette(rollSheet()), $('#kMsg'), 'チャットパレットをコピーしました');
@@ -971,6 +1064,36 @@
         catch (err) { toast('書き出せませんでした', { kind: 'bad' }); if (msgEl) { msgEl.textContent = '書き出せませんでした'; msgEl.classList.add('bad'); } }
         return;
       }
+      case 'url': {
+        if (!target) return;
+        try { const u = ST.codeUrl(location.href, await ST.encode(target.data));
+          await copy(u, msgEl, u.length > 2000 ? `URLをコピーしました。${u.length}文字あるので、Discordでは長すぎて送れないかもしれません。そのときはキャラシコードで送ってね` : 'URLをコピーしました。開くと、このキャラシを読み込めます'); }
+        catch (err) { toast('書き出せませんでした', { kind: 'bad' }); }
+        return;
+      }
+      case 'text': {
+        if (!target) return; const t = DH_TEXT.toText(target.data);
+        await copy(t, msgEl, t.length > 2000 ? `テキストでコピーしました（${t.length}字）。Discordの1回分（2000字）を超えるので、分けて貼ってね` : 'テキストでコピーしました。Discordなどに貼れます');
+        return;
+      }
+      case 'histTake': {
+        const e = entry(); if (!e) return; const before = e.data, v = (S.hist[e.id] || [])[i]; if (!v) return;
+        const d = ST.takeVersion(S.hist, e.id, i, JSON.parse(JSON.stringify(before)), e.updatedAt); if (!d) return;
+        e.data = d; e.updatedAt = Date.now(); S.savedJ.set(e.id, { j: JSON.stringify(d), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit();
+        toast(`${whenStr(v.at)} の版に戻しました`, { undo: () => { if (entry() !== e) return; e.data = before; (S.hist[e.id] || []).shift(); e.updatedAt = Date.now();
+          S.savedJ.set(e.id, { j: JSON.stringify(before), at: e.updatedAt }); ST.saveHistory(S.hist); saveNow(); renderEdit(); } });
+        return;
+      }
+      case 'manReset': {
+        const s = sh(), L = manOn(s, b.dataset.grp); if (!L.length) return; const was = L.map(([p]) => [p, getP(s, p)]);
+        L.forEach(([p]) => setP(s, p, 0)); touch(); renderEdit();
+        $(`#v-edit [data-p="${CSS.escape(L[0][0])}"]`)?.focus();
+        toast(`手で足した数を消して、計算値に戻しました（${L.map(x => x[1]).join('・')}）`, { undo: () => { if (sh() !== s) return; was.forEach(([p, v]) => setP(s, p, v)); touch(); renderEdit(); } });
+        return;
+      }
+      case 'urlAdd': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; if (!room()) { S.urlSheet = u; return; } addSheets([u], `URLから「${nm(u.name)}」を読み込みました`); return; }
+      case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], ''); go('gm'); return; }
+      case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), PCC[target.data.pcNo] || PCC['']); return;
       case 'json': if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); } return;
       case 'jsonAll': { const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); return; }
@@ -1015,7 +1138,7 @@
     catch (err) { fail(err); }
     e.target.value = '';
   });
-  addEventListener('hashchange', route);
+  addEventListener('hashchange', () => { if (ST.codeFromHash(location.hash) != null) takeUrlCode().then(route); else route(); });
   // コードが貼られたら「コードを読み込む」を主ボタンに
   document.addEventListener('input', e => { if (e.target.id === 'inCode') $('[data-act="readCode"]')?.classList.toggle('pri', !!e.target.value.trim()); });
 
@@ -1027,6 +1150,9 @@
   document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.rsec) return; if ((d.dataset.rsec.startsWith('g:') && S.r.q.trim())) return;
     rollState[d.dataset.rsec] = d.open; try { localStorage.setItem(rollOpenKey, JSON.stringify(rollState)); } catch (err) { /* 覚えられなくても動く */ } }, true);
   const curChecks = () => R.checks(rollSheet());
+  // 一般技能の絞り込み：レベル・補正のあるもの（と自分で足した技能）だけ並べる。判定画面・GM画面で共通、ブラウザに覚えておく
+  S.skFew = (() => { try { return localStorage.getItem('dh-sk-few') === '1'; } catch (e) { return false; } })();
+  const skFewBtn = () => `<button type="button" class="btn sm skfew" data-act="skFew" aria-pressed="${S.skFew}">${I(S.skFew ? 'check' : 'list-checks')}一般技能はレベル・補正のあるものだけ</button>`;
   function selectCheck(c) {
     Object.assign(S.r, { sel: c.k, kind: c.kind, x: 0, m: 0, t: R.defaultTarget(c, c.kind), ach: '' });
     $$('#rChecks .ck').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.k === c.k)));
@@ -1048,6 +1174,7 @@
       <div class="play">
         <div>
           <div class="find">${I('search', 'fic')}<label class="sr" for="rq">技能・武器をさがす</label><input id="rq" type="search" placeholder="技能・武器をさがす（例：隠密、銘刀）" autocomplete="off" value="${esc(S.r.q)}"></div>
+          <div class="row skrow">${skFewBtn()}</div>
           <div id="rChecks"></div>
         </div>
         <aside class="rside" aria-label="判定コマンドとココフォリア">
@@ -1078,7 +1205,7 @@
           <details class="card ccf" id="ccf" data-rsec="ccf"${isRollOpen('ccf') ? ' open' : ''}>
             <summary><h3>${I('copy')}ココフォリアに持っていく</h3>${I('chevron-down', 'chev')}</summary>
             <p class="lead mt0">コマには生命力・気力と、技能ごとの判定数が変数で入り、チャットパレットもついてきます。一般技能は、レベルや補正があるもの・自分で足したものだけを並べます。</p>
-            <div class="brow mt0"><button class="btn pri" type="button" data-act="cpKoma">${ICON.copy}コマをコピー</button><button class="btn sm" type="button" data-act="cpPal">${I('scroll-text')}チャットパレットだけコピー</button><button class="btn sm" type="button" data-act="cardRoll">${I('image-down')}キャラカードを画像で</button></div>
+            <div class="brow mt0"><button class="btn pri" type="button" data-act="cpKoma">${ICON.copy}コマをコピー</button><button class="btn sm" type="button" data-act="cpPal">${I('scroll-text')}チャットパレットだけコピー</button><button class="btn sm" type="button" data-act="cardRoll">${I('image-down')}キャラカードを画像で保存</button></div>
             <p class="msg" id="kMsg" role="status"></p>
             <ol class="how"><li>「コマをコピー」を押す</li><li>ココフォリアの部屋で、盤面をクリックしてから貼り付け（Ctrl+V／⌘V）</li><li>チャットパレットの行を選び、修正や（戦闘で連撃などがあれば）増加の「+0」を書きかえて振る。牽制・通常・渾身は行ごとに分かれています</li></ol>
             <details><summary>チャットパレットの中身を見る</summary><pre id="palPre" class="pal" tabindex="0" aria-label="チャットパレットの中身"></pre></details>
@@ -1102,9 +1229,13 @@
     };
     $('#rChecks').innerHTML = !L.length ? '<p class="empty">種族を選ぶと、判定の一覧が出ます。「編集」で種族と能力値を入れてください。</p>'
       : ['武器', '術技', '戦闘技能', '能力値', '一般技能'].map(g => { // 戦闘でよく振る武器・術技を上に。闘技・魔術は一覧に出さない（術技で振る）
-        const G = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))); if (!G.length) return '';
+        // 絞り込み中でも、さがしているときは見つかったものを全部出す
+        const few = S.skFew && !q && g === '一般技能';
+        const all = L.filter(c => c.g === g && (!q || c.n.includes(q) || (c.ab || '').includes(q))), G = few ? all.filter(R.varied) : all;
+        const hid = all.length - G.length, hidNote = hid ? `<p class="note skhid">ほかの一般技能${hid}個は、レベルも補正もなく、能力値と同じ判定数です（上のボタンで全部出せます）</p>` : '';
+        if (!G.length) return few && hid ? `<details class="grp" data-rsec="g:${g}" open><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">0</span></h3>${I('chevron-down', 'chev')}</summary>${hidNote}</details>` : '';
         // 探しているときは、たたんだ群もひらいて見せる
-        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + '</details>';
+        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + hidNote + '</details>';
       }).join('') || '<p class="empty">見つかりませんでした</p>';
   }
   function renderBuilder() {
@@ -1132,7 +1263,8 @@
     $('#dmg').innerHTML = stance && T.some(x => x.dm != null) ? `<div class="dmg" aria-label="基準値ごとの基本ダメージ">${T.map(x => `<span class="${x.t === o.t ? 'on' : ''}">${x.name}：ダメージ ${x.dm ?? '-'}</span>`).join('')}</div>` : '';
     $('#cmd').textContent = R.command(c, o);
     $('#cmdSub').textContent = `ダイス${total}個・${stance ? `基準値${o.t}（${cur.name || '-'}）` : `目標値${c.fixed || o.t}`}・修正${sgnS(c.mod + o.m)}・${o.kind === 'GA' ? '戦闘判定' : '通常判定'}`;
-    $('#cmdVar').textContent = '変数の形：' + R.varCommand(c, { kind: o.kind, t: o.t, x: o.x, m: o.m });
+    // 変数の形は、ココフォリアのチャットパレットに置いて使う形。修正が0でも「+0」を書いておき、振る前にそこを書きかえられるようにしている
+    $('#cmdVar').innerHTML = `変数の形：${esc(R.varCommand(c, { kind: o.kind, t: o.t, x: o.x, m: o.m }))}<small>（チャットパレット用。修正が0でも「+0」を書いておくので、振る前にそこを書きかえられます）</small>`;
     $('#spellInfo').innerHTML = ''; // 闘技・魔術の一覧は出さない（術技で振る）
     // 連撃表：戦闘判定のときだけ
     const cb = $('#comboBox'); cb.hidden = o.kind !== 'GA';
@@ -1187,9 +1319,9 @@
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
     const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${e.id}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
-    $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar()}
+    $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>
-        <p class="lead">PLから受け取ったキャラシコードを貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
+        <p class="lead">PLから受け取ったキャラシコード（URLのままでも）を貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
         <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH1:…&#10;DH1:…"></textarea></label>
         <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmLocal"${tSheets().length ? '' : ' disabled'}>${I('users')}この卓の自分のキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
         <p class="msg mt8 mb0" id="gmMsg" role="status"></p></details>
@@ -1203,7 +1335,7 @@
   }
   // 判定数の早見表
   function renderGmTable() {
-    const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = [];
+    const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = []; let hidG = 0;
     const sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
     // GMがセッション中に見る順に。闘技・魔術は数が多いので、最初は閉じておく（押すと開く）
     ['戦闘技能', '武器', '術技', '能力値', '一般技能', '闘技・魔術'].forEach(g => {
@@ -1213,13 +1345,17 @@
       else rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
       names.forEach(n => {
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
+        // 絞り込み中：一般技能は、だれかがレベル・補正を持っている行だけ
+        if (g === '一般技能' && S.skFew && !vals.some(c => c && R.varied(c))) { hidG++; return; }
         const tot = vals.map(c => c ? c.dice * 10 + c.mod : -1e9), mx = Math.max(...tot), many = tot.filter(v => v === mx).length, have = vals.filter(Boolean).length;
         rows.push(`<tr><th scope="row">${esc(n)}</th>` + vals.map((c, i) => !c ? '<td class="num dim">—</td>'
           : `<td class="num ${tot[i] === mx && many < have && have > 1 ? 'best' : ''}"><button type="button" class="tn" data-act="gmGo" data-id="${L[i].id}" data-k="${esc(c.k)}">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}<span class="sr">：${esc(short(L[i].data.name))}の${esc(n)}</span></button></td>`).join('') + '</tr>');
       });
     });
     const st = (l, f) => `<tr><th scope="row">${l}</th>${L.map(e => { const r = C.calc(e.data); return `<td class="num">${esc(fmt(f(r, e.data)))}</td>`; }).join('')}</tr>`;
+    if (hidG) rows.push(`<tr class="hidrow"><td colspan="${L.length + 1}">ほかの一般技能${hidG}個は、全員レベルも補正もなく、能力値と同じ判定数です</td></tr>`);
     $('#gmBody').innerHTML = `<p class="lead">全員の判定数（＋キャラシの補正）を並べています。★はそのなかで一番多いPC。数字を押すと、そのPCの判定コマンドが開きます。</p>
+      <div class="row skrow">${skFewBtn()}</div>
       <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp">
       <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num" scope="col"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
       <tbody><tr class="g"><th colspan="${L.length + 1}" scope="colgroup">戦闘能力値</th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
@@ -1235,7 +1371,9 @@
       false, r.pLeft != null ? `能力値P 残り ${r.pLeft}` : '');
     h += sec('術技', r.arts.length ? tbl([['術技'], ['合計ランク', 'num'], ['レベル', 'num'], ['対応能力'], ['判定数', 'num']], r.arts.map(a => `<tr>${td(a.n, 'big', '術技')}${td(a.rank, 'num', '合計ランク')}${td(a.lv, 'num', 'レベル')}${td(a.ab, '', '対応能力')}${td(a.dice, 'num big', '判定数')}</tr>`)) : '<p class="empty">なし</p>');
     const sk = L => tbl([['技能'], ['能力値'], ['レベル', 'num'], ['判定数', 'num'], ['補正', 'num']], L.filter(x => x.dice != null).map(x => `<tr>${td(x.n, '', '技能')}${td(x.ab, '', '能力値')}${td(x.lv || '', 'num', 'レベル')}${td(x.dice, 'num big', '判定数')}${td(x.mod, 'num', '補正')}</tr>`));
-    h += sec('一般技能', sk([...r.skills, ...r.connections]));
+    { const L = [...r.skills.map(x => [x, false]), ...r.connections.map(x => [x, true])].filter(([x]) => x.dice != null);
+      const few = S.skFew ? L.filter(([x, extra]) => extra || x.lv > 0 || R.parseMod(x.mod) !== 0) : L;
+      h += sec('一般技能', few.length ? sk(few.map(([x]) => x)) : '<p class="empty">レベル・補正のある一般技能はありません</p>', false, S.skFew && few.length < L.length ? `レベル・補正のあるものだけ（ほか${L.length - few.length}個は能力値と同じ）` : ''); }
     h += sec('戦闘技能', sk(r.combat));
     if (s.weapons.length) h += sec('武器', tbl([['武器'], ['対応能力'], ['判定数', 'num'], ['牽制・通常・渾身（基準値→ダメージ）'], ['タイプ'], ['備考']], s.weapons.map(w => `<tr>${td(w.n, 'big', '武器')}${td(w.ab, '', '対応能力')}${td(R.weaponDice(w, r).dice, 'num big', '判定数')}${td(R.STANCES.map((x, i) => (w.tg || [])[i] != null ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? '-'}` : '').filter(Boolean).join('　'), '', '基準値→ダメージ')}${td(w.type, '', 'タイプ')}${td(w.note, '', '備考')}</tr>`)), true);
     if (s.combos.length) h += sec('連撃表', tbl([['術技'], ['連撃回数', 'num'], ['増加値補正', 'num'], ['チット補正', 'num']], s.combos.map(c => `<tr>${td(c.art, 'big', '術技')}${td(c.n || '', 'num', '連撃回数')}${td(c.inc || '', 'num', '増加値補正')}${td(c.chit || '', 'num', 'チット補正')}</tr>`)));
@@ -1251,7 +1389,7 @@
     const corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
     h += sec('基本情報', `<p class="memo">${esc([s.sex && '性別 ' + s.sex, s.age && '年齢 ' + s.age, s.affiliation && '所属紫杯連 ' + s.affiliation, '所持金 ' + Number(r.money).toLocaleString('ja-JP') + 'Di', `堕落P ${corr}／${r.corruptionMax}`, s.raceAbilities.filter(x => String(x).trim()).length ? '種族能力 ' + s.raceAbilities.filter(x => String(x).trim()).join('・') : ''].filter(Boolean).join('　'))}</p>${s.memo ? `<div class="memo mt10">${esc(s.memo)}</div>` : ''}`, true);
     if (s.growth.length) h += sec('成長の記録', tbl([['回'], ['FP', 'num'], ['生命力', 'num'], ['気力', 'num'], ['一般技能'], ['戦闘技能'], ['メモ']], s.growth.map((g, i) => { const u = r.growthUse[i];
-      return `<tr>${td(i + 1 + '回目', '', '回')}${td(`${u.used}/${u.fp}`, 'num', 'FP')}${td(g.hp || '', 'num', '生命力')}${td(g.mp || '', 'num', '気力')}${td(g.skill, '', '一般技能')}${td(g.combat, '', '戦闘技能')}${td([g.reset ? '堕落リセット（総ランク成長−1）' : '', g.rank ? `ランク+${g.rank}` : '', g.memo].filter(Boolean).join('　'), '', 'メモ')}</tr>`; })), true, `生命力 +${r.hpGrow}・気力 +${r.mpGrow}`);
+      return `<tr>${td(i + 1 + '回目' + (g.date ? ' ' + g.date : ''), '', '回')}${td(`${u.used}/${u.fp}`, 'num', 'FP')}${td(g.hp || '', 'num', '生命力')}${td(g.mp || '', 'num', '気力')}${td(g.skill, '', '一般技能')}${td(g.combat, '', '戦闘技能')}${td([g.reset ? '堕落リセット（総ランク成長−1）' : '', g.rank ? `ランク+${g.rank}` : '', g.memo].filter(Boolean).join('　'), '', 'メモ')}</tr>`; })), true, `生命力 +${r.hpGrow}・気力 +${r.mpGrow}`);
     if (s.rankGrowth.length) h += sec('総ランク成長', tbl([['ランク', 'num'], ['生命力', 'num'], ['気力', 'num'], ['ｲﾆｼｱﾁﾌﾞ', 'num'], ['能力値'], ['メモ']], s.rankGrowth.map(x => `<tr>${td(x.rank, 'num', 'ランク')}${td(x.hp || '', 'num', '生命力')}${td(x.mp || '', 'num', '気力')}${td(x.init || '', 'num', 'イニシアチブ')}${td([x.ab1, x.ab2].filter(Boolean).join('・'), '', '能力値')}${td(x.note, '', 'メモ')}</tr>`)), true, `総ランク${r.rankTotal}：${r.rankGrowthDue}回分`);
     return h;
   }
@@ -1275,7 +1413,7 @@
     if (e.key !== ST.KEY || e.newValue == null) return;
     clearTimeout(S.saveT); S.saveT = null;
     const cur = S.db.current, table = S.db.table;
-    S.db = ST.load();
+    S.db = ST.load(); S.hist = ST.loadHistory(new Set(S.db.sheets.map(x => x.id))); snapSaved();
     if (S.db.sheets.some(x => x.id === cur)) S.db.current = cur;
     if (S.db.tables.some(x => x.id === table)) S.db.table = table;
     ['list', 'edit', 'roll', 'gm'].forEach(v => { if (v !== S.view) $('#v-' + v).innerHTML = ''; });
@@ -1294,5 +1432,5 @@
     let seen = true; try { seen = !!localStorage.getItem('dh-intro-seen'); localStorage.setItem('dh-intro-seen', '1'); } catch (e) { /* 覚えられなくても動く */ }
     if (!seen) setTimeout(() => toast('キャラシはこのブラウザに自動で保存されます（ほかの人には見えません）', { ms: 8000 }), 400);
   } else { status('保存できません', 'bad'); setTimeout(() => toast('このブラウザでは保存できない設定です。キャラシコードかJSONで書き出すのを忘れずに', { ms: 12000 }), 400); }
-  route();
+  if (ST.codeFromHash(location.hash) != null) takeUrlCode().then(route); else route();
 })();

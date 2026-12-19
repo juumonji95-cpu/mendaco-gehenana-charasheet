@@ -73,7 +73,7 @@ nav a[aria-current=page] .ic{opacity:1}
 .tag{display:inline-flex;align-items:center;gap:var(--size-1);padding:2px var(--size-2);border-radius:999px;border:1px solid var(--line2);font-size:var(--font-size-0);color:var(--sub);white-space:nowrap}
 
 /* 入力 */
-input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
+input[type=text],input[type=number],input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
 input[type=number]{font-variant-numeric:tabular-nums;text-align:right;padding-right:var(--size-2)}
 textarea{min-height:88px;resize:vertical;line-height:1.6;padding:var(--size-2) var(--size-2)}
 input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--brass) 55%,var(--line2))}
@@ -593,7 +593,7 @@ details.ccf[open]>summary{margin-bottom:var(--size-1)}
 /* =========================================================
    コンパクト化（入力欄・余白・行を小さく。1行に収まるものは1行に）
    ========================================================= */
-input[type=text],input[type=number],input:not([type]),select{min-height:36px;padding:var(--size-1) var(--size-2);font-size:var(--font-size-1);border-radius:8px}
+input[type=text],input[type=number],input[type=date],input:not([type]),select{min-height:36px;padding:var(--size-1) var(--size-2);font-size:var(--font-size-1);border-radius:8px}
 select{padding-right:var(--size-1)}
 textarea{min-height:60px;font-size:var(--font-size-1);padding:var(--size-2) var(--size-2);border-radius:8px;line-height:1.55}
 @media (max-width:600px){input[type=text],input[type=number],input:not([type]),select,textarea{font-size:var(--font-size-1)}} /* スマホは16px未満だと入力時に画面が拡大されるため */
@@ -1059,3 +1059,47 @@ details.imp[open]>summary .ic{transform:rotate(90deg)}
 /* 一覧の手順3：GMに渡すボタン */
 .gmpass{margin-block:var(--size-2) var(--size-3)}
 .gmpass .pcdot{margin-right:2px}
+.cmd .var small{display:block;font:400 var(--font-size-0)/1.5 var(--gothic);color:var(--sub);margin-top:2px}
+/* GM画面の卓の欄：たたんでおき、見出しに卓の名前とシナリオだけ出す */
+details.tfold>summary{list-style:none;display:flex;align-items:center;gap:var(--size-2);cursor:pointer;min-height:44px;border-radius:10px;color:var(--ink)}
+details.tfold>summary::-webkit-details-marker{display:none}
+details.tfold>summary h3{flex:1;margin:0;font-size:var(--font-size-2);display:flex;align-items:baseline;gap:var(--size-1) var(--size-2);flex-wrap:wrap}
+details.tfold>summary h3 .ic{width:18px;height:18px;color:var(--brass);align-self:center}
+details.tfold>summary h3 small{font:400 var(--font-size-0) var(--gothic);color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+details.tfold>summary .chev{color:var(--brass);flex:none;transition:rotate .2s var(--ease-out-5)}
+details.tfold:not([open])>summary .chev{rotate:-90deg}
+details.tfold:not([open]){padding-block:var(--size-1)}
+details.tfold[open]>summary{margin-bottom:var(--size-2)}
+details.tfold>summary:focus-visible{outline:2px solid var(--brass2);outline-offset:3px}
+/* 一般技能の絞り込み */
+.skrow{margin:0 0 var(--size-3)}
+.skfew[aria-pressed=true]{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 18%,var(--panel2))}
+.skfew[aria-pressed=true] .ic{color:var(--brass2)}
+.skhid{margin:var(--size-2) 0 0;font-size:var(--font-size-0);color:var(--sub)}
+.cmp .hidrow td{font-size:var(--font-size-0);color:var(--sub);text-align:left;padding-block:var(--size-2)}
+/* 手で足した数の目印：合計の右上に小さな真鍮の点。その節の下に「計算値に戻す」 */
+.out.man,.stat.man b{position:relative}
+.out.man::after,.stat.man b::after{content:"";position:absolute;top:-1px;right:-7px;width:6px;height:6px;border-radius:50%;background:var(--brass2)}
+.stat.man b::after{position:static;display:inline-block;vertical-align:super;margin-left:3px}
+.manline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-1) var(--size-2);margin:var(--size-2) 0 0;padding:var(--size-1) var(--size-2);border:1px dashed var(--line2);border-radius:10px;font-size:var(--font-size-0);color:var(--sub)}
+.manline>.ic{width:14px;height:14px;color:var(--brass2)}
+.manline>span{flex:1 1 12rem}
+.manline small{margin-left:var(--size-1)}
+.manline .btn.sm{min-height:36px;font-size:var(--font-size-0)}
+/* 未入力：見出しの下の一覧と、編集タブの数 */
+.missing{flex-basis:100%;display:flex;align-items:flex-start;gap:var(--size-2);margin:0;font-size:var(--font-size-0);color:var(--sub)}
+.missing>.ic{width:16px;height:16px;color:var(--brass2);margin-top:2px}
+.missing a{color:var(--brass2);text-underline-offset:3px;display:inline-block;min-height:24px}
+.nbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--danger);color:var(--bg);font-size:var(--font-size-0);font-weight:700;line-height:1;margin-left:2px}
+nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
+/* 版の履歴の小窓 */
+.menu.hist{max-width:min(26rem,calc(100vw - 16px))}
+.menu.hist button{align-items:flex-start;padding-block:var(--size-2);min-height:44px}
+.menu.hist button .ic{margin-top:3px}
+.menu.hist button span{display:grid;gap:2px}
+.menu.hist button small{font-size:var(--font-size-0);color:var(--sub)}
+.menu .hnote{margin:var(--size-1) var(--size-2) var(--size-2);font-size:var(--font-size-0);color:var(--sub);max-width:24rem}
+/* 成長の記録の日付 */
+.gline .gdate{width:10.5em}
+/* URLから受け取ったキャラシ */
+.urlband{border-left-color:var(--p1)}
