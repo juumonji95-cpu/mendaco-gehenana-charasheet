@@ -1059,3 +1059,21 @@ details.imp[open]>summary .ic{transform:rotate(90deg)}
 /* 一覧の手順3：GMに渡すボタン */
 .gmpass{margin-block:var(--size-2) var(--size-3)}
 .gmpass .pcdot{margin-right:2px}
+.cmd .var small{display:block;font:400 var(--font-size-0)/1.5 var(--gothic);color:var(--sub);margin-top:2px}
+/* GM画面の卓の欄：たたんでおき、見出しに卓の名前とシナリオだけ出す */
+details.tfold>summary{list-style:none;display:flex;align-items:center;gap:var(--size-2);cursor:pointer;min-height:44px;border-radius:10px;color:var(--ink)}
+details.tfold>summary::-webkit-details-marker{display:none}
+details.tfold>summary h3{flex:1;margin:0;font-size:var(--font-size-2);display:flex;align-items:baseline;gap:var(--size-1) var(--size-2);flex-wrap:wrap}
+details.tfold>summary h3 .ic{width:18px;height:18px;color:var(--brass);align-self:center}
+details.tfold>summary h3 small{font:400 var(--font-size-0) var(--gothic);color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+details.tfold>summary .chev{color:var(--brass);flex:none;transition:rotate .2s var(--ease-out-5)}
+details.tfold:not([open])>summary .chev{rotate:-90deg}
+details.tfold:not([open]){padding-block:var(--size-1)}
+details.tfold[open]>summary{margin-bottom:var(--size-2)}
+details.tfold>summary:focus-visible{outline:2px solid var(--brass2);outline-offset:3px}
+/* 一般技能の絞り込み */
+.skrow{margin:0 0 var(--size-3)}
+.skfew[aria-pressed=true]{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 18%,var(--panel2))}
+.skfew[aria-pressed=true] .ic{color:var(--brass2)}
+.skhid{margin:var(--size-2) 0 0;font-size:var(--font-size-0);color:var(--sub)}
+.cmp .hidrow td{font-size:var(--font-size-0);color:var(--sub);text-align:left;padding-block:var(--size-2)}
