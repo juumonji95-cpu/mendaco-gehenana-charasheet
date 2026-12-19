@@ -108,7 +108,9 @@
   function fitName(card) {
     const n = card && card.querySelector('.dhb-name'); if (!n) return;
     let fs = parseFloat(n.style.fontSize) || 60;
-    while ((n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1) && fs > 24) { fs -= 2; n.style.fontSize = fs + 'px'; }
+    const wrap = n.classList.contains('wrap'); // 1行なら横、折るなら縦のはみ出しを見る（明朝の字面は行の高さより少し大きいので、縦は少し余裕をみる）
+    const over = () => (wrap ? n.scrollHeight > n.clientHeight + fs * 0.3 : n.scrollWidth > n.clientWidth + 1);
+    while (over() && fs > 24) { fs -= 2; n.style.fontSize = fs + 'px'; }
   }
 
   // ---- ダイアログ：作る → 見せる → 保存・コピー
