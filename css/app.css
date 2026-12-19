@@ -506,6 +506,8 @@ input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 /* .fld{gap:2px} があとに来るので、.fld.pormemo で強める */
 .fld.pormemo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--size-4) var(--size-6);align-items:stretch;margin-top:var(--size-4);padding-top:var(--size-4);border-top:1px solid var(--line)}
 .pormemo>.memof{display:flex;flex-direction:column;gap:var(--size-1)}
+/* 窓の縁はボタンの下端より約2px上で終わるので、メモの下もそこにそろえる（広い画面だけ） */
+@media(min-width:641px){.pormemo>.memof{padding-bottom:2px}}
 .pormemo>.memof textarea{flex:1;min-height:120px}
 @media(max-width:640px){.fld.pormemo{grid-template-columns:minmax(0,1fr);column-gap:0}.pormemo>.memof textarea{min-height:140px}}
 /* 立ち絵の窓・ボタン・メモの下をそろえる（ボタンとひとことは窓の下に寄せる） */
