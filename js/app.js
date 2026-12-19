@@ -75,7 +75,7 @@
   // 数の欄の範囲：打っている途中は欄を赤くするだけで、計算には範囲の中の数を使う。欄から離れたら範囲の中の数に直して、理由を知らせる
   const RANGES = [[/^abilities\.[^.]+\.p$/, 0, 20], [/^abilities\.[^.]+\.other$/, -20, 20], [/^(skills|combat)\.[^.]+\.lv$|^connections\.\d+\.lv$/, 0, 10],
     [/^spells\.\d+\.rank$/, 0, 99], [/^weapons\.\d+\.dice$/, 0, 30], [/^weapons\.\d+\.tg\.\d$/, 1, 6], [/^weapons\.\d+\.dm\.\d$/, 0, 999],
-    [/^(hp|mp)\.(other|item)$|^init\.other$|^armor\.other$/, -999, 999], [/\.price$|^ledger\.\d+\.amount$/, 0, 9999999]];
+    [/^(hp|mp|init)\.(other|item)$|^armor\.other$/, -999, 999], [/\.price$|^ledger\.\d+\.amount$/, 0, 9999999]];
   // 能力値のPの上限は「基礎＋Pが5まで」になる数（5−基礎）。フリーポイントより多くはしない。種族を選ぶ前は20
   const P_RE = /^abilities\.[^.]+\.p$/;
   function boundsOf(p) {
@@ -382,7 +382,7 @@
       `<div class="lh keep bt" style="--cols:${btCols}" aria-hidden="true"><div></div><div class="num">成長</div><div class="num">その他</div><div class="num">魔具など</div><div class="num">合計</div></div>`
       + btRow('生命力', 'hp', 'v:hpGrowAll', inp('hp.other', '生命力のその他', { num: true, blank0: true }), inp('hp.item', '生命力の魔具などの補正', { num: true, blank0: true }), 'v:hp')
       + btRow('気力', 'mp', 'v:mpGrowAll', inp('mp.other', '気力のその他', { num: true, blank0: true }), inp('mp.item', '気力の魔具などの補正', { num: true, blank0: true }), 'v:mp')
-      + btRow('イニシアチブ', 'init', 'v:rankInit', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }), '', 'v:init')
+      + btRow('イニシアチブ', 'init', 'v:rankInit', inp('init.other', 'イニシアチブのその他', { num: true, blank0: true }), inp('init.item', 'イニシアチブの魔具などの補正', { num: true, blank0: true }), 'v:init')
       + `<p class="formula" data-o="f:move"></p><p class="manline" data-man="bt" hidden></p>`
       + `<p class="note mt6">合計＝能力値の部分＋成長＋その他＋魔具など。成長は、成長の記録（振ったポイント×3）と総ランク成長の分が自動で入ります。</p>`);
 
