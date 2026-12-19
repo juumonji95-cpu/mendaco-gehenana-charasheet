@@ -80,3 +80,14 @@ test('判定数がマイナスなら0個で振る：コマンドは 0G4、コマ
   assert.equal(R.command(str, { kind: 'G', t: 4 }), '1G4 【筋力】');
   assert.equal(R.command(Object.assign({}, str, { kind: 'GA' }), { kind: 'GA', t: 3, x: 2 }), '(1+2)GA3 【筋力】');
 });
+
+test('イニシアチブの「魔具など」も合計に入る（古いデータは0として読む）', () => {
+  const ST = require('../js/store.js');
+  const s = C.newSheet(); s.race = '人間';
+  const base = C.calc(s).init;
+  s.init.item = 2; s.init.other = 1;
+  assert.equal(C.calc(s).init, base + 3);
+  const old = ST.normalize({ race: '人間', version: 2, init: { grow: 0, other: 0 } });
+  assert.equal(old.init.item, 0);
+  assert.equal(C.calc(old).init, base);
+});

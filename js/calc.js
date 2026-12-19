@@ -34,7 +34,7 @@
       abilities: ab,
       hp: { other: 0, item: 0 },        // 生命力の「その他」と「魔具などの補正」
       mp: { other: 0, item: 0 },        // 気力の「その他」と「魔具などの補正」
-      init: { grow: 0, other: 0 },       // grow は使わない（総ランク成長から自動）
+      init: { grow: 0, other: 0, item: 0 }, // grow は使わない（総ランク成長から自動）。item は「魔具などの補正」
       growth: [],                        // 成長の記録 [{fp, hp, mp, skill, combat, reset, rank, memo}]
       rankGrowth: [],                    // 総ランク成長 [{rank, hp, mp, init, ab1, ab2, note}]
       skills,                            // 一般技能 {名前: {lv（作成時）, mod}}
@@ -130,7 +130,7 @@
 
     const hp = race ? A('筋力') + A('強靭力') * 2 + 20 + hpGrow + rankHp + n(sheet.hp && sheet.hp.other) + n(sheet.hp && sheet.hp.item) : null;
     const mp = race ? A('感覚') + A('精神力') + A('知力') + 10 + mpGrow + rankMp + n(sheet.mp && sheet.mp.other) + n(sheet.mp && sheet.mp.item) : null;
-    const init = race ? A('敏捷力') * 2 + A('感覚') + rankInit + n(sheet.init && sheet.init.grow) + n(sheet.init && sheet.init.other) : null;
+    const init = race ? A('敏捷力') * 2 + A('感覚') + rankInit + n(sheet.init && sheet.init.grow) + n(sheet.init && sheet.init.other) + n(sheet.init && sheet.init.item) : null;
     const moveFull = race ? A('敏捷力') * 30 + 50 : null;
     const moveBattle = race ? A('敏捷力') * 5 + (penalty ? D.ARMOR_PENALTY.move : 0) : null;
 
