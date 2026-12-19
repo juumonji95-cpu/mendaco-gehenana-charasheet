@@ -1077,3 +1077,29 @@ details.tfold>summary:focus-visible{outline:2px solid var(--brass2);outline-offs
 .skfew[aria-pressed=true] .ic{color:var(--brass2)}
 .skhid{margin:var(--size-2) 0 0;font-size:var(--font-size-0);color:var(--sub)}
 .cmp .hidrow td{font-size:var(--font-size-0);color:var(--sub);text-align:left;padding-block:var(--size-2)}
+/* 手で足した数の目印：合計の右上に小さな真鍮の点。その節の下に「計算値に戻す」 */
+.out.man,.stat.man b{position:relative}
+.out.man::after,.stat.man b::after{content:"";position:absolute;top:-1px;right:-7px;width:6px;height:6px;border-radius:50%;background:var(--brass2)}
+.stat.man b::after{position:static;display:inline-block;vertical-align:super;margin-left:3px}
+.manline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-1) var(--size-2);margin:var(--size-2) 0 0;padding:var(--size-1) var(--size-2);border:1px dashed var(--line2);border-radius:10px;font-size:var(--font-size-0);color:var(--sub)}
+.manline>.ic{width:14px;height:14px;color:var(--brass2)}
+.manline>span{flex:1 1 12rem}
+.manline small{margin-left:var(--size-1)}
+.manline .btn.sm{min-height:36px;font-size:var(--font-size-0)}
+/* 未入力：見出しの下の一覧と、編集タブの数 */
+.missing{flex-basis:100%;display:flex;align-items:flex-start;gap:var(--size-2);margin:0;font-size:var(--font-size-0);color:var(--sub)}
+.missing>.ic{width:16px;height:16px;color:var(--brass2);margin-top:2px}
+.missing a{color:var(--brass2);text-underline-offset:3px;display:inline-block;min-height:24px}
+.nbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:var(--font-size-0);font-weight:700;line-height:1;margin-left:2px}
+nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
+/* 版の履歴の小窓 */
+.menu.hist{max-width:min(26rem,calc(100vw - 16px))}
+.menu.hist button{align-items:flex-start;padding-block:var(--size-2);min-height:44px}
+.menu.hist button .ic{margin-top:3px}
+.menu.hist button span{display:grid;gap:2px}
+.menu.hist button small{font-size:var(--font-size-0);color:var(--sub)}
+.menu .hnote{margin:var(--size-1) var(--size-2) var(--size-2);font-size:var(--font-size-0);color:var(--sub);max-width:24rem}
+/* 成長の記録の日付 */
+.gline .gdate{width:10.5em}
+/* URLから受け取ったキャラシ */
+.urlband{border-left-color:var(--p1)}
