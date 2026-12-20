@@ -1272,3 +1272,7 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .sprow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sprow>.palck{grid-column:1/-1;margin-left:0}
 }
+/* 開いた節のいちばん下の行：フォーカスの枠（入力欄の外に約4px）が節の下の切り口で欠けないよう、中身の下に6pxあける。
+   その分、節の下の余白を6px減らして、見た目のすき間は今までどおり */
+.secb{padding-bottom:6px}
+.sec:has(>.secd[open]){padding-bottom:calc(var(--size-3) - 6px)}
