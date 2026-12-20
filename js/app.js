@@ -345,7 +345,7 @@
     return `<div class="row corr">${s.corruption.slice(0, max).map((_, i) => {
       const last = i === max - 1;
       return `<label class="ckl${last ? ' last' : ''}"><input type="checkbox" data-p="corruption.${i}"${s.corruption[i] ? ' checked' : ''} aria-label="堕落P ${i + 1}つ目${last ? '（最後の1つ）' : ''}"></label>`;
-    }).join('')}<span class="hint">${max}つ${max < D.CORRUPTION_MAX ? '（半妖霊は1つ少ない）' : ''}</span></div>`;
+    }).join('')}</div>`;
   }
 
   function renderEdit() {
@@ -423,7 +423,7 @@
     h += sec('s-sp', '闘技・魔術', `${s.spells.length}件`, `<div class="items">${s.spells.map((x, i) => `<div class="item" data-row="spells-${i}">
       <div class="ihead"><button type="button" class="itog" data-act="tog" data-list="spells" data-i="${i}" aria-expanded="${S.open.has(x)}" aria-controls="ib-spells-${i}">${I('chevron-down', 'chev')}<b>${esc(x.n || (i + 1) + 'つ目')}</b><span class="isub">${esc(`${x.art || '術技なし'}・ランク${x.rank || 0}`)}</span></button><button type="button" class="ib goroll" data-act="goRoll" data-k="m:${i}" aria-label="${esc((x.n || (i + 1) + 'つ目') + 'で判定する')}" title="この闘技・魔術で判定">${I('dice-5')}</button>${ctl('spells', i, s.spells.length, x.n).replace('ctl full', 'ctl')}</div>
       <div class="g8 ibody" id="ib-spells-${i}"${S.open.has(x) ? '' : ' hidden'}>${fld('名称', inp(`spells.${i}.n`, '名称'), 's3')}${fld('術技', artSel(`spells.${i}.art`, '術技', x.art, '選んでください') + `<span class="warn" data-o="sp:${i}"></span>`, 's2')}${fld('ランク', inp(`spells.${i}.rank`, 'ランク', { num: true }), 's1')}
-      ${fld('機会', sel(`spells.${i}.when`, '機会', [...WHEN, ...(x.when && !WHEN.includes(x.when) ? [x.when] : [])]), 's2')}${fld('範囲', inp(`spells.${i}.area`, '範囲'), 's1')}${fld('射程', inp(`spells.${i}.range`, '射程'), 's1')}${fld('時間', inp(`spells.${i}.time`, '時間'), 's1')}${fld('消費', inp(`spells.${i}.cost`, '消費'), 's1')}<div class="fld s4 palck"><label class="ckl"><input type="checkbox" data-p="spells.${i}.pal"${x.pal !== false ? ' checked' : ''}>チャットパレットに表示</label></div>
+      ${fld('機会', sel(`spells.${i}.when`, '機会', [...WHEN, ...(x.when && !WHEN.includes(x.when) ? [x.when] : [])]), 's2')}<div class="s8 sprow">${fld('範囲', inp(`spells.${i}.area`, '範囲'))}${fld('射程', inp(`spells.${i}.range`, '射程'))}${fld('時間', inp(`spells.${i}.time`, '時間'))}${fld('消費', inp(`spells.${i}.cost`, '消費'))}<div class="fld palck"><label class="ckl"><input type="checkbox" data-p="spells.${i}.pal"${x.pal !== false ? ' checked' : ''}>チャットパレットに表示</label></div></div>
       ${fld('効果', txt(`spells.${i}.eff`, '効果'), 's8')}</div></div>`).join('')}</div>${s.spells.length ? '' : '<p class="empty">まだありません</p>'}<div class="row add">${addBtn('spells', '闘技・魔術')}${togAll('spells')}</div>`);
 
     // 武器
