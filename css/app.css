@@ -1263,5 +1263,12 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 /* ボタンの段と中身のあいだを短く：「まだ入っていない所」の行の分は、その行があるときだけあける（判定タブも同じ） */
 @media(min-width:901px){#v-edit .ehead,#v-roll .pchead{min-height:calc(var(--hname) * 1.2 + 44px + var(--size-2))}#v-roll .pchead.hasmiss{min-height:calc(var(--hname) * 1.2 + 44px + 24px + var(--size-2) * 2)}}
 /* 闘技・魔術：「チャットパレットに表示」は入力欄の段の高さに合わせる */
-.g8>.palck{align-self:end}
+.palck{align-self:end}
 .palck .ckl{min-height:36px}
+/* 闘技・魔術の範囲・射程・時間・消費：左端から右端まで同じ幅で並べ、「チャットパレットに表示」のチェックは右端に、間を広めにあける */
+.sprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:var(--size-2);align-items:end}
+.sprow>.palck{margin-left:var(--size-6)}
+@container sec (max-width:560px){
+  .sprow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sprow>.palck{grid-column:1/-1;margin-left:0}
+}
