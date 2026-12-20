@@ -125,4 +125,8 @@ test('コマのキャラクターメモにPC名・PL名・種族・性別・年�
   assert.equal(lines[1], '種族：人間　性別：女　年齢：20　所属紫杯連：白杯連');
   assert.equal(lines[2], '信条：仲間（肯定）');
   assert.ok(!m.includes('総ランク'), '総ランクは入れない');
+  s.armor = Object.assign(s.armor || {}, { name: '革鎧' });
+  const g = R.koma(s).data.memo;
+  assert.equal(g.split('\n').length, 3, 'メモは3行だけ');
+  assert.ok(!g.includes('防具'), '防具の行は入れない');
 });
