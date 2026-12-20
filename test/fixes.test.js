@@ -120,4 +120,9 @@ test('コマのキャラクターメモにPC名・PL名・種族・性別・年�
   ['PC名：ルゥ', 'PL名：めんだこ', '種族：人間', '性別：女', '年齢：20', '所属紫杯連：白杯連', '信条：仲間（肯定）'].forEach(t => assert.ok(m.includes(t), t));
   const e = R.koma(C.newSheet()).data.memo;
   assert.ok(e.includes('性別：-') && e.includes('信条：-'), '空の欄は「-」');
+  const lines = m.split('\n');
+  assert.equal(lines[0], 'PC名：ルゥ　PL名：めんだこ');
+  assert.equal(lines[1], '種族：人間　性別：女　年齢：20　所属紫杯連：白杯連');
+  assert.equal(lines[2], '信条：仲間（肯定）');
+  assert.ok(!m.includes('総ランク'), '総ランクは入れない');
 });
