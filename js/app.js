@@ -883,7 +883,7 @@
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
-          <label class="fld"><span>キャラシコード（「DH1:」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH1:…"></textarea></label>
+          <label class="fld"><span>キャラシコード（「DH」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH2:…"></textarea></label>
           <div class="row mt8"><button type="button" class="btn" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
           <details class="mt10 imp"><summary>${I('chevron-right')}スプレッドシートから取り込む（今までのキャラシを移す）</summary>
@@ -1242,7 +1242,7 @@
       // ---- GM画面
       case 'gmRead': {
         const codes = ST.findCodes($('#gmCode').value);
-        if (!codes.length) return gmMsg('キャラシコード（「DH1:」で始まる文字）が見つかりません', true);
+        if (!codes.length) return gmMsg('キャラシコード（「DH」で始まる文字）が見つかりません', true);
         const list = [], bad = [];
         for (const c of codes) { try { list.push(await ST.decode(c)); } catch (err) { bad.push(c.slice(0, 12) + '…'); } }
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
@@ -1289,7 +1289,7 @@
       }
       case 'url': {
         if (!target) return;
-        try { const u = ST.codeUrl(location.href, await ST.encode(target.data));
+        try { const u = ST.codeUrl(location.href, await ST.encode(target.data, { url: true }));
           await copy(u, msgEl, u.length > 2000 ? `URLをコピーしました。${u.length}文字あるので、Discordでは長すぎて送れないかもしれません。そのときはキャラシコードで送ってね` : 'URLをコピーしました。開くと、このキャラシを読み込めます'); }
         catch (err) { toast('書き出せませんでした', { kind: 'bad' }); }
         return;
@@ -1333,7 +1333,10 @@
       case 'pickFile': $('#inFile').click(); return;
       case 'readCode': {
         const v = $('#inCode').value.trim(); if (!v) return fail('キャラシコードを貼り付けてください');
-        try { const s = await ST.decode(v); addSheets([s], `「${nm(s.name)}」を読み込みました`); }
+        // Discord のメッセージごと貼られても読めるように、文の中からコードを拾う
+        // まずそのまま読む（コードの途中に改行が入っていても読める）。だめなら、文の中から1つだけのコードを拾って読む
+        try { let s; try { s = await ST.decode(v); } catch (e) { const found = ST.findCodes(v); if (found.length !== 1) throw e; s = await ST.decode(found[0]); }
+          addSheets([s], `「${nm(s.name)}」を読み込みました`); }
         catch (err) { fail(err); }
         return;
       }
@@ -1551,7 +1554,7 @@
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>
         <p class="lead">PLから受け取ったキャラシコード（URLのままでも）を貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
-        <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH1:…&#10;DH1:…"></textarea></label>
+        <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH2:…&#10;DH2:…"></textarea></label>
         <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmLocal"${tSheets().length ? '' : ' disabled'}>${I('users')}この卓の自分のキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
         <p class="msg mt8 mb0" id="gmMsg" role="status"></p></details>
       ${L.length ? `<div class="gtabs" role="group" aria-label="見るPC">${tabs}</div><div id="gmBody"></div>` : '<p class="empty">まだだれも並んでいません。上にキャラシコードを貼ってください。</p>'}`;

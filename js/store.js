@@ -111,19 +111,38 @@
     catch (e) { return false; }
   }
 
-  // ---- キャラシコード：JSON → deflate → Base64URL。頭に「DH1:」（圧縮できない環境では DH0:）
+  // ---- キャラシコード：JSON → deflate → 漢字に詰める（DH2:）。URLに入れるときは Base64URL（DH1:）。圧縮できない環境では DH0:。読むときは DH0・DH1・DH2 のどれも読める
   const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const fromB64 = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
   async function pipe(bytes, Stream, fmt) {
     const res = new Response(new Blob([bytes]).stream().pipeThrough(new Stream(fmt)));
     return new Uint8Array(await res.arrayBuffer());
   }
-  async function encode(sheet) {
+  // ---- 「DH2:」：圧縮したバイト列を、漢字1文字に14ビットずつ詰める（U+4E00〜U+8DFF の16384字）。
+  // Base64（英数字1文字に6ビット）より約2.3分の1の長さになり、Discord の1通（2000文字まで）に収まりやすい。
+  // 頭の1文字（0か1）は、最後の文字の余りで1バイト多く読めてしまうとき「最後の1バイトを捨てる」印
+  const K0 = 0x4E00, KBITS = 14;
+  function toKanji(bytes) {
+    let out = '', acc = 0, n = 0;
+    for (const b of bytes) { acc = (acc << 8) | b; n += 8; while (n >= KBITS) { n -= KBITS; out += String.fromCharCode(K0 + ((acc >> n) & 0x3FFF)); } acc &= (1 << n) - 1; }
+    if (n > 0) out += String.fromCharCode(K0 + ((acc << (KBITS - n)) & 0x3FFF));
+    const extra = Math.floor(out.length * KBITS / 8) - bytes.length; // 0 か 1
+    return String(extra) + out;
+  }
+  function fromKanji(str) {
+    const extra = str[0] === '1' ? 1 : 0, body = str.slice(1), out = [];
+    let acc = 0, n = 0;
+    for (const ch of body) { acc = (acc << KBITS) | (ch.charCodeAt(0) - K0); n += KBITS; while (n >= 8) { n -= 8; out.push((acc >> n) & 0xFF); } acc &= (1 << n) - 1; }
+    if (extra) out.pop();
+    return new Uint8Array(out);
+  }
+  // url: true のときは、URLに入れやすい英数字の形（DH1）にする（漢字はURLでは %E4%B8%80 のように長くなるため）
+  async function encode(sheet, o = {}) {
     // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
     const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
     const bytes = new TextEncoder().encode(JSON.stringify(d));
     if (typeof CompressionStream !== 'undefined') {
-      try { return 'DH1:' + toB64(await pipe(bytes, CompressionStream, 'deflate-raw')); } catch (e) { /* 圧縮できなければ下へ */ }
+      try { const z = await pipe(bytes, CompressionStream, 'deflate-raw'); return o.url ? 'DH1:' + toB64(z) : 'DH2:' + toKanji(z); } catch (e) { /* 圧縮できなければ下へ */ }
     }
     return 'DH0:' + toB64(bytes);
   }
@@ -147,11 +166,12 @@
   async function decode(code) {
     const raw = String(code || '');
     if (raw.length > CODE_MAX * 2) throw new Error(TOO_BIG);
-    const m = raw.replace(/\s+/g, '').match(/^DH([01]):([A-Za-z0-9_-]+)$/);
-    if (!m) throw new Error('キャラシコードの形ではありません（「DH1:」で始まる1行の文字です）');
-    if (m[2].length > CODE_MAX) throw new Error(TOO_BIG);
-    let bytes = fromB64(m[2]);
-    if (m[1] === '1') {
+    const m = raw.replace(/\s+/g, '').match(/^DH(?:([01]):([A-Za-z0-9_-]+)|(2):([01][\u4E00-\u8DFF]+))$/);
+    if (!m) throw new Error('キャラシコードの形ではありません（「DH」で始まる1行の文字です）');
+    const ver = m[1] || m[3], body = m[2] || m[4];
+    if (body.length > CODE_MAX) throw new Error(TOO_BIG);
+    let bytes = ver === '2' ? fromKanji(body) : fromB64(body);
+    if (ver !== '0') {
       if (typeof DecompressionStream === 'undefined') throw new Error('このブラウザではキャラシコードを読めません。JSONファイルで受け渡してください');
       bytes = await inflateLimited(bytes, JSON_MAX);
     } else if (bytes.length > JSON_MAX) throw new Error(TOO_BIG);
@@ -159,7 +179,7 @@
   }
 
   // 貼り付けた文章から、キャラシコードを全部取り出す（1行に1人、まとめて貼ってもよい）
-  const findCodes = text => String(text || '').match(/DH[01]:[A-Za-z0-9_-]+/g) || [];
+  const findCodes = text => String(text || '').match(/DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+/g) || [];
 
   // ---- JSONファイル：1人分 {app, version, sheet} または複数 {app, version, sheets:[...]}
   const APP = 'deadheat-charasheet';
