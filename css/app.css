@@ -1276,3 +1276,8 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
    その分、節の下の余白を6px減らして、見た目のすき間は今までどおり */
 .secb{padding-bottom:6px}
 .sec:has(>.secd[open]){padding-bottom:calc(var(--size-3) - 6px)}
+/* 立ち絵の欄：せまい画面（320px など）で、右の「立ち絵を足す」と説明が枠の外へはみ出さないように。
+   右の列は残りの幅に合わせて縮み、ボタンの文字と説明は折り返す（広い画面の並びはそのまま） */
+.porw{min-width:0}
+.porside{min-width:0;flex:1 1 auto}
+.porside .btn{max-width:100%;white-space:normal;text-align:left}
