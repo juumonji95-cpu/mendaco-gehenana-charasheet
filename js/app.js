@@ -1349,6 +1349,9 @@
   document.addEventListener('change', async e => {
     if (e.target.id !== 'inFile') return;
     const f = e.target.files && e.target.files[0]; if (!f) return;
+    // セキュリティの作法：読むファイルの大きさに上限を設ける（とても大きなファイルで、タブが固まらないように）。
+    // 立ち絵の入ったまるごと控えでも数MBなので、50MBあれば足りる
+    if (f.size > 50 * 1024 * 1024) { e.target.value = ''; return fail(new Error('ファイルが大きすぎます（50MBまで）。このアプリで保存したJSONファイルを選んでください')); }
     try {
       const text = await f.text(), b = ST.parseBackup(text);
       if (b) { // まるごと控え：今あるものは残して、ないものだけ戻す
