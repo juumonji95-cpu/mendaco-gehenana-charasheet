@@ -794,7 +794,7 @@
     const f = e.target.dataset && e.target.dataset.tf; if (!f) return;
     const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
     clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400);
-    const opt = $(`#tblSel option[value="${t.id}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
+    const opt = $(`#tblSel option[value="${esc(t.id)}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
     $$(`[data-ti="${f}"]`).forEach(dd => { dd.textContent = f === 'startMoney' ? money(t.startMoney) : (t[f] || '（未設定）'); });
     if (f === 'name') $$('[data-tname]').forEach(el => { el.textContent = t.name || '名前のない卓'; });
   });
@@ -867,11 +867,11 @@
       <section class="ssec stepsec${cur(2)} mb16" id="step-2" aria-labelledby="ssec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="ssec-h" tabindex="-1"><span class="stepno" aria-hidden="true">2</span><span>「<span data-tname>${esc(tbl().name || '名前のない卓')}</span>」のキャラクターシート</span><small class="tag count">${L.length}／${tbl().slots}人</small></h3>${L.length ? newBtn() : ''}</div>
         ${L.length > tbl().slots ? `<p class="msg bad">この卓のキャラクターシート（${L.length}人）が人数より多いです。消えはしませんが、新しくは作れません。</p>` : full ? `<p class="msg" id="fullMsg">この卓は人数いっぱいです。増やすときは「卓の設定を変える」でPCの人数を変えてください。</p>` : ''}
-      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${pcc(s)}" aria-labelledby="cs-${e.id}">        <h3 id="cs-${e.id}">${face(s) ? `<img class="csface" src="${esc(face(s))}" alt="">` : ''}<i class="pcdot" style="--pc:${pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h3>
+      ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${pcc(s)}" aria-labelledby="cs-${esc(e.id)}">        <h3 id="cs-${esc(e.id)}">${face(s) ? `<img class="csface" src="${esc(face(s))}" alt="">` : ''}<i class="pcdot" style="--pc:${pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
-        <div class="row"><button type="button" class="btn" data-act="open" data-id="${e.id}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${e.id}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${e.id}" aria-label="ほかの操作：キャラシコード・URL・テキスト・JSON・複製・削除" title="キャラシコード・URL・テキスト・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${e.id}"></span></div>
-        <div class="menu" id="mn-${e.id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${e.id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${e.id}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${e.id}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${e.id}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${e.id}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${e.id}">${ICON.del}削除</button></div>
-        ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${e.id}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
+        <div class="row"><button type="button" class="btn" data-act="open" data-id="${esc(e.id)}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${esc(e.id)}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${esc(e.id)}" aria-label="ほかの操作：キャラシコード・URL・テキスト・JSON・複製・削除" title="キャラシコード・URL・テキスト・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${esc(e.id)}"></span></div>
+        <div class="menu" id="mn-${esc(e.id)}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${esc(e.id)}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${esc(e.id)}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${esc(e.id)}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${esc(e.id)}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${esc(e.id)}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${esc(e.id)}">${ICON.del}削除</button></div>
+        ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${esc(e.id)}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
         : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
             <div class="row mt12">${newBtn()}<button type="button" class="btn" data-act="jumpImport">${I('upload')}キャラシコード・JSONから読み込む</button></div></div>`}
@@ -879,7 +879,7 @@
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
         <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき下の「まるごと控えを保存」で控えを取っておいてください。</p>
-        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${e.id}"><i class="pcdot" style="--pc:${pcc(e.data)}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
+        ${tSheets().length ? `<div class="row gmpass">${tSheets().map(e => `<button type="button" class="btn" data-act="code" data-id="${esc(e.id)}"><i class="pcdot" style="--pc:${pcc(e.data)}"></i>${ICON.copy}${esc(nm(e.data.name))}のキャラシコード</button>`).join('')}</div>` : ''}
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
@@ -1543,7 +1543,7 @@
     $('#v-list').innerHTML = '';
     const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
-    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${e.id}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
+    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>

@@ -59,27 +59,35 @@
   // ---- 卓：卓ごとに名前・シナリオ・PCの人数・初期所持金と、GM画面に並べたPCを持つ。キャラシはどれかの卓に入る
   const DEFAULT_SCENARIO = '新ドキドキサバイバル 海と欲望のDEAD HEAT！！〜All In on Baccarat〜';
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // id は画面の部品（data-id など）に埋め込むので、このアプリが作る形（英数字と _ -、64文字まで）だけを通す。
+  // セキュリティの作法：控えファイルなど外から来た id に記号が混ざっていると、HTMLとして解釈されてスクリプトが動きうる（XSS）ため、作り直す
+  const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  const safeId = (v, prefix) => (typeof v === 'string' && ID_RE.test(v) ? v : prefix + newId().slice(1));
   function newTable(o = {}) {
-    return { id: o.id || 't' + newId().slice(1), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
+    return { id: safeId(o.id, 't'), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
       slots: clampSlots(o.slots ?? SLOTS_DEFAULT), startMoney: Math.max(0, Number(o.startMoney ?? D.START_MONEY) || 0),
-      gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: e.id, addedAt: e.addedAt || 0, data: normalize(e.data) })) };
+      gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: safeId(e.id, 'g'), addedAt: Math.max(0, Number(e.addedAt) || 0), data: normalize(e.data) })) };
   }
   // 読み込んだ保存データを、今の形（卓あり）にそろえる。卓がない古い形は、全部を「ドキサバ」の卓にまとめる
   function shape(db) {
-    let tables = Array.isArray(db.tables) ? db.tables.filter(t => t && t.id).map(newTable) : [];
+    // id を作り直したときは、キャラシの「どの卓か」・開いている卓・開いているキャラシの参照も付け替える
+    const tMap = new Map(), sMap = new Map();
+    let tables = Array.isArray(db.tables) ? db.tables.filter(t => t && t.id).map(t => { const nt = newTable(t); if (!tMap.has(t.id)) tMap.set(t.id, nt.id); return nt; }) : [];
     if (!tables.length) tables = [newTable({ slots: db.slots, gm: db.gm })];
     const first = tables[0].id, ids = new Set(tables.map(t => t.id));
+    const tRef = v => tMap.get(v) || v;
     const sheets = (Array.isArray(db.sheets) ? db.sheets : []).filter(e => e && e.id)
-      .map(e => ({ id: e.id, updatedAt: e.updatedAt || 0, table: ids.has(e.table) ? e.table : first, data: normalize(e.data) }));
+      .map(e => { const id = safeId(e.id, 's'); if (!sMap.has(e.id)) sMap.set(e.id, id); return { id, updatedAt: Math.max(0, Number(e.updatedAt) || 0), table: ids.has(tRef(e.table)) ? tRef(e.table) : first, data: normalize(e.data) }; });
     // PCの色（PC番号）が「なし」のキャラシには、卓の中で作った順に、空いている番号（PC1ピンク・PC2青・PC3緑…）をつける
     tables.forEach(t => {
       const L = sheets.filter(e => e.table === t.id), used = new Set(L.map(e => String(e.data.pcNo || '')).filter(Boolean));
       L.forEach(e => { if (e.data.pcNo) return; for (let k = 1; k <= SLOTS_MAX; k++) if (!used.has(String(k))) { e.data.pcNo = String(k); used.add(String(k)); return; } });
     });
-    const table = ids.has(db.table) ? db.table : first;
+    const table = ids.has(tRef(db.table)) ? tRef(db.table) : first;
     // 控え（まるごとJSON）を最後に取った時刻と、「あとで」で知らせを休ませる期限
     const ms = v => Math.max(0, Number(v) || 0);
-    return { tables, table, sheets, current: db.current || null, backupAt: ms(db.backupAt), backupSnooze: ms(db.backupSnooze) };
+    const cur = sMap.get(db.current);
+    return { tables, table, sheets, current: cur && sheets.some(e => e.id === cur) ? cur : null, backupAt: ms(db.backupAt), backupSnooze: ms(db.backupSnooze) };
   }
 
   // ---- ブラウザ保存（読み書きは必ず try/catch）
