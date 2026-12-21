@@ -9,6 +9,9 @@
 
   const PORTRAIT_MAX = 6, PORTRAIT_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  // 行の一覧（術技・武器など）：オブジェクトの行だけを残す。
+  // セキュリティの作法：受け取ったデータに null や数が混ざっていると、画面を作るところで止まり、保存されたまま開けなくなるため
+  const rows = v => (Array.isArray(v) ? v : []).filter(isObj);
   const arr = (v, len, fill) => { const a = Array.isArray(v) ? v.slice() : []; if (len != null) { while (a.length < len) a.push(fill()); } return a; };
 
   // 古い形・足りない項目があっても、newSheet() の形にそろえる
@@ -17,25 +20,25 @@
     if (!isObj(x)) return b;
     const o = Object.assign({}, b, x);
 
-    o.abilities = {}; Object.keys(b.abilities).forEach(k => { o.abilities[k] = Object.assign({}, b.abilities[k], isObj(x.abilities) ? x.abilities[k] : null); });
-    o.skills = {}; Object.keys(b.skills).forEach(k => { o.skills[k] = Object.assign({}, b.skills[k], isObj(x.skills) ? x.skills[k] : null); });
-    o.combat = {}; Object.keys(b.combat).forEach(k => { o.combat[k] = Object.assign({}, b.combat[k], isObj(x.combat) ? x.combat[k] : null); });
+    o.abilities = {}; Object.keys(b.abilities).forEach(k => { o.abilities[k] = Object.assign({}, b.abilities[k], isObj(x.abilities) && isObj(x.abilities[k]) ? x.abilities[k] : null); });
+    o.skills = {}; Object.keys(b.skills).forEach(k => { o.skills[k] = Object.assign({}, b.skills[k], isObj(x.skills) && isObj(x.skills[k]) ? x.skills[k] : null); });
+    o.combat = {}; Object.keys(b.combat).forEach(k => { o.combat[k] = Object.assign({}, b.combat[k], isObj(x.combat) && isObj(x.combat[k]) ? x.combat[k] : null); });
     ['hp', 'mp', 'init', 'armor'].forEach(k => { o[k] = Object.assign({}, b[k], isObj(x[k]) ? x[k] : null); });
-    o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2);
+    o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2).map(c => (isObj(c) ? c : { n: '', v: '肯定' }));
     o.corruption = C.packCorruption(arr(x.corruption, 6, () => false).slice(0, 6));
-    o.raceAbilities = arr(x.raceAbilities, 2, () => '');
+    o.raceAbilities = arr(x.raceAbilities, 2, () => '').map(v => (typeof v === 'string' ? v : ''));
     // 自分で足した一般技能（コネなど）：何も書いていない行は捨てる（前は空の3行から始めていたため）
     const blankCn = c => !c || (!String(c.n || '').trim() && (!c.ab || c.ab === '-') && !Number(c.lv) && !String(c.mod || '').trim());
-    o.connections = (Array.isArray(x.connections) ? x.connections : b.connections).filter(c => !blankCn(c));
-    ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = arr(x[k]); });
+    o.connections = (Array.isArray(x.connections) ? rows(x.connections) : b.connections).filter(c => !blankCn(c));
+    ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = rows(x[k]); });
     // 収支の記録：ない（古い形）なら、今の所持金から作る。所持金は記録の合計で決まるので、money は持たない
-    o.ledger = Array.isArray(x.ledger) ? x.ledger.map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
+    o.ledger = Array.isArray(x.ledger) ? rows(x.ledger).map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
       : C.startLedger(x.money != null ? x.money : undefined);
     delete o.money;
     const oldForm = (Number(x.version) || 1) < 2;
     // 入手FP：古い形なら migrateLevels が実際に使った分から入れる。今の形で欠けていればルールの値
-    o.growth = arr(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }, g));
-    o.rankGrowth = arr(x.rankGrowth).map(g => Object.assign({ rank: 0, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }, g));
+    o.growth = rows(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }, g));
+    o.rankGrowth = rows(x.rankGrowth).map(g => Object.assign({ rank: 0, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }, g));
     // 古い形（version 1）は、技能のレベルを「作成時」に直す（判定数は変わらない）
     if (oldForm) C.migrateLevels(o);
     o.version = 2;
@@ -52,34 +55,46 @@
         return p;
       });
     o.portraitIndex = Math.min(Math.max(0, Math.floor(Number(x.portraitIndex) || 0)), Math.max(0, o.portraits.length - 1));
-    o.weapons = o.weapons.map(w => Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w));
+    o.weapons = o.weapons.map(w => { const v = Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w);
+      // 基準値とダメージは3つの数の並び。形がちがえば決まった形に戻す
+      if (!Array.isArray(v.tg) || v.tg.length !== 3) v.tg = [3, 4, 5];
+      if (!Array.isArray(v.dm)) v.dm = [0, 0, 0];
+      return v; });
     return o;
   }
 
   // ---- 卓：卓ごとに名前・シナリオ・PCの人数・初期所持金と、GM画面に並べたPCを持つ。キャラシはどれかの卓に入る
   const DEFAULT_SCENARIO = '新ドキドキサバイバル 海と欲望のDEAD HEAT！！〜All In on Baccarat〜';
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // id は画面の部品（data-id など）に埋め込むので、このアプリが作る形（英数字と _ -、64文字まで）だけを通す。
+  // セキュリティの作法：控えファイルなど外から来た id に記号が混ざっていると、HTMLとして解釈されてスクリプトが動きうる（XSS）ため、作り直す
+  const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  const safeId = (v, prefix) => (typeof v === 'string' && ID_RE.test(v) ? v : prefix + newId().slice(1));
   function newTable(o = {}) {
-    return { id: o.id || 't' + newId().slice(1), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
+    return { id: safeId(o.id, 't'), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
       slots: clampSlots(o.slots ?? SLOTS_DEFAULT), startMoney: Math.max(0, Number(o.startMoney ?? D.START_MONEY) || 0),
-      gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: e.id, addedAt: e.addedAt || 0, data: normalize(e.data) })) };
+      gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: safeId(e.id, 'g'), addedAt: Math.max(0, Number(e.addedAt) || 0), data: normalize(e.data) })) };
   }
   // 読み込んだ保存データを、今の形（卓あり）にそろえる。卓がない古い形は、全部を「ドキサバ」の卓にまとめる
   function shape(db) {
-    let tables = Array.isArray(db.tables) ? db.tables.filter(t => t && t.id).map(newTable) : [];
+    // id を作り直したときは、キャラシの「どの卓か」・開いている卓・開いているキャラシの参照も付け替える
+    const tMap = new Map(), sMap = new Map();
+    let tables = Array.isArray(db.tables) ? db.tables.filter(t => t && t.id).map(t => { const nt = newTable(t); if (!tMap.has(t.id)) tMap.set(t.id, nt.id); return nt; }) : [];
     if (!tables.length) tables = [newTable({ slots: db.slots, gm: db.gm })];
     const first = tables[0].id, ids = new Set(tables.map(t => t.id));
+    const tRef = v => tMap.get(v) || v;
     const sheets = (Array.isArray(db.sheets) ? db.sheets : []).filter(e => e && e.id)
-      .map(e => ({ id: e.id, updatedAt: e.updatedAt || 0, table: ids.has(e.table) ? e.table : first, data: normalize(e.data) }));
+      .map(e => { const id = safeId(e.id, 's'); if (!sMap.has(e.id)) sMap.set(e.id, id); return { id, updatedAt: Math.max(0, Number(e.updatedAt) || 0), table: ids.has(tRef(e.table)) ? tRef(e.table) : first, data: normalize(e.data) }; });
     // PCの色（PC番号）が「なし」のキャラシには、卓の中で作った順に、空いている番号（PC1ピンク・PC2青・PC3緑…）をつける
     tables.forEach(t => {
       const L = sheets.filter(e => e.table === t.id), used = new Set(L.map(e => String(e.data.pcNo || '')).filter(Boolean));
       L.forEach(e => { if (e.data.pcNo) return; for (let k = 1; k <= SLOTS_MAX; k++) if (!used.has(String(k))) { e.data.pcNo = String(k); used.add(String(k)); return; } });
     });
-    const table = ids.has(db.table) ? db.table : first;
+    const table = ids.has(tRef(db.table)) ? tRef(db.table) : first;
     // 控え（まるごとJSON）を最後に取った時刻と、「あとで」で知らせを休ませる期限
     const ms = v => Math.max(0, Number(v) || 0);
-    return { tables, table, sheets, current: db.current || null, backupAt: ms(db.backupAt), backupSnooze: ms(db.backupSnooze) };
+    const cur = sMap.get(db.current);
+    return { tables, table, sheets, current: cur && sheets.some(e => e.id === cur) ? cur : null, backupAt: ms(db.backupAt), backupSnooze: ms(db.backupSnooze) };
   }
 
   // ---- ブラウザ保存（読み書きは必ず try/catch）
@@ -112,14 +127,34 @@
     }
     return 'DH0:' + toB64(bytes);
   }
+  // セキュリティの作法：受け取ったコードの大きさに上限を設ける。小さなコードが展開すると何百MBにもなるもの（展開爆弾）で、
+  // タブが固まったり落ちたりしないように。ふつうのキャラシは展開しても数十KB、コードは数万文字
+  const CODE_MAX = 200000, JSON_MAX = 2 * 1024 * 1024;
+  const TOO_BIG = 'キャラシコードが大きすぎます（このアプリで作ったコードではないかもしれません）';
+  // 少しずつ展開して、合計が上限を超えたらそこでやめる
+  async function inflateLimited(bytes, max) {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const chunks = []; let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      n += value.length;
+      if (n > max) { try { await reader.cancel(); } catch (e) { /* 止められなくても捨てる */ } throw new Error(TOO_BIG); }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(n); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; });
+    return out;
+  }
   async function decode(code) {
-    const m = String(code || '').replace(/\s+/g, '').match(/^DH([01]):([A-Za-z0-9_-]+)$/);
+    const raw = String(code || '');
+    if (raw.length > CODE_MAX * 2) throw new Error(TOO_BIG);
+    const m = raw.replace(/\s+/g, '').match(/^DH([01]):([A-Za-z0-9_-]+)$/);
     if (!m) throw new Error('キャラシコードの形ではありません（「DH1:」で始まる1行の文字です）');
+    if (m[2].length > CODE_MAX) throw new Error(TOO_BIG);
     let bytes = fromB64(m[2]);
     if (m[1] === '1') {
       if (typeof DecompressionStream === 'undefined') throw new Error('このブラウザではキャラシコードを読めません。JSONファイルで受け渡してください');
-      bytes = await pipe(bytes, DecompressionStream, 'deflate-raw');
-    }
+      bytes = await inflateLimited(bytes, JSON_MAX);
+    } else if (bytes.length > JSON_MAX) throw new Error(TOO_BIG);
     return normalize(JSON.parse(new TextDecoder().decode(bytes)));
   }
 

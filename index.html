@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- セキュリティ：読み込んでよいものを、このサイトのファイルに限る（CSP）。万一どこかでHTMLが紛れ込んでも、スクリプトは動かない。
+     sha256 は下の明るさ設定の小さなスクリプトのもの。そのスクリプトを書き換えたら、ハッシュも計算し直すこと -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WGffaY2/J14sT0QP7E9N1m++SAdXpOta50HTv/tQFpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>try{const m=localStorage.getItem("dh-mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m}catch(e){}</script>
 <title>ゲヘナ～アナスタシス～　十文字版CS</title>
 <meta name="description" content="TRPG『ゲヘナ～アナスタシス～』ドキサバ用のキャラクターシート作成ツール。データはこのブラウザだけに保存されます。">
