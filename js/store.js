@@ -127,14 +127,34 @@
     }
     return 'DH0:' + toB64(bytes);
   }
+  // セキュリティの作法：受け取ったコードの大きさに上限を設ける。小さなコードが展開すると何百MBにもなるもの（展開爆弾）で、
+  // タブが固まったり落ちたりしないように。ふつうのキャラシは展開しても数十KB、コードは数万文字
+  const CODE_MAX = 200000, JSON_MAX = 2 * 1024 * 1024;
+  const TOO_BIG = 'キャラシコードが大きすぎます（このアプリで作ったコードではないかもしれません）';
+  // 少しずつ展開して、合計が上限を超えたらそこでやめる
+  async function inflateLimited(bytes, max) {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const chunks = []; let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      n += value.length;
+      if (n > max) { try { await reader.cancel(); } catch (e) { /* 止められなくても捨てる */ } throw new Error(TOO_BIG); }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(n); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; });
+    return out;
+  }
   async function decode(code) {
-    const m = String(code || '').replace(/\s+/g, '').match(/^DH([01]):([A-Za-z0-9_-]+)$/);
+    const raw = String(code || '');
+    if (raw.length > CODE_MAX * 2) throw new Error(TOO_BIG);
+    const m = raw.replace(/\s+/g, '').match(/^DH([01]):([A-Za-z0-9_-]+)$/);
     if (!m) throw new Error('キャラシコードの形ではありません（「DH1:」で始まる1行の文字です）');
+    if (m[2].length > CODE_MAX) throw new Error(TOO_BIG);
     let bytes = fromB64(m[2]);
     if (m[1] === '1') {
       if (typeof DecompressionStream === 'undefined') throw new Error('このブラウザではキャラシコードを読めません。JSONファイルで受け渡してください');
-      bytes = await pipe(bytes, DecompressionStream, 'deflate-raw');
-    }
+      bytes = await inflateLimited(bytes, JSON_MAX);
+    } else if (bytes.length > JSON_MAX) throw new Error(TOO_BIG);
     return normalize(JSON.parse(new TextDecoder().decode(bytes)));
   }
 
