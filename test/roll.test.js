@@ -76,7 +76,15 @@ for (const s of pcs) {
     const plain = new Set(R.checks(s).filter(c => !R.varied(c)).map(c => c.v));
     assert.deepEqual(Object.keys(pa).sort(), Object.keys(pb).filter(k => !['目標', '修正'].includes(k) && !plain.has(k)).sort(), '変数の名前');
     for (const k of Object.keys(pa)) if (k !== '水泳') assert.equal(pa[k], pb[k], k);
-    assert.equal(a.memo, b.memo);
+    // キャラクターメモは現行版から形を変えた（PR#29〜#39）：3行で、1行目 PC名・PL名、2行目 種族・性別・年齢・所属紫杯連、3行目 信条。
+    // 総ランクと防具の行は入れない。信条の行は現行版と同じ
+    const lines = a.memo.split('\n');
+    assert.equal(lines.length, 3, 'メモは3行');
+    assert.match(lines[0], /^PC名：.+　PL名：.+$/);
+    assert.match(lines[1], /^種族：.+　性別：.+　年齢：.+　所属紫杯連：.+$/);
+    assert.equal(lines[2], b.memo.split('\n').find(l => l.startsWith('信条：')), '信条の行');
+    assert.doesNotMatch(a.memo, /総ランク|防具/);
+    assert.ok(lines[0].includes(String(s.name).split('/')[0].trim()) && lines[0].includes(s.pl), 'PC名とPL名');
   });
 
   test(`${s.name}：判定コマンドが現行版と同じ`, () => {
