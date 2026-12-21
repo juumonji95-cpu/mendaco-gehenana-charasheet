@@ -17,12 +17,26 @@ const pcs = importSheets(fs.readFileSync(path.join(__dirname, '..', 'reference',
 test('キャラシコード：書き出して読み込むと同じキャラシに戻る（3人分）', async () => {
   for (const s of pcs) {
     const code = await ST.encode(s);
-    assert.match(code, /^DH1:[A-Za-z0-9_-]+$/);
+    // ふだんのコードは漢字に詰めた DH2（Discord の1通 2000文字に収まるように）
+    assert.match(code, /^DH2:[01][\u4E00-\u8DFF]+$/);
     assert.ok(!code.includes('\n'), '1行');
+    assert.ok(code.length < 2000, `Discord の1通に収まる（${code.length}字）`);
     const back = await ST.decode(code);
     assert.deepEqual(back, ST.normalize(s));
     assert.deepEqual(calc(back), calc(s));
+    // URLに入れる形（DH1）と、前に配ったDH1のコードも、同じキャラシとして読める
+    const url = await ST.encode(s, { url: true });
+    assert.match(url, /^DH1:[A-Za-z0-9_-]+$/);
+    assert.deepEqual(await ST.decode(url), back);
   }
+});
+
+test('キャラシコード（DH2）：改行やスペースが混じっても読め、文章の中から拾える', async () => {
+  const code = await ST.encode(pcs[0]);
+  const broken = code.slice(0, 30) + '\n ' + code.slice(30);
+  assert.deepEqual(await ST.decode(broken), await ST.decode(code));
+  const other = await ST.encode(pcs[1], { url: true });
+  assert.deepEqual(ST.findCodes(`GMさんへ\n${code}\nよろしく！\n${other}`), [code, other]);
 });
 
 test('キャラシコード：前後の空白や改行があっても読める／違う文字はエラー', async () => {
