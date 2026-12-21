@@ -9,6 +9,9 @@
 
   const PORTRAIT_MAX = 6, PORTRAIT_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  // 行の一覧（術技・武器など）：オブジェクトの行だけを残す。
+  // セキュリティの作法：受け取ったデータに null や数が混ざっていると、画面を作るところで止まり、保存されたまま開けなくなるため
+  const rows = v => (Array.isArray(v) ? v : []).filter(isObj);
   const arr = (v, len, fill) => { const a = Array.isArray(v) ? v.slice() : []; if (len != null) { while (a.length < len) a.push(fill()); } return a; };
 
   // 古い形・足りない項目があっても、newSheet() の形にそろえる
@@ -17,25 +20,25 @@
     if (!isObj(x)) return b;
     const o = Object.assign({}, b, x);
 
-    o.abilities = {}; Object.keys(b.abilities).forEach(k => { o.abilities[k] = Object.assign({}, b.abilities[k], isObj(x.abilities) ? x.abilities[k] : null); });
-    o.skills = {}; Object.keys(b.skills).forEach(k => { o.skills[k] = Object.assign({}, b.skills[k], isObj(x.skills) ? x.skills[k] : null); });
-    o.combat = {}; Object.keys(b.combat).forEach(k => { o.combat[k] = Object.assign({}, b.combat[k], isObj(x.combat) ? x.combat[k] : null); });
+    o.abilities = {}; Object.keys(b.abilities).forEach(k => { o.abilities[k] = Object.assign({}, b.abilities[k], isObj(x.abilities) && isObj(x.abilities[k]) ? x.abilities[k] : null); });
+    o.skills = {}; Object.keys(b.skills).forEach(k => { o.skills[k] = Object.assign({}, b.skills[k], isObj(x.skills) && isObj(x.skills[k]) ? x.skills[k] : null); });
+    o.combat = {}; Object.keys(b.combat).forEach(k => { o.combat[k] = Object.assign({}, b.combat[k], isObj(x.combat) && isObj(x.combat[k]) ? x.combat[k] : null); });
     ['hp', 'mp', 'init', 'armor'].forEach(k => { o[k] = Object.assign({}, b[k], isObj(x[k]) ? x[k] : null); });
-    o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2);
+    o.creeds = arr(x.creeds, 2, () => ({ n: '', v: '肯定' })).slice(0, 2).map(c => (isObj(c) ? c : { n: '', v: '肯定' }));
     o.corruption = C.packCorruption(arr(x.corruption, 6, () => false).slice(0, 6));
-    o.raceAbilities = arr(x.raceAbilities, 2, () => '');
+    o.raceAbilities = arr(x.raceAbilities, 2, () => '').map(v => (typeof v === 'string' ? v : ''));
     // 自分で足した一般技能（コネなど）：何も書いていない行は捨てる（前は空の3行から始めていたため）
     const blankCn = c => !c || (!String(c.n || '').trim() && (!c.ab || c.ab === '-') && !Number(c.lv) && !String(c.mod || '').trim());
-    o.connections = (Array.isArray(x.connections) ? x.connections : b.connections).filter(c => !blankCn(c));
-    ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = arr(x[k]); });
+    o.connections = (Array.isArray(x.connections) ? rows(x.connections) : b.connections).filter(c => !blankCn(c));
+    ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = rows(x[k]); });
     // 収支の記録：ない（古い形）なら、今の所持金から作る。所持金は記録の合計で決まるので、money は持たない
-    o.ledger = Array.isArray(x.ledger) ? x.ledger.map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
+    o.ledger = Array.isArray(x.ledger) ? rows(x.ledger).map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
       : C.startLedger(x.money != null ? x.money : undefined);
     delete o.money;
     const oldForm = (Number(x.version) || 1) < 2;
     // 入手FP：古い形なら migrateLevels が実際に使った分から入れる。今の形で欠けていればルールの値
-    o.growth = arr(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }, g));
-    o.rankGrowth = arr(x.rankGrowth).map(g => Object.assign({ rank: 0, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }, g));
+    o.growth = rows(x.growth).map(g => Object.assign({ fp: oldForm ? null : D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }, g));
+    o.rankGrowth = rows(x.rankGrowth).map(g => Object.assign({ rank: 0, hp: 0, mp: 0, init: 0, ab1: '', ab2: '', note: '' }, g));
     // 古い形（version 1）は、技能のレベルを「作成時」に直す（判定数は変わらない）
     if (oldForm) C.migrateLevels(o);
     o.version = 2;
@@ -52,7 +55,11 @@
         return p;
       });
     o.portraitIndex = Math.min(Math.max(0, Math.floor(Number(x.portraitIndex) || 0)), Math.max(0, o.portraits.length - 1));
-    o.weapons = o.weapons.map(w => Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w));
+    o.weapons = o.weapons.map(w => { const v = Object.assign({ n: '', ab: '', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '' }, w);
+      // 基準値とダメージは3つの数の並び。形がちがえば決まった形に戻す
+      if (!Array.isArray(v.tg) || v.tg.length !== 3) v.tg = [3, 4, 5];
+      if (!Array.isArray(v.dm)) v.dm = [0, 0, 0];
+      return v; });
     return o;
   }
 
