@@ -35,7 +35,9 @@ test('版の履歴：どの項目が違うかを、編集画面の項目名で�
 });
 
 test('URLで渡す：キャラシコードを #code= に入れ、取り出せる。形がちがえば空', async () => {
-  const code = await ST.encode(sheet('ハル'));
+  // URLには英数字の形（DH1）を入れる（漢字のDH2はURLでは長くなるため、アプリも url: true で作る）
+  const code = await ST.encode(sheet('ハル'), { url: true });
+  assert.match(code, /^DH1:/);
   const u = ST.codeUrl('https://example.org/cs/#edit', code);
   assert.equal(u, 'https://example.org/cs/#code=' + code);
   assert.equal(ST.codeFromHash(new URL(u).hash), code);
@@ -43,6 +45,10 @@ test('URLで渡す：キャラシコードを #code= に入れ、取り出せる
   assert.equal(ST.codeFromHash('#edit'), null);
   assert.equal(ST.codeFromHash('#code=こわれた'), '');
   assert.deepEqual(ST.findCodes('見てね ' + u), [code]); // GM画面にURLのまま貼っても読める
+  // 漢字のDH2は、コピー・貼り付けで受け渡す形。URLの #code= からは読まない
+  const kanji = await ST.encode(sheet('ハル'));
+  assert.match(kanji, /^DH2:/);
+  assert.equal(ST.codeFromHash('#code=' + kanji), '');
 });
 
 test('成長の記録の日付：古い保存データにはなくても、空で入る', () => {
