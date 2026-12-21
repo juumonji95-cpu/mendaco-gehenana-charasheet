@@ -105,7 +105,7 @@
   const out = (k, cls = '') => `<output class="out ${cls}" data-o="${esc(k)}"></output>`;
   const cell = (label, html, cls = '') => `<div class="${cls}" data-l="${esc(label)}">${html}</div>`;
   const ABS = ['-', ...D.ABILITIES];
-  const WHEN = ['標準', '準備', '攻撃対応', '防御対応', 'イニシアチブ確認タイミング', 'その他'];
+  const WHEN = ['標準', '準備', '攻撃対応', '防御対応', '与ダメ対応', '被ダメ対応', 'イニシアチブ確認タイミング', '常時', 'その他'];
   // 術技を選ぶ欄：このキャラシの「術技」の欄の名前から選ぶ（欄にない名前が入っていれば、それも残す）
   const artNames = () => [...new Set(sh().arts.map(a => a.n).filter(Boolean))];
   const artOpts = (v, none) => { const L = artNames(); if (v && !L.includes(v)) L.push(v); return [['', none], ...L.map(n => [n, n])]; };
