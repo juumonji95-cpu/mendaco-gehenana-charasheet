@@ -96,9 +96,12 @@
     const v = getP(sh(), p) ?? '';
     return `<select data-p="${esc(p)}" aria-label="${esc(label)}">${opts.map(o => { const [val, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}"${String(val) === String(v) ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`;
   }
+  // 数字のキーボード（inputmode="numeric"）は、指で打つ端末だけにつける。
+  // WindowsのPCでは、この指定で日本語入力（IME）が半角英数に切りかわり、そのあとの文字の欄でも英数のままになることがあるため
+  const NUM_KB = (() => { try { return matchMedia('(pointer: coarse)').matches ? ' inputmode="numeric"' : ''; } catch (e) { return ''; } })();
   // 補正：欄の前に「+」を出し、欄には数だけ書く（保存は "+1"・"-1" の形。判定では足し算・引き算として読む）
   const modInp = (p, label) => { const v = String(getP(sh(), p) ?? '').replace(/^\+/, '');
-    return `<div class="modin"><span aria-hidden="true">+</span><input type="text" inputmode="numeric" data-p="${esc(p)}" data-mod value="${esc(v)}" aria-label="${esc(label)}（+のあとの数。下げるときは -1）" autocomplete="off" placeholder="0"></div>`; };
+    return `<div class="modin"><span aria-hidden="true">+</span><input type="text"${NUM_KB} data-p="${esc(p)}" data-mod value="${esc(v)}" aria-label="${esc(label)}（+のあとの数。下げるときは -1）" autocomplete="off" placeholder="0"></div>`; };
   const chk = (p, label, text) => `<label class="ckl"><input type="checkbox" data-p="${esc(p)}"${getP(sh(), p) ? ' checked' : ''}${text ? '' : ` aria-label="${esc(label)}"`}>${text ? esc(text) : ''}</label>`;
   const txt = (p, label, ph) => `<textarea data-p="${esc(p)}" aria-label="${esc(label)}"${ph ? ` placeholder="${esc(ph)}"` : ''}>${esc(getP(sh(), p) ?? '')}</textarea>`;
   const fld = (label, html, cls = '') => `<div class="fld ${cls}"><span aria-hidden="true">${esc(label)}</span>${html}</div>`;
@@ -229,7 +232,7 @@
           <g class="pe-grid" clip-path="url(#pe-clip)" hidden>${g}<line class="mid" x1="${PW / 2}" y1="0" x2="${PW / 2}" y2="${PH}"/></g><path class="poredge" d="${A}"/></svg>
       </div>
       <p class="hint" id="pe-how">ドラッグで位置／ホイールや指2本で大きさ。窓の外のうすい所はキャラカードに出ません</p>
-      <div class="pe-zoom"><button type="button" class="btn icon" data-pe="zout" aria-label="小さくする">${I('minus')}</button><input type="range" data-pe="range" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01" aria-label="大きさ"><button type="button" class="btn icon" data-pe="zin" aria-label="大きくする">${I('plus')}</button><input type="number" data-pe="num" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01" inputmode="decimal" aria-label="大きさの倍率"></div>
+      <div class="pe-zoom"><button type="button" class="btn icon" data-pe="zout" aria-label="小さくする">${I('minus')}</button><input type="range" data-pe="range" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01" aria-label="大きさ"><button type="button" class="btn icon" data-pe="zin" aria-label="大きくする">${I('plus')}</button><input type="number" data-pe="num" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01"${NUM_KB ? ' inputmode="decimal"' : ''} aria-label="大きさの倍率"></div>
       <div class="row pe-tools"><label class="pe-ckl"><input type="checkbox" data-pe="grid">グリッド</label><button type="button" class="btn sm" data-pe="fit">全身を入れる</button><button type="button" class="btn sm" data-pe="reset">リセット</button></div>
       <div class="row pe-color"><span>イメージカラー</span><label class="sw swc on pe-sw"><input type="color" data-pe="color" aria-label="イメージカラー（PCの色）"><span class="swd" aria-hidden="true"></span></label><button type="button" class="btn sm" data-pe="colorReset">番号の色に戻す</button></div>
       <h4 class="pe-h">差分</h4>
@@ -1430,7 +1433,7 @@
             <div id="bBody" hidden>
               <div class="brow"><span class="lb" id="lbKind">判定の種類</span><div class="seg" role="group" aria-labelledby="lbKind"><button type="button" data-act="kind" data-kind="G" aria-pressed="true">通常判定</button><button type="button" data-act="kind" data-kind="GA" aria-pressed="false">戦闘判定</button></div></div>
               <div class="brow"><span class="lb" id="lbT">目標値</span><div class="seg" role="group" aria-labelledby="lbT" id="tSeg"></div></div>
-              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" type="number" step="1" inputmode="numeric" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><button class="btn sm" type="button" data-act="resetX" aria-label="増加を0に戻す">${I('rotate-ccw')}元に戻す</button><span class="msg" id="xTot" aria-live="polite"></span></div>
+              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" type="number" step="1"${NUM_KB} aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><button class="btn sm" type="button" data-act="resetX" aria-label="増加を0に戻す">${I('rotate-ccw')}元に戻す</button><span class="msg" id="xTot" aria-live="polite"></span></div>
               <div class="brow"><span class="lb" id="lbM">修正値</span><div class="step" role="group" aria-labelledby="lbM"><button type="button" data-act="step" data-step="m" data-d="-1" aria-label="修正値を1下げる">−</button><output id="mOut" aria-live="polite"></output><button type="button" data-act="step" data-step="m" data-d="1" aria-label="修正値を1上げる">＋</button></div><button class="btn sm" type="button" data-act="reset" aria-label="修正値を0に戻す">${I('rotate-ccw')}元に戻す</button></div>
               <div id="dmg"></div>
               <div id="spellInfo"></div>
@@ -1438,7 +1441,7 @@
               <div class="brow"><button class="btn pri" type="button" data-act="cpCmd">${ICON.copy}コマンドをコピー</button><button class="btn sm" type="button" data-act="cpVar">${ICON.copy}変数の形でコピー</button></div>
               <p class="msg" id="cpMsg" role="status"></p>
               <div id="comboBox" class="combo" hidden>
-                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1" inputmode="numeric" placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="btn sm ghost-sp" aria-hidden="true">${I('rotate-ccw')}元に戻す</span><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
+                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1"${NUM_KB} placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="btn sm ghost-sp" aria-hidden="true">${I('rotate-ccw')}元に戻す</span><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
                 <dl class="cres" aria-live="polite"><div><dt>連撃増加値</dt><dd id="cbInc">—</dd></div><div><dt>闘技チット</dt><dd id="cbChit">—</dd></div><div><dt>ダメージ修正</dt><dd id="cbDmg">—</dd></div><div><dt>連撃回数</dt><dd id="cbN">—</dd></div></dl>
                 <p class="msg" id="cbNote"></p>
                 <div class="brow"><button type="button" class="btn sm" data-act="addInc" id="cbAdd" disabled>${I('plus')}次の連撃の増加に足す</button></div>
