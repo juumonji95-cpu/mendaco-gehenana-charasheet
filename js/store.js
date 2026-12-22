@@ -136,7 +136,7 @@
     if (extra) out.pop();
     return new Uint8Array(out);
   }
-  // url: true のときは、URLに入れやすい英数字の形（DH1）にする（漢字はURLでは %E4%B8%80 のように長くなるため）
+  // url: true のときは英数字の形（DH1）にする。URLで渡すときも、ふだんは漢字の形（DH2）のまま貼る（DiscordなどではURLの漢字はそのまま表示され、短く済むため）
   async function encode(sheet, o = {}) {
     // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
     const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
@@ -267,7 +267,7 @@
   // ---- URLで渡す：キャラシコードをURLの「#code=」のあとに入れる（「#」のあとはサーバーに送られない）
   const URL_KEY = 'code=';
   const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
-  const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; const c = decodeURIComponent(h.slice(URL_KEY.length)); return /^DH[01]:[A-Za-z0-9_-]+$/.test(c) ? c : ''; };
+  const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; let c = ''; try { c = decodeURIComponent(h.slice(URL_KEY.length)); } catch (e) { return ''; } return /^(DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+)$/.test(c) ? c : ''; };
 
   const API = { PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;

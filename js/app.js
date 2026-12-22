@@ -1307,7 +1307,7 @@
       }
       case 'url': {
         if (!target) return;
-        try { const u = ST.codeUrl(location.href, await ST.encode(target.data, { url: true }));
+        try { const u = ST.codeUrl(location.href, await ST.encode(target.data)); // 漢字の形（DH2）でURLを作る：英数字の形（DH1）より約2.3分の1の長さ
           await copy(u, msgEl, u.length > 2000 ? `URLをコピーしました。${u.length}文字あるので、Discordでは長すぎて送れないかもしれません。そのときはキャラシコードで送ってね` : 'URLをコピーしました。開くと、このキャラシを読み込めます'); }
         catch (err) { toast('書き出せませんでした', { kind: 'bad' }); }
         return;
