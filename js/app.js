@@ -142,7 +142,7 @@
     weapons: () => ({ n: '', ab: '敏捷力', art: '', dice: 0, tg: [3, 4, 5], dm: [0, 0, 0], type: '', note: '', price: 0 }),
     combos: () => ({ art: '', n: 0, inc: 0, chit: 0 }),
     items: () => ({ at: '', n: '', on: true, eff: '', price: 0 }),
-    beasts: () => ({ at: '', n: '', kind: '', eff: '' }),
+    beasts: () => ({ at: '', n: '', kind: '', eff: '', price: 0 }),
     goods: () => ({ n: '', eff: '', q: '1', once: false, price: 0 }),
     ledger: () => ({ kind: 'in', amount: 0, note: '' }),
     growth: () => ({ fp: D.GROWTH.fp, hp: 0, mp: 0, skill: '', combat: '', reset: false, rank: 0, memo: '', date: '' }),
@@ -459,9 +459,10 @@
           + cell('効果', inp(`items.${i}.eff`, `${x.n || '魔具'}の効果`), 'full')
           + cell('装備', chk(`items.${i}.on`, `${x.n || '魔具'}を装備している`)) + priceCell('items', i, x, '魔具'),
         '魔具', x => x.n, 'mi') + `</div>`
-      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '5.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) auto', [['装備箇所'], ['名称'], ['種別'], ['効果']],
+      + `<div class="sgrp"><h4>獣甲</h4>` + rows('beasts', '5.6em minmax(6em,.8fr) 5em minmax(8em,1.6fr) 7em auto', [['装備箇所'], ['名称'], ['種別'], ['効果'], ['値段']],
         (x, i) => cell('装備箇所', inp(`beasts.${i}.at`, `${i + 1}つ目の獣甲の装備箇所`, { ph: '額' })) + cell('名称', inp(`beasts.${i}.n`, `${i + 1}つ目の獣甲の名称`))
-          + cell('種別', inp(`beasts.${i}.kind`, `${x.n || '獣甲'}の種別`)) + cell('効果', inp(`beasts.${i}.eff`, `${x.n || '獣甲'}の効果`), 'full'),
+          + cell('種別', inp(`beasts.${i}.kind`, `${x.n || '獣甲'}の種別`)) + cell('効果', inp(`beasts.${i}.eff`, `${x.n || '獣甲'}の効果`), 'full')
+          + priceCell('beasts', i, x, '獣甲'),
         '獣甲', x => x.n) + `</div>`);
 
     // 所持品
@@ -482,7 +483,7 @@
         null, e => e.note)
       + `<div class="row add">${addBtn('ledger', '収入').replace('data-list="ledger"', 'data-list="ledger" data-kind="in"').replace(I('plus'), I('circle-plus'))}${addBtn('ledger', '支出').replace('data-list="ledger"', 'data-list="ledger" data-kind="out"').replace(I('plus'), I('circle-minus'))}</div>`
       + `<p class="moneysum">所持金 <output class="out" data-o="v:money"></output><small>Di</small><span class="warn" data-o="moneywarn"></span></p>
-      <p class="note">魔具・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。</p>`);
+      <p class="note">魔具・獣甲・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。</p>`);
 
     // 成長の記録（1回ごと）：入手FPを、生命力・気力（2まで）、一般技能・戦闘技能（1つずつ）に割り振る
     const gSkills = growthSkillOpts(s);
@@ -622,7 +623,7 @@
     s.rankGrowth.forEach((x, i) => ['ab1', 'ab2'].forEach(f => { const el = $(`#v-edit [data-p="rankGrowth.${i}.${f}"]`); if (!el) return;
       const ok = Number(x.rank) >= D.RANK_GROWTH.abilityFrom; el.disabled = !ok; el.title = ok ? '' : `ランク${D.RANK_GROWTH.abilityFrom}以上の回だけ選べます`; }));
     $$('#v-edit .buy').forEach(bt => { const x = s[bt.dataset.list][+bt.dataset.i]; if (!x) return;
-      const kind = { items: '魔具', goods: 'アイテム', weapons: '武器' }[bt.dataset.list], paid = paidOf(s, x), lbl = buyLabel(s, x, kind);
+      const kind = { items: '魔具', beasts: '獣甲', goods: 'アイテム', weapons: '武器' }[bt.dataset.list], paid = paidOf(s, x), lbl = buyLabel(s, x, kind);
       bt.disabled = paid || !(Number(x.price) > 0); bt.classList.toggle('paid', paid); bt.setAttribute('aria-label', lbl); bt.title = lbl;
       if (bt.dataset.paid !== String(paid)) { bt.dataset.paid = String(paid); bt.innerHTML = I(paid ? 'check' : 'shopping-cart'); } }); // 押した瞬間に中身を作り直すとクリックが消えるので、変わったときだけ
     $$('[data-stat="v:money"]').forEach(el => el.classList.toggle('bad', r.money < 0));
@@ -1169,7 +1170,7 @@
       }
       case 'buy': {
         const s = sh(), x = s[list][i]; const price = Math.abs(Number(x && x.price) || 0); if (!x || !price || paidOf(s, x)) return;
-        const kind = { items: '魔具', goods: 'アイテム', weapons: '武器' }[list];
+        const kind = { items: '魔具', beasts: '獣甲', goods: 'アイテム', weapons: '武器' }[list];
         const e = { id: ST.newId(), kind: 'out', amount: price, note: `${x.n || kind}購入` }; s.ledger.push(e); x.paidId = e.id; touch(); renderEdit();
         $(`#v-edit [data-p="${list}.${i}.price"]`)?.focus();
         toast(`${x.n || kind}の購入を記録しました（−${price.toLocaleString('ja-JP')}Di）`, { undo: () => { if (sh() !== s) return; s.ledger = s.ledger.filter(y => y !== e); x.paidId = ''; touch(); renderEdit(); } });
