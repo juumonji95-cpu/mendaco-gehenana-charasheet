@@ -112,7 +112,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 @media(max-width:960px){.edit{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}.toc{display:none}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:var(--font-size-3)}}
 
-.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:var(--size-3) var(--size-4);scroll-margin-top:calc(var(--hdr,0px) + 16px)}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:var(--size-3) var(--size-4);scroll-margin-top:0} /* ヘッダーの分は html の scroll-padding-top が受け持つ（二重に空けると、目次で飛んだ先が1つ前の節と見なされる） */
 .note{font-size:var(--font-size-0);color:var(--sub);margin:2px 0 var(--size-2)}
 .out{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .out.big{font-size:var(--font-size-3)}
