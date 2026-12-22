@@ -1282,10 +1282,12 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .porside{min-width:0;flex:1 1 auto}
 .porside .btn{max-width:100%;white-space:normal;text-align:left}
 
-/* せまいスマホ（375px など）：「立ち絵を足す」の文字を折らない。窓の横に1行で入らないときは、ボタンと説明を窓の下へ回す */
-.porw{flex-wrap:wrap;row-gap:var(--size-2)}
-.porside{flex:1 1 10rem}
-.porside .btn{white-space:nowrap}
+/* せまいスマホ（375px など）：「立ち絵を足す」の文字を折らない。窓の横に1行で入らないときは、ボタンと説明を窓の下へ回す（PCの横並びはそのまま） */
+@media(max-width:640px){
+  .porw{flex-wrap:wrap;row-gap:var(--size-2)}
+  .porside{flex:1 1 10rem}
+  .porside .btn{white-space:nowrap}
+}
 /* 所持金の見出し：せまいときは「収支の記録へ」を次の行へ（「所持/金」のように1語の途中で折らない） */
 .moneyf .flab{flex-wrap:wrap;column-gap:var(--size-2);row-gap:0}
 .moneyf .flab>*{white-space:nowrap}
