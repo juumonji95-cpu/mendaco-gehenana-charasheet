@@ -1281,3 +1281,34 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .porw{min-width:0}
 .porside{min-width:0;flex:1 1 auto}
 .porside .btn{max-width:100%;white-space:normal;text-align:left}
+
+/* せまいスマホ（375px など）：「立ち絵を足す」の文字を折らない。窓の横に1行で入らないときは、ボタンと説明を窓の下へ回す */
+.porw{flex-wrap:wrap;row-gap:var(--size-2)}
+.porside{flex:1 1 10rem}
+.porside .btn{white-space:nowrap}
+/* 所持金の見出し：せまいときは「収支の記録へ」を次の行へ（「所持/金」のように1語の途中で折らない） */
+.moneyf .flab{flex-wrap:wrap;column-gap:var(--size-2);row-gap:0}
+.moneyf .flab>*{white-space:nowrap}
+/* とてもせまい画面（320px など）：上のタブの文字が折れないよう、タブのアイコンを外す。題名も少し小さくして、保存の印と重ならないように */
+@media(max-width:359px){
+  nav a{white-space:nowrap}
+  nav a>.ic{display:none}
+  .logo h1{font-size:var(--font-size-1)}
+}
+
+/* キャラカード：下の段（能力の見出し・信条・堕落・署名）と上の題字を大きく。ココフォリアのコマで小さく出しても読めるように。
+   カードの下に余っていた分（約50px）を使うので、全体の大きさ（1000×1000）は変わらない */
+.dhb .dhb-head{font-size:15px;letter-spacing:.24em}
+.dhb .dhc-ledger span{font-size:20px;letter-spacing:.14em;font-weight:600}
+.dhb .dhc-ledger .c{gap:10px}
+.dhb .dhc-creeds{padding:16px 0 6px;gap:10px 24px}
+.dhb .dhc-creeds b{font-size:36px}
+.dhb .dhc-creeds.long b{font-size:28px}
+.dhb .dhc-creeds em{font-size:19px;letter-spacing:.3em}
+.dhb .dhc-creeds small{font-size:19px;letter-spacing:.12em}
+.dhb .dhc-creeds .none{font-size:22px}
+.dhb .dhc-foot{margin-top:14px}
+.dhb .dhc-corr{gap:12px}
+.dhb .dhc-corr em{font-size:19px;letter-spacing:.3em}
+.dhb .dhc-corr i{width:18px;height:18px;border-width:1.6px}
+.dhb .dhc-sign{font-size:19px;letter-spacing:.34em}
