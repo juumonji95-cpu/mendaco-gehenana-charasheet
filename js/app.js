@@ -482,7 +482,7 @@
       <p class="note">魔具・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。</p>`);
 
     // 成長の記録（1回ごと）：入手FPを、生命力・気力（2まで）、一般技能・戦闘技能（1つずつ）に割り振る
-    const gSkills = [['', '（なし）'], ...[...D.GENERAL_SKILLS.map(x => x.n), ...s.connections.map(c => c.n).filter(Boolean)].map(n => [n, n])];
+    const gSkills = growthSkillOpts(s);
     const gCombat = [['', '（なし）'], ...D.COMBAT_SKILLS.map(x => [C.growthKey(x.n), C.growthKey(x.n)])];
     const withCur = (opts, v) => (v && !opts.some(o => o[0] === v) ? [...opts, [v, v]] : opts);
     h += sec('s-grow', '成長の記録', `1回ごとに入手FPを割り振ります（1ポイント1FP）。生命力・気力は${D.GROWTH.hpMax}まで（1ポイント＝+${D.GROWTH.perPoint}）、一般技能・戦闘技能は1つずつ+1レベル`,
@@ -689,8 +689,16 @@
     }
     return '';
   }
+  // 成長の記録で選べる一般技能：決まった一般技能と、自分で足した一般技能（名前のあるもの）
+  const growthSkillOpts = s => [['', '（なし）'], ...[...new Set([...D.GENERAL_SKILLS.map(x => x.n), ...(s ? s.connections.map(c => c.n).filter(Boolean) : [])])].map(n => [n, n])];
   function refreshLists() {
     const s = sh();
+    // 成長の記録の「一般技能」：一般技能を足したり名前を変えたりしたら、その場で選択肢に入れる（欄は作り直さない）
+    if (s) $$('#v-edit select[data-p^="growth."][data-p$=".skill"]').forEach(el => {
+      const v = getP(s, el.dataset.p) || '', o = growthSkillOpts(s);
+      const html = (v && !o.some(x => x[0] === v) ? [...o, [v, v]] : o).map(([val, t]) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+      if (el.innerHTML !== html) el.innerHTML = html;
+    });
     const opts = L => L.map(n => `<option value="${esc(n)}">`).join('');
     $('#dl-arts').innerHTML = opts(D.ARTS);
     $('#dl-myarts').innerHTML = s ? opts([...new Set(s.arts.map(a => a.n).filter(Boolean))]) : '';
@@ -980,7 +988,13 @@
           toast(v < 0 && b[0] === 0 ? `${lb}にマイナスは入れられません。0にしました` : `${lb}は${b[0]}〜${b[1]}までです${b[2] ? `（${b[2]}）` : ''}。${c}にしました`, { kind: 'bad' }); }
         v = c;
       } }
+    const renamed = /^connections\.\d+\.n$/.test(p) ? String(getP(s, p) || '') : null;
     setP(s, p, v);
+    // 自分で足した一般技能の名前を変えたら、成長の記録でその技能を選んでいた回も新しい名前に付けかえる（伸ばした分が消えないように）
+    if (renamed && String(v) && renamed !== String(v) && !D.GENERAL_SKILLS.some(x => x.n === renamed)
+      && !s.connections.some(c => C.growthKey(c.n) === C.growthKey(renamed))) {
+      s.growth.forEach(g => { if (C.growthKey(g.skill) === C.growthKey(renamed)) g.skill = String(v); });
+    }
     if (p === 'pcNo') s.pcColor = ''; // 番号を選び直したら、その番号の色に
     if (p === 'armor.name') { // 防具を選んだら、重装ペナルティのチェックも合わせる
       const a = D.ARMORS[v]; s.armor.penalty = !!(a && a.penalty);
