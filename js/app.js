@@ -535,6 +535,8 @@
     watchToc();
   }
   // 目次：今いる節（上端がヘッダーの下を通り過ぎた最後の節）のリンクに印（aria-current）
+  // 自分でスクロールしたら（ホイール・指・キー）、目次で選んだ節の印を外して、見えている所に合わせる
+  ['wheel', 'touchmove', 'keydown'].forEach(t => addEventListener(t, e => { if (S.tocPin && (t !== 'keydown' || /^(Arrow|Page|Home|End| )/.test(e.key))) S.tocPin = null; }, { passive: true }));
   function markToc() {
     if (S.view !== 'edit') return;
     const mt = $('#v-edit .mtoc'), mh = mt && mt.offsetParent ? mt.offsetHeight : 0;
@@ -543,6 +545,8 @@
     let id = secs[0].id;
     secs.forEach(el => { if (el.getBoundingClientRect().top <= line) id = el.id; });
     if (innerHeight + scrollY >= document.body.scrollHeight - 2) id = secs[secs.length - 1].id; // いちばん下まで来たら最後の節
+    // 目次で選んだ節は、自分でスクロールするまで印をそのままにする（ページの下のほうの節は、上まで動かせず、別の節に印が移ってしまうため）
+    if (S.tocPin) { const t = document.getElementById(S.tocPin), r = t && t.getBoundingClientRect(); if (r && r.bottom > line && r.top < innerHeight) id = S.tocPin; else S.tocPin = null; }
     $$('#v-edit .toc a, #v-edit .mtoc a').forEach(a => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     // スマホの目次：今いる節のチップが見えるところまで横に動かす
     const ma = mt && mt.querySelector('[aria-current]');
@@ -1135,7 +1139,7 @@
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) {
-      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); const dd = t.querySelector('details.secd'); if (dd && !dd.open) dd.open = true; t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); (j.dataset.focus ? t.querySelector(`[data-p="${CSS.escape(j.dataset.focus)}"]`) : null || t.querySelector('input,select,textarea'))?.focus({ preventScroll: true }); }
+      const j = e.target.closest('a[data-jump]'); if (j) { e.preventDefault(); const t = document.getElementById(j.getAttribute('href').slice(1)); const dd = t.querySelector('details.secd'); if (dd && !dd.open) dd.open = true; if (t.classList.contains('sec')) S.tocPin = t.id; t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); (j.dataset.focus ? t.querySelector(`[data-p="${CSS.escape(j.dataset.focus)}"]`) : null || t.querySelector('input,select,textarea'))?.focus({ preventScroll: true }); }
       return;
     }
     const act = b.dataset.act, list = b.dataset.list, i = +b.dataset.i;
