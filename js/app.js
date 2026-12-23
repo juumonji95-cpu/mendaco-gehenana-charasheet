@@ -104,7 +104,7 @@
   function inp(p, label, o = {}) {
     let v = getP(sh(), p);
     // placeholder は空でも必ずつける（空の欄を CSS の :placeholder-shown で控えめに見せるため）
-    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input type="number" step="1"${rangeOf(p)} data-p="${esc(p)}" data-num${o.blank0 ? ' data-blank0' : ''} value="${esc(v ?? '')}" aria-label="${esc(label)}" placeholder="${esc(o.ph || ' ')}">`; }
+    if (o.num) { if (o.blank0 && Number(v) === 0) v = ''; return `<input ${NUM_T} step="1"${rangeOf(p)} data-p="${esc(p)}" data-num${o.blank0 ? ' data-blank0' : ''} value="${esc(v ?? '')}" aria-label="${esc(label)}" placeholder="${esc(o.ph || ' ')}">`; }
     return `<input type="text" data-p="${esc(p)}" value="${esc(v ?? '')}" aria-label="${esc(label)}" autocomplete="off"${o.list ? ` list="${o.list}"` : ''} placeholder="${esc(o.ph || ' ')}">`;
   }
   function sel(p, label, opts) {
@@ -113,7 +113,13 @@
   }
   // 数字のキーボード（inputmode="numeric"）は、指で打つ端末だけにつける。
   // WindowsのPCでは、この指定で日本語入力（IME）が半角英数に切りかわり、そのあとの文字の欄でも英数のままになることがあるため
-  const NUM_KB = (() => { try { return matchMedia('(pointer: coarse)').matches ? ' inputmode="numeric"' : ''; } catch (e) { return ''; } })();
+  const COARSE = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+  const NUM_KB = COARSE ? ' inputmode="numeric"' : '';
+  // 数の欄の種類：PCでは type="number" も使わない（Windowsで、数の欄に入ったときにIMEが半角英数になり、
+  // そのあと文字の欄（闘技・魔術の効果など）へ移っても英数のままになるため）。PCではふつうの文字の欄にして、
+  // 全角の数字やマイナスは半角に直して読む（numStr）。↑↓キーで1ずつ増減できる。スマホ・タブレットは今までどおり
+  const NUM_T = COARSE ? 'type="number"' : 'type="text" data-numtxt autocomplete="off" pattern="[\\-−ー－]?[0-9０-９]*"';
+  const numStr = v => String(v ?? '').normalize('NFKC').trim().replace(/^[−ー－‐]/, '-');
   // 補正：欄の前に「+」を出し、欄には数だけ書く（保存は "+1"・"-1" の形。判定では足し算・引き算として読む）
   const modInp = (p, label) => { const v = String(getP(sh(), p) ?? '').replace(/^\+/, '');
     return `<div class="modin"><span aria-hidden="true">+</span><input type="text"${NUM_KB} data-p="${esc(p)}" data-mod value="${esc(v)}" aria-label="${esc(label)}（+のあとの数。下げるときは -1）" autocomplete="off" placeholder="0"></div>`; };
@@ -251,7 +257,7 @@
           <g class="pe-grid" clip-path="url(#pe-clip)" hidden>${g}<line class="mid" x1="${PW / 2}" y1="0" x2="${PW / 2}" y2="${PH}"/></g><path class="poredge" d="${A}"/></svg>
       </div>
       <p class="hint" id="pe-how">ドラッグで位置／ホイールや指2本で大きさ。窓の外のうすい所はキャラカードに出ません</p>
-      <div class="pe-zoom"><button type="button" class="btn icon" data-pe="zout" aria-label="小さくする">${I('minus')}</button><input type="range" data-pe="range" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01" aria-label="大きさ"><button type="button" class="btn icon" data-pe="zin" aria-label="大きくする">${I('plus')}</button><input type="number" data-pe="num" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01"${NUM_KB ? ' inputmode="decimal"' : ''} aria-label="大きさの倍率"></div>
+      <div class="pe-zoom"><button type="button" class="btn icon" data-pe="zout" aria-label="小さくする">${I('minus')}</button><input type="range" data-pe="range" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01" aria-label="大きさ"><button type="button" class="btn icon" data-pe="zin" aria-label="大きくする">${I('plus')}</button><input ${COARSE ? 'type="number"' : 'type="text" autocomplete="off"'} data-pe="num" min="${DH_PORTRAIT.Z_MIN}" max="${DH_PORTRAIT.Z_MAX}" step="0.01"${NUM_KB ? ' inputmode="decimal"' : ''} aria-label="大きさの倍率"></div>
       <div class="row pe-tools"><label class="pe-ckl"><input type="checkbox" data-pe="grid">グリッド</label><button type="button" class="btn sm" data-pe="fit">全身を入れる</button><button type="button" class="btn sm" data-pe="reset">リセット</button></div>
       <div class="row pe-color"><span>イメージカラー</span><label class="sw swc on pe-sw"><input type="color" data-pe="color" aria-label="イメージカラー（PCの色）"><span class="swd" aria-hidden="true"></span></label><button type="button" class="btn sm" data-pe="colorReset">番号の色に戻す</button></div>
       <h4 class="pe-h">差分</h4>
@@ -290,7 +296,7 @@
     });
     porDlg.addEventListener('change', e => {
       const t = e.target, s = sh(); if (!s) return;
-      if (t.dataset.pe === 'num') { const v = Number(t.value); if (Number.isFinite(v) && v > 0) peZoom(v); else peSync(); }
+      if (t.dataset.pe === 'num') { const v = Number(numStr(t.value)); if (Number.isFinite(v) && v > 0) peZoom(v); else peSync(); }
       if (t.matches('[data-pe-pick]')) { s.portraitIndex = Number(t.value) || 0; touch(); peRender(); redrawPortraits(); update(); porDlg.querySelector(`[data-pe-pick][value="${s.portraitIndex}"]`)?.focus(); }
       if (t.matches('[data-pe-name]')) redrawPortraits();
     });
@@ -655,7 +661,11 @@
     refreshLists();
     navRender();
     // 種族が変わったら、能力値のPの上限も変わる
-    $$('#v-edit [data-p$=".p"][data-num]').forEach(el => { const b = boundsOf(el.dataset.p); if (b && el.max !== String(b[1])) { el.max = b[1]; el.title = `${b[0]}〜${b[1]}の数`; } });
+    $$('#v-edit [data-p$=".p"][data-num]').forEach(el => { const b = boundsOf(el.dataset.p); if (b && el.getAttribute('max') !== String(b[1])) { el.setAttribute('max', b[1]); el.title = `${b[0]}〜${b[1]}の数`; } });
+    // PCの数の欄（文字の欄）は、範囲の外を自分で調べて赤くする（type="number" の :invalid と同じ見た目）
+    $$('#v-edit input[data-numtxt]').forEach(el => { const t = numStr(el.value), x = Number(t), lo = el.getAttribute('min'), hi = el.getAttribute('max');
+      const bad = t !== '' && (!Number.isFinite(x) || (lo != null && lo !== '' && x < Number(lo)) || (hi != null && hi !== '' && x > Number(hi)));
+      if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); });
     setTitle();
   }
   // ---- 手で足した数の目印：自動計算の値に「その他」を足していたら、合計に小さな印をつけ、「計算値に戻す」を出す
@@ -756,7 +766,7 @@
         <div class="grid mt8">
           <label class="fld"><span>卓の名前（必須）</span><input type="text" id="ntName" data-nt="name" value="${esc(d.name)}" autocomplete="off" placeholder="例：新ドキサバ2陣" aria-describedby="ntMsg"></label>
           <label class="fld w2"><span>シナリオ</span><input type="text" data-nt="scenario" value="${esc(d.scenario)}" autocomplete="off" placeholder="シナリオ名"></label>
-          <label class="fld"><span>初期所持金</span><div class="unit"><input type="number" step="1" min="0" data-nt="startMoney" value="${esc(d.startMoney)}"><small>Di</small></div></label>
+          <label class="fld"><span>初期所持金</span><div class="unit"><input ${NUM_T} step="1" min="0" data-nt="startMoney" value="${esc(d.startMoney)}"><small>Di</small></div></label>
         </div>
         <div class="row mt12"><span id="ntSlotsLb" class="strong">PCの人数</span>${slotsSeg('ntSlots', d.slots, 'ntSlotsLb')}<span class="msg">この卓で作れるキャラクターシートの数です（あとで変えられます）</span></div>
         <div class="row mt14"><button type="button" class="btn pri" data-act="tblCreate">${I('check')}この内容で卓を立てる</button><button type="button" class="btn" data-act="tblCancel">やめる</button><span class="msg bad" id="ntMsg" role="status"></span></div></div></section>`;
@@ -770,7 +780,7 @@
         <div class="grid mt8">
           <label class="fld"><span>卓の名前</span><input type="text" data-tf="name" value="${esc(t.name)}" autocomplete="off"></label>
           <label class="fld w2"><span>シナリオ</span><input type="text" data-tf="scenario" value="${esc(t.scenario)}" autocomplete="off" placeholder="シナリオ名"></label>
-          <label class="fld"><span>初期所持金（新しく作るキャラクターシート）</span><div class="unit"><input type="number" step="1" min="0" data-tf="startMoney" value="${esc(t.startMoney)}"><small>Di</small></div></label>
+          <label class="fld"><span>初期所持金（新しく作るキャラクターシート）</span><div class="unit"><input ${NUM_T} step="1" min="0" data-tf="startMoney" value="${esc(t.startMoney)}"><small>Di</small></div></label>
         </div>
         <div class="row mt12"><span id="lbSlots" class="strong">PCの人数</span>${slotsSeg('slots', t.slots, 'lbSlots')}
           <span class="msg">この卓で作れるキャラクターシートの数と、PC番号（PC1〜PC${t.slots}）・GM画面に並べる数です。</span></div>
@@ -829,7 +839,7 @@
   // 卓の設定の入力（名前・シナリオ・初期所持金）
   document.addEventListener('input', e => {
     const f = e.target.dataset && e.target.dataset.tf; if (!f) return;
-    const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+    const t = tbl(); t[f] = f === 'startMoney' ? Math.max(0, Number(numStr(e.target.value)) || 0) : e.target.value;
     clearTimeout(S.saveT); S.saveT = setTimeout(saveNow, 400);
     const opt = $(`#tblSel option[value="${esc(t.id)}"]`); if (opt && f === 'name') opt.textContent = t.name || '名前のない卓';
     $$(`[data-ti="${f}"]`).forEach(dd => { dd.textContent = f === 'startMoney' ? money(t.startMoney) : (t[f] || '（未設定）'); });
@@ -838,7 +848,7 @@
   // 新しい卓のフォームの入力
   document.addEventListener('input', e => {
     const f = e.target.dataset && e.target.dataset.nt; if (!f || !S.nt) return;
-    S.nt[f] = f === 'startMoney' ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+    S.nt[f] = f === 'startMoney' ? Math.max(0, Number(numStr(e.target.value)) || 0) : e.target.value;
     if (f === 'name' && e.target.value.trim()) $('#ntMsg').textContent = '';
   });
 
@@ -1045,7 +1055,9 @@
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (el.hasAttribute('data-mod')) { const t = String(v).trim().replace(/^＋/, '+').replace(/^[−ー－]/, '-'); v = !t ? '' : /^[+-]/.test(t) ? t : '+' + t; }
     if (el.hasAttribute('data-lines')) v = String(v).split('\n');
-    if (el.hasAttribute('data-num')) { const x = Number(String(v).trim()); v = String(v).trim() === '' || !Number.isFinite(x) ? 0 : x;
+    if (el.hasAttribute('data-num')) { const t = numStr(v), x = Number(t); v = t === '' || !Number.isFinite(x) ? 0 : x;
+      // PCの文字の欄で全角の数字などを入れたら、欄から離れたときに半角の数に直して見せる
+      if (e.type === 'change' && el.hasAttribute('data-numtxt') && t !== '' && Number.isFinite(x) && el.value !== String(x)) el.value = String(x);
       // 範囲の外：計算には範囲の中の数を使う。欄から離れたとき（change）に欄も直して、理由を知らせる
       const b = boundsOf(p), c = b ? Math.min(b[1], Math.max(b[0], v)) : v;
       if (c !== v) {
@@ -1069,7 +1081,7 @@
     touch(); update();
     if (p === 'race') { // 種族で能力値Pの上限（5−基礎）が変わる。欄の数は書きかえず、超えていれば下の行で知らせる
       $$('#v-edit input[data-num]').forEach(x => { const b = P_RE.test(x.dataset.p) && boundsOf(x.dataset.p); if (!b) return;
-        x.min = b[0]; x.max = b[1]; x.title = `${b[0]}〜${b[1]}の数`; });
+        x.setAttribute('min', b[0]); x.setAttribute('max', b[1]); x.title = `${b[0]}〜${b[1]}の数`; });
     }
     if (p === 'race') { // 種族で堕落Pの数が変わる
       const box = $('#v-edit .corr'); if (box) box.outerHTML = corruptionBoxes(s);
@@ -1163,6 +1175,16 @@
   function clearToasts() { const list = $('#toasts'); if (!list) return; const now = Date.now();
     [...list.children].forEach(x => { if (!x.classList.contains('bad') && now - Number(x.dataset.t || 0) > 600) x.remove(); }); toastRoom(); }
   // 数値欄：マウスのホイールで値が変わらないように（フォーカス中にホイールを回したら、入力から外す）
+  // PCの数の欄（文字の欄）でも、↑↓キーで1ずつ増減できるように（type="number" と同じ手ざわり。Shift＋↑↓で10ずつ）
+  document.addEventListener('keydown', e => {
+    const el = e.target; if (!(e.key === 'ArrowUp' || e.key === 'ArrowDown') || !el.matches || !el.matches('input[data-numtxt]') || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const cur = Number(numStr(el.value)) || 0, lo = el.getAttribute('min'), hi = el.getAttribute('max');
+    let v = cur + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1);
+    if (lo !== null && lo !== '' && v < Number(lo)) v = Number(lo); if (hi !== null && hi !== '' && v > Number(hi)) v = Number(hi);
+    if (v === cur && el.value !== '') return;
+    el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   document.addEventListener('wheel', e => { const el = e.target; if (el.matches && el.matches('input[type=number]') && document.activeElement === el) el.blur(); }, { passive: true });
   document.addEventListener('toggle', e => { if (e.target.id === 'howd') S.howOpen = e.target.open; }, true);
 
@@ -1519,7 +1541,7 @@
             <div id="bBody" hidden>
               <div class="brow"><span class="lb" id="lbKind">判定の種類</span><div class="seg" role="group" aria-labelledby="lbKind"><button type="button" data-act="kind" data-kind="G" aria-pressed="true">通常判定</button><button type="button" data-act="kind" data-kind="GA" aria-pressed="false">戦闘判定</button></div></div>
               <div class="brow"><span class="lb" id="lbT">目標値</span><div class="seg" role="group" aria-labelledby="lbT" id="tSeg"></div></div>
-              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" type="number" step="1"${NUM_KB} aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><button class="btn sm" type="button" data-act="resetX" aria-label="増加を0に戻す">${I('rotate-ccw')}元に戻す</button><span class="msg" id="xTot" aria-live="polite"></span></div>
+              <div class="brow"><span class="lb" id="lbX">追加ダイス</span><div class="step" role="group" aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="-1" aria-label="1つ減らす">−</button><input id="xIn" class="stepin" ${NUM_T} step="1"${NUM_KB} aria-labelledby="lbX"><button type="button" data-act="step" data-step="x" data-d="1" aria-label="1つ増やす">＋</button></div><button class="btn sm" type="button" data-act="resetX" aria-label="増加を0に戻す">${I('rotate-ccw')}元に戻す</button><span class="msg" id="xTot" aria-live="polite"></span></div>
               <div class="brow"><span class="lb" id="lbM">修正値</span><div class="step" role="group" aria-labelledby="lbM"><button type="button" data-act="step" data-step="m" data-d="-1" aria-label="修正値を1下げる">−</button><output id="mOut" aria-live="polite"></output><button type="button" data-act="step" data-step="m" data-d="1" aria-label="修正値を1上げる">＋</button></div><button class="btn sm" type="button" data-act="reset" aria-label="修正値を0に戻す">${I('rotate-ccw')}元に戻す</button></div>
               <div id="dmg"></div>
               <div id="spellInfo"></div>
@@ -1527,7 +1549,7 @@
               <div class="brow"><button class="btn pri" type="button" data-act="cpCmd">${ICON.copy}コマンドをコピー</button><button class="btn sm" type="button" data-act="cpVar">${ICON.copy}変数の形でコピー</button></div>
               <p class="msg" id="cpMsg" role="status"></p>
               <div id="comboBox" class="combo" hidden>
-                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" type="number" min="0" step="1"${NUM_KB} placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="btn sm ghost-sp" aria-hidden="true">${I('rotate-ccw')}元に戻す</span><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
+                <div class="brow"><label class="lb" for="achIn" id="lbA">達成数</label><div class="step" role="group" aria-labelledby="lbA"><button type="button" data-act="step" data-step="a" data-d="-1" aria-label="達成数を1減らす">−</button><input id="achIn" class="stepin" ${NUM_T} min="0" step="1"${NUM_KB} placeholder="結果"><button type="button" data-act="step" data-step="a" data-d="1" aria-label="達成数を1増やす">＋</button></div><span class="btn sm ghost-sp" aria-hidden="true">${I('rotate-ccw')}元に戻す</span><span class="msg">ダイスボットの「成功」＋修正の数</span></div>
                 <dl class="cres" aria-live="polite"><div><dt>連撃増加値</dt><dd id="cbInc">—</dd></div><div><dt>闘技チット</dt><dd id="cbChit">—</dd></div><div><dt>ダメージ修正</dt><dd id="cbDmg">—</dd></div><div><dt>連撃回数</dt><dd id="cbN">—</dd></div></dl>
                 <p class="msg" id="cbNote"></p>
                 <div class="brow"><button type="button" class="btn sm" data-act="addInc" id="cbAdd" disabled>${I('plus')}次の連撃の増加に足す</button></div>
@@ -1625,10 +1647,10 @@
   }
   document.addEventListener('input', e => {
     if (e.target.id === 'rq') { S.r.q = e.target.value; renderChecks(); }
-    if (e.target.id === 'achIn') { const v = e.target.value.trim(); S.r.ach = v === '' ? '' : Math.max(0, parseInt(v, 10) || 0); renderBuilder(); }
+    if (e.target.id === 'achIn') { const v = numStr(e.target.value); S.r.ach = v === '' ? '' : Math.max(0, parseInt(v, 10) || 0); renderBuilder(); }
     if (e.target.id === 'xIn') { // 増加・追加ダイスを直接入力
       const c = curChecks().find(x => x.k === S.r.sel); if (!c) return;
-      const v = parseInt(e.target.value, 10); S.r.x = Number.isFinite(v) ? Math.max(Math.min(0, -c.dice), Math.min(30, v)) : 0; renderBuilder();
+      const v = parseInt(numStr(e.target.value), 10); S.r.x = Number.isFinite(v) ? Math.max(Math.min(0, -c.dice), Math.min(30, v)) : 0; renderBuilder();
     }
   });
 
