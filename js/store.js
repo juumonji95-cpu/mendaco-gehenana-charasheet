@@ -8,6 +8,10 @@
   const clampSlots = v => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(SLOTS_MAX, Math.max(SLOTS_MIN, x)) : SLOTS_DEFAULT; };
 
   const PORTRAIT_MAX = 6, PORTRAIT_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+  // 立ち絵の画像そのものは IndexedDB に置き、ブラウザ保存（localStorage）には「idb:キー」の目印だけを書く（容量のため）。
+  // 目印を読んでよいのは、このブラウザの保存データを読むときだけ（外から来たJSONやコードの目印は捨てる）
+  const REF = 'idb:', REF_RE = /^idb:p[0-9a-z]{6,40}$/;
+  let allowRef = false;
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   // 行の一覧（術技・武器など）：オブジェクトの行だけを残す。
   // セキュリティの作法：受け取ったデータに null や数が混ざっていると、画面を作るところで止まり、保存されたまま開けなくなるため
@@ -45,7 +49,7 @@
     // PCの色：自分で選んだ色（#rrggbb）だけを残す
     o.pcColor = /^#[0-9a-f]{6}$/i.test(String(x.pcColor || '')) ? String(x.pcColor).toLowerCase() : '';
     // 立ち絵：縮めた画像の data URL だけ（外の画像は読まない）。多くても PORTRAIT_MAX 枚
-    o.portraits = (Array.isArray(x.portraits) ? x.portraits : []).filter(q => q && typeof q.src === 'string' && PORTRAIT_RE.test(q.src)).slice(0, PORTRAIT_MAX)
+    o.portraits = (Array.isArray(x.portraits) ? x.portraits : []).filter(q => q && typeof q.src === 'string' && (PORTRAIT_RE.test(q.src) || (allowRef && REF_RE.test(q.src)))).slice(0, PORTRAIT_MAX)
       .map((q, i) => {
         // 差分の名前（「通常」など）と、窓に入れる位置・大きさ（数だけ。画像は切り抜かない）
         const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 10000) / 10000 : d; };
@@ -70,8 +74,11 @@
   // セキュリティの作法：控えファイルなど外から来た id に記号が混ざっていると、HTMLとして解釈されてスクリプトが動きうる（XSS）ため、作り直す
   const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
   const safeId = (v, prefix) => (typeof v === 'string' && ID_RE.test(v) ? v : prefix + newId().slice(1));
+  // 保管庫：卓に入れていないキャラシの棚。キャラシの table が 'vault' のもの（人数の上限なし。卓としては数えない）
+  const VAULT = 'vault';
   function newTable(o = {}) {
-    return { id: safeId(o.id, 't'), name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
+    const tid = safeId(o.id, 't');
+    return { id: tid === VAULT ? 't' + newId().slice(1) : tid, name: String(o.name ?? 'ドキサバ'), scenario: String(o.scenario ?? DEFAULT_SCENARIO),
       slots: clampSlots(o.slots ?? SLOTS_DEFAULT), startMoney: Math.max(0, Number(o.startMoney ?? D.START_MONEY) || 0),
       gm: (Array.isArray(o.gm) ? o.gm : []).filter(e => e && e.id).map(e => ({ id: safeId(e.id, 'g'), addedAt: Math.max(0, Number(e.addedAt) || 0), data: normalize(e.data) })) };
   }
@@ -84,7 +91,7 @@
     const first = tables[0].id, ids = new Set(tables.map(t => t.id));
     const tRef = v => tMap.get(v) || v;
     const sheets = (Array.isArray(db.sheets) ? db.sheets : []).filter(e => e && e.id)
-      .map(e => { const id = safeId(e.id, 's'); if (!sMap.has(e.id)) sMap.set(e.id, id); return { id, updatedAt: Math.max(0, Number(e.updatedAt) || 0), table: ids.has(tRef(e.table)) ? tRef(e.table) : first, data: normalize(e.data) }; });
+      .map(e => { const id = safeId(e.id, 's'); if (!sMap.has(e.id)) sMap.set(e.id, id); return { id, updatedAt: Math.max(0, Number(e.updatedAt) || 0), table: e.table === VAULT ? VAULT : ids.has(tRef(e.table)) ? tRef(e.table) : first, data: normalize(e.data) }; });
     // PCの色（PC番号）が「なし」のキャラシには、卓の中で作った順に、空いている番号（PC1ピンク・PC2青・PC3緑…）をつける
     tables.forEach(t => {
       const L = sheets.filter(e => e.table === t.id), used = new Set(L.map(e => String(e.data.pcNo || '')).filter(Boolean));
@@ -101,15 +108,96 @@
   function load() {
     try {
       const raw = root.localStorage && root.localStorage.getItem(KEY);
+      allowRef = true;
       return Object.assign(shape(raw ? JSON.parse(raw) || {} : {}), { ok: true });
     } catch (e) {
       return Object.assign(shape({}), { ok: false });
-    }
+    } finally { allowRef = false; }
   }
   function save(db) {
-    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current, backupAt: db.backupAt || 0, backupSnooze: db.backupSnooze || 0 })); return true; }
+    seenSrc = new Set();
+    try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current, backupAt: db.backupAt || 0, backupSnooze: db.backupSnooze || 0 }, refReplacer)); return true; }
     catch (e) { return false; }
+    finally {
+      // 画像のキーの覚え書きから、もう使っていない画像（消した・差し替えた立ち絵）を外す。大きな文字列をいつまでも抱えないように
+      // （置いている途中の画像は残す。置き終わったときに目印へ置きかえるため）
+      const pend = new Set(pending.keys());
+      keyCache.forEach((k, src) => { if (!seenSrc.has(src) && !pend.has(k)) keyCache.delete(src); });
+      seenSrc = null;
+    }
   }
+
+  // ---- 立ち絵の置き場（IndexedDB「dh-charasheet-img」）。画像の中身から作ったキーで1枚ずつ置く（同じ画像は1つにまとまる）
+  const SWEEP_KEY = 'dh-img-sweep-at', IMG_DB = 'dh-charasheet-img', IMG_STORE = 'img', IMG_KEEP = 24 * 60 * 60 * 1000;
+  const keyCache = new Map(), stored = new Set(), pending = new Map();
+  let idbP = null, onStored = null;
+  // 画像の文字列から、短いキー（p＋36進数）を作る。2つの32ビットのハッシュと長さで、別の画像と重ならないようにする
+  function imgKey(src) {
+    let k = keyCache.get(src); if (k) return k;
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < src.length; i++) { const c = src.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519) ^ (h2 >>> 13); }
+    k = 'p' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + src.length.toString(36);
+    keyCache.set(src, k); return k;
+  }
+  function idb() {
+    if (!idbP) idbP = new Promise((res, rej) => {
+      try { const r = root.indexedDB.open(IMG_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(IMG_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); }
+      catch (e) { rej(e); }
+    });
+    return idbP;
+  }
+  // 1つの取引でまとめて読む・書く
+  const imgTx = (mode, fn) => idb().then(d => new Promise((res, rej) => {
+    const t = d.transaction(IMG_STORE, mode), out = fn(t.objectStore(IMG_STORE));
+    t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error || new Error('abort'));
+  }));
+  // 画像を置く。置けたらキーを返す（置けない環境では失敗する。そのときは localStorage に直接入れたまま）
+  function putImage(src) {
+    const k = imgKey(src); if (stored.has(k)) return Promise.resolve(k);
+    if (!pending.has(k)) pending.set(k, imgTx('readwrite', st => { st.put({ src, at: Date.now() }, k); })
+      .then(() => { stored.add(k); pending.delete(k); if (onStored) onStored(k); return k; }, e => { pending.delete(k); throw e; }));
+    return pending.get(k);
+  }
+  // 保存するとき：IndexedDB に置けた立ち絵は目印に置きかえる。まだのものは、そのまま入れておき、裏で置く（置けたら onStored で保存し直す）
+  let seenSrc = null;
+  function refReplacer(k, v) {
+    if (k !== 'src' || typeof v !== 'string' || !v.startsWith('data:image/')) return v;
+    const key = imgKey(v); if (seenSrc) seenSrc.add(v);
+    if (stored.has(key)) return REF + key;
+    putImage(v).catch(() => {});
+    return v;
+  }
+  // 読み込んだあと：目印を IndexedDB の画像に戻す。見つからない目印は、そのまま残す（消さない）。戻せなかった数を返す
+  async function hydrate(db) {
+    const refs = [];
+    const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (isObj(o)) Object.keys(o).forEach(k => { const v = o[k]; if (k === 'src' && typeof v === 'string' && REF_RE.test(v)) refs.push(o); else if (v && typeof v === 'object') walk(v); }); };
+    walk(db.sheets); walk(db.tables);
+    if (!refs.length) return 0;
+    let got = new Map();
+    try {
+      const keys = [...new Set(refs.map(o => o.src.slice(REF.length)))];
+      got = await imgTx('readonly', st => { const m = new Map(); keys.forEach(k => { const r = st.get(k); r.onsuccess = () => { if (r.result && typeof r.result.src === 'string') m.set(k, r.result.src); }; }); return m; });
+    } catch (e) { return refs.length; }
+    let miss = 0;
+    refs.forEach(o => { const k = o.src.slice(REF.length), v = got.get(k); if (v && PORTRAIT_RE.test(v)) { o.src = v; keyCache.set(v, k); stored.add(k); } else miss++; });
+    return miss;
+  }
+  // 読み出せていない目印の数（書き出す前の知らせ・編集画面の知らせ用）
+  function countRefs(x) { let n = 0; const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (isObj(o)) Object.keys(o).forEach(k => { const v = o[k]; if (k === 'src' && typeof v === 'string' && v.startsWith(REF)) n++; else if (v && typeof v === 'object') walk(v); }); }; walk(x); return n; }
+  // 使われなくなった画像を片づける（1日より前に置いたもので、どのキャラシにも使われていないもの）
+  async function sweepImages(db) {
+    try {
+      const used = new Set(); const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (isObj(o)) Object.keys(o).forEach(k => { const v = o[k]; if (k === 'src' && typeof v === 'string') { if (v.startsWith(REF)) used.add(v.slice(REF.length)); else if (v.startsWith('data:image/')) used.add(imgKey(v)); } else if (v && typeof v === 'object') walk(v); }); };
+      walk(db.sheets); walk(db.tables);
+      // ほかのタブが保存した分も、使っているものに数える（手元のデータだけでは、ほかのタブの立ち絵が見えないため）
+      try { const raw = root.localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); walk(j.sheets); walk(j.tables); } } catch (e) { return 0; }
+      // 片づけは1日に1回まで（複数のタブが同時に片づけないように）
+      const now = Date.now();
+      try { const last = Number(root.localStorage.getItem(SWEEP_KEY)) || 0; if (now - last < IMG_KEEP) return 0; root.localStorage.setItem(SWEEP_KEY, String(now)); } catch (e) { return 0; }
+      return await imgTx('readwrite', st => { let n = 0; const c = st.openCursor(); c.onsuccess = () => { const cur = c.result; if (!cur) return; if (!used.has(cur.key) && now - ((cur.value && cur.value.at) || 0) > IMG_KEEP) { cur.delete(); n++; stored.delete(cur.key); } cur.continue(); }; return { get n() { return n; } }; }).then(r => r.n);
+    } catch (e) { return 0; }
+  }
+  const setOnStored = fn => { onStored = fn; };
 
   // ---- キャラシコード：JSON → deflate → 漢字に詰める（DH2:）。URLに入れるときは Base64URL（DH1:）。圧縮できない環境では DH0:。読むときは DH0・DH1・DH2 のどれも読める
   const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -183,9 +271,12 @@
 
   // ---- JSONファイル：1人分 {app, version, sheet} または複数 {app, version, sheets:[...]}
   const APP = 'deadheat-charasheet';
+  // 書き出すときは、読み出せなかった立ち絵の目印（idb:）を外す。目印はほかのブラウザでは意味がなく、読み込むときも捨てるため
+  // （ファイルの中身を正直にする。何枚外したかは countRefs で数えて知らせる）
+  const dropRefs = (k, v) => (k === 'portraits' && Array.isArray(v) ? v.filter(q => !(q && typeof q.src === 'string' && q.src.startsWith(REF))) : v);
   const toJson = sheets => JSON.stringify(Array.isArray(sheets)
     ? { app: APP, version: 1, sheets: sheets.map(normalize) }
-    : { app: APP, version: 1, sheet: normalize(sheets) }, null, 2);
+    : { app: APP, version: 1, sheet: normalize(sheets) }, dropRefs, 2);
   function fromJson(text) {
     const j = JSON.parse(text);
     if (isBackupObj(j)) throw new Error('まるごと控えのファイルです。「JSONファイルを選ぶ」から読み込んでください');
@@ -198,7 +289,7 @@
 
   // ---- まるごと控え：すべての卓・キャラシ・GM画面の並びを1つのJSONに。ブラウザのデータが消えたときに戻すためのもの
   const isBackupObj = j => isObj(j) && j.app === APP && j.kind === 'backup' && Array.isArray(j.sheets);
-  const toBackup = (db, now = Date.now()) => JSON.stringify({ app: APP, kind: 'backup', version: 1, savedAt: now, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current }, null, 2);
+  const toBackup = (db, now = Date.now()) => JSON.stringify({ app: APP, kind: 'backup', version: 1, savedAt: now, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current }, dropRefs, 2);
   // まるごと控えなら、今の形にそろえた中身を返す。ほかのJSONなら null
   function parseBackup(text) {
     let j; try { j = JSON.parse(text); } catch (e) { return null; }
@@ -218,7 +309,7 @@
     const sIds = new Set(db.sheets.map(e => e.id)), wasEmpty = !db.sheets.length;
     b.sheets.forEach(e => {
       if (sIds.has(e.id)) { r.same++; return; }
-      db.sheets.push(Object.assign({}, e, { table: tIds.has(e.table) ? e.table : db.table })); sIds.add(e.id); r.sheets++;
+      db.sheets.push(Object.assign({}, e, { table: e.table === VAULT || tIds.has(e.table) ? e.table : db.table })); sIds.add(e.id); r.sheets++;
     });
     // からっぽのブラウザに戻したときは、控えを取ったときに開いていた卓とキャラシを開く
     if (wasEmpty && r.sheets) { if (tIds.has(b.table)) db.table = b.table; db.current = sIds.has(b.current) ? b.current : null; }
@@ -269,7 +360,7 @@
   const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
   const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; let c = ''; try { c = decodeURIComponent(h.slice(URL_KEY.length)); } catch (e) { return ''; } return /^(DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+)$/.test(c) ? c : ''; };
 
-  const API = { PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
+  const API = { VAULT, countRefs, putImage, hydrate, sweepImages, setOnStored, imgKey, PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);

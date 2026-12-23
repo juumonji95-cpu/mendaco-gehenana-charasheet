@@ -10,7 +10,7 @@
   const hexOk = v => /^#[0-9a-f]{6}$/i.test(String(v || ''));
   const pcc = s => (s && hexOk(s.pcColor) ? s.pcColor : PCC[s && s.pcNo] || PCC['']);
   // 立ち絵（選んでいる1枚）。版の履歴とくらべるときは、立ち絵を外す（大きいので）
-  const face = s => (s && Array.isArray(s.portraits) && s.portraits.length ? (s.portraits[s.portraitIndex | 0] || s.portraits[0]).src : '');
+  const face = s => (s && Array.isArray(s.portraits) && s.portraits.length ? (s.portraits[s.portraitIndex | 0] || s.portraits[0]).src : '').replace(/^(?!data:).*/s, '');
   const jj = d => JSON.stringify(d, (k, v) => (k === 'portraits' ? undefined : v));
   // 卓：今の卓と、その卓のキャラシ
   const tbl = () => S.db.tables.find(t => t.id === S.db.table) || S.db.tables[0];
@@ -31,6 +31,9 @@
   // GM画面のPCの色：PC番号があればその色、なければ並び順
   const gmColor = (s, i) => (hexOk(s.pcColor) ? s.pcColor : s.pcNo ? PCC[s.pcNo] : PCC[(i % 5) + 1]);
   const entry = () => S.db.sheets.find(e => e.id === S.db.current) || null;
+  // 保管庫：卓に入れていないキャラシの棚（人数の上限なし）
+  const vSheets = () => S.db.sheets.filter(e => e.table === ST.VAULT);
+  S.vq = ''; S.vr = ''; S.vs = 'upd';
   const sh = () => (entry() || {}).data;
 
   // ---- 保存
@@ -42,6 +45,18 @@
   S.hist = ST.loadHistory(new Set(S.db.sheets.map(e => e.id)));
   const snapSaved = () => { S.savedJ = new Map(S.db.sheets.map(e => [e.id, { j: jj(e.data), at: e.updatedAt }])); };
   snapSaved();
+  // 立ち絵：保存データには IndexedDB の目印だけが入っているので、画像を取り出して戻す。戻ったら、見えている画面を描き直す
+  // 画像を IndexedDB に置けたら、目印に置きかえた形で保存し直す（容量を空けるため。少しまとめてから）
+  let reSaveT = null;
+  ST.setOnStored(() => { clearTimeout(reSaveT); reSaveT = setTimeout(() => { if (!S.saveT) ST.save(S.db); }, 300); });
+  function hydrateDb(db) {
+    return ST.hydrate(db).then(miss => { if (db !== S.db) return; if (miss) console.warn('立ち絵の一部を読み出せませんでした', miss); return miss; }, () => 0);
+  }
+  S.ready = hydrateDb(S.db).then(() => {
+    if (S.view && $('#v-' + S.view)?.innerHTML) { $('#v-' + S.view).innerHTML = ''; route(); }
+    ST.save(S.db); // 古い保存データ（立ち絵がそのまま入っている）を、目印の形へ移す
+    setTimeout(() => ST.sweepImages(S.db), 5000);
+  });
   function trackHistory() {
     const now = Date.now(); let changed = false;
     S.db.sheets.forEach(e => { const j = jj(e.data), prev = S.savedJ.get(e.id);
@@ -179,6 +194,7 @@
         <button type="button" class="btn" data-act="porAdd"${L.length >= max ? ' disabled' : ''}>${I('image-plus')}${L.length ? '差分を足す' : '立ち絵を足す'}</button>
         ${q ? `<button type="button" class="btn" data-act="porEdit">${I('move')}位置と大きさ</button>` : ''}
         ${L.length > 1 ? `<div class="porlist" role="radiogroup" aria-label="キャラカードに使う立ち絵">${L.map((x, i) => `<label class="porth" title="${esc(porName(x, i))}" style="--pc:${pcc(s)}"><input type="radio" name="porpick" value="${i}" data-por-pick${i === cur ? ' checked' : ''} aria-label="${esc(porName(x, i))}の立ち絵を使う">${archSvg(x, 'porclip-t' + i)}</label>`).join('')}</div>` : ''}
+        ${L.some(x => !String(x.src).startsWith('data:')) ? `<p class="msg bad" role="status">${I('circle-x')}画像を読み出せない立ち絵があります。消して入れ直してください（書き出すファイルには入りません）</p>` : ''}
         <p class="hint">${q ? '立ち絵を押すと、位置と大きさを変えられます' : 'キャラカードの窓に入ります'}</p>
       </div>`;
   }
@@ -197,6 +213,9 @@
       const file = t.files[0], mode = porMode; t.value = '';
       const s = sh(); if (!s) return;
       let src, a; try { src = await DH_PORTRAIT.shrink(file); a = await DH_PORTRAIT.aspect(src); } catch (err) { toast(err && err.message || '画像を読めませんでした', { kind: 'bad' }); return; }
+      if (sh() !== s) return;
+      // 先に IndexedDB へ置く（置けたら、ブラウザ保存には目印だけが入るので、容量がいっぱいになりにくい）
+      try { await ST.putImage(src); } catch (err) { /* 置けない環境では、これまでどおりブラウザ保存に直接入れる */ }
       if (sh() !== s) return;
       const frameDef = a > 0 ? { a, x: 0, y: 0, z: 1 } : {};
       if (mode === 'replace' && s.portraits.length) {
@@ -339,7 +358,7 @@
   async function peOpen() {
     const s = sh(); if (!s || !s.portraits.length) return; const d = peEnsure();
     // 前の版で足した立ち絵は、画像の比を調べてから位置と大きさを使えるようにする
-    await Promise.all(s.portraits.filter(q => !(q.a > 0)).map(async q => { const a = await DH_PORTRAIT.aspect(q.src); if (a > 0) Object.assign(q, { a, x: 0, y: 0, z: 1 }); }));
+    await Promise.all(s.portraits.filter(q => !(q.a > 0) && q.src.startsWith('data:')).map(async q => { const a = await DH_PORTRAIT.aspect(q.src); if (a > 0) Object.assign(q, { a, x: 0, y: 0, z: 1 }); }));
     peRender(); if (!d.open) d.showModal(); d.querySelector('.pe-stage').focus();
   }
 
@@ -864,6 +883,39 @@
   }
   try { navigator.storage?.persisted?.().then(v => { S.persisted = !!v; }).catch(() => {}); } catch (e) { /* なくても動く */ }
 
+  // ---- 保管庫の棚：名前・PL名で探す、種族でしぼる、並べかえる
+  function vaultRows() {
+    const q = S.vq.trim().toLowerCase(), all = vSheets();
+    const L = all.filter(e => (!S.vr || (e.data.race || '') === S.vr) && (!q || [e.data.name, e.data.pl, e.data.memo].some(v => String(v || '').toLowerCase().includes(q))));
+    const key = { upd: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0), name: (a, b) => short(a.data.name).localeCompare(short(b.data.name), 'ja'), made: (a, b) => all.indexOf(a) - all.indexOf(b) }[S.vs] || (() => 0);
+    L.sort(key);
+    const full = room() === 0;
+    $('#vaultN') && ($('#vaultN').textContent = L.length === all.length ? '' : `${all.length}人中 ${L.length}人を表示`);
+    if (!L.length) return `<p class="msg">${all.length ? '条件に合うキャラクターシートがありません。' : ''}</p>`;
+    return L.map(e => { const s = e.data, r = C.calc(s), id = esc(e.id);
+      return `<li class="vrow" style="--pc:${pcc(s)}">${face(s) ? `<img class="csface" src="${esc(face(s))}" alt="">` : `<i class="pcdot" aria-hidden="true"></i>`}
+        <div class="vtx"><b id="vn-${id}">${esc(short(s.name) || '名前なし')}</b><span class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal].filter(Boolean).map(esc).join('・')}</span></div>
+        <div class="row"><button type="button" class="btn" data-act="fromVault" data-id="${id}" aria-describedby="vn-${id}"${full ? ' aria-disabled="true" title="今の卓は人数いっぱいです"' : ''}>${I('arrow-up')}今の卓へ出す</button><button type="button" class="btn" data-act="open" data-id="${id}" aria-describedby="vn-${id}">${I('pencil')}開く</button><button type="button" class="btn more" popovertarget="vm-${id}" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作">${I('ellipsis')}</button></div>
+        <div class="menu" id="vm-${id}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${id}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="json" data-id="${id}">${ICON.dl}JSONで保存</button><button type="button" class="danger" data-act="remove" data-id="${id}">${ICON.del}削除</button></div></li>`; }).join('');
+  }
+  function vaultSec() {
+    const all = vSheets(), races = [...new Set(all.map(e => e.data.race || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
+    if (S.vr && !races.includes(S.vr)) S.vr = '';
+    return `<section class="ssec mb16" id="vault" aria-labelledby="vault-h"${S.nt ? ' hidden' : ''}>
+      <div class="shead"><h3 id="vault-h" tabindex="-1">${I('archive')}<span>保管庫</span><small class="tag count">${all.length}人</small></h3></div>
+      <p class="lead">卓に入れていないキャラクターシートの棚です。人数の上限はありません。卓のキャラシは、カードの「…」→「保管庫へしまう」で入れられます。</p>
+      ${all.length ? `<div class="vtools row">
+        <label class="fld vq"><span>名前・PL名で探す</span><input id="vq" type="search" value="${esc(S.vq)}" autocomplete="off"></label>
+        ${races.length > 1 ? `<label class="fld"><span>種族</span><select id="vr"><option value="">すべて</option>${races.map(x => `<option${x === S.vr ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}
+        <label class="fld"><span>並び順</span><select id="vs">${[['upd', '更新が新しい順'], ['name', '名前順'], ['made', 'しまった順']].map(([v, t]) => `<option value="${v}"${v === S.vs ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <p class="msg" id="vaultN" role="status"></p></div>
+      <ul class="vlist" id="vaultList">${vaultRows()}</ul>` : ''}
+    </section>`;
+  }
+  const redrawVault = () => { const el = $('#vaultList'); if (el) el.innerHTML = vaultRows(); };
+  document.addEventListener('input', e => { if (e.target.id === 'vq') { S.vq = e.target.value; redrawVault(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'vr') { S.vr = e.target.value; redrawVault(); } if (e.target.id === 'vs') { S.vs = e.target.value; redrawVault(); } });
+
   function renderList() {
     requestAnimationFrame(measureSticky);
     $('#v-gm').innerHTML = ''; // 卓の帯は一覧とGM画面の両方にあるので、同じidが2つにならないよう片方は空にする
@@ -886,12 +938,13 @@
       ${L.length ? `<div class="cards">${L.map(e => { const s = e.data, r = C.calc(s); return `<article class="cs ${e.id === S.db.current ? 'cur' : ''}" style="--pc:${pcc(s)}" aria-labelledby="cs-${esc(e.id)}">        <h3 id="cs-${esc(e.id)}">${face(s) ? `<img class="csface" src="${esc(face(s))}" alt="">` : ''}<i class="pcdot" style="--pc:${pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h3>
         <div class="meta">${[s.pl && 'PL ' + s.pl, s.race || '種族未選択', '総ランク ' + r.rankTotal, e.updatedAt && '更新 ' + when(e.updatedAt)].filter(Boolean).map(esc).join('・')}</div>
         <div class="row"><button type="button" class="btn" data-act="open" data-id="${esc(e.id)}">${I('pencil')}編集する</button><button type="button" class="btn" data-act="openRoll" data-id="${esc(e.id)}">${I('dice-5')}判定</button><button type="button" class="btn more" popovertarget="mn-${esc(e.id)}" aria-label="ほかの操作：キャラシコード・URL・テキスト・JSON・複製・削除" title="キャラシコード・URL・テキスト・JSON・複製・削除">${I('ellipsis')}</button><span class="msg" role="status" data-msg="${esc(e.id)}"></span></div>
-        <div class="menu" id="mn-${esc(e.id)}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${esc(e.id)}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${esc(e.id)}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${esc(e.id)}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${esc(e.id)}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${esc(e.id)}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" class="danger" data-act="remove" data-id="${esc(e.id)}">${ICON.del}削除</button></div>
+        <div class="menu" id="mn-${esc(e.id)}" popover role="group" aria-label="${esc(short(s.name) || '名前なし')}のほかの操作"><button type="button" data-act="code" data-id="${esc(e.id)}">${ICON.copy}キャラシコードをコピー</button><button type="button" data-act="url" data-id="${esc(e.id)}">${I('link')}URLをコピー</button><button type="button" data-act="text" data-id="${esc(e.id)}">${I('file-text')}テキストでコピー</button><button type="button" data-act="json" data-id="${esc(e.id)}">${ICON.dl}JSONで保存</button><button type="button" data-act="dup" data-id="${esc(e.id)}"${full ? ' disabled' : ''}>${I('user-plus')}複製</button><button type="button" data-act="toVault" data-id="${esc(e.id)}">${I('archive')}保管庫へしまう</button><button type="button" class="danger" data-act="remove" data-id="${esc(e.id)}">${ICON.del}削除</button></div>
         ${S.db.tables.length > 1 ? `<label class="fld mt6"><span>別の卓へ移す</span><select data-move="${esc(e.id)}"><option value="">移す先を選ぶ</option>${S.db.tables.filter(t => t.id !== tbl().id).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}</article>`; }).join('')}</div>`
         : `<div class="emptybox"><p class="big">${I('scroll-text')}この卓には、まだキャラクターシートがありません</p>
             <p class="msg">ここで新しく作るか、前に書き出したキャラシコード・JSONから読み込みます。${S.db.tables.length > 1 ? 'ほかの卓のキャラクターシートは、上の「今の卓」を切り替えると見られます。' : ''}</p>
             <div class="row mt12">${newBtn()}<button type="button" class="btn" data-act="jumpImport">${I('upload')}キャラシコード・JSONから読み込む</button></div></div>`}
       </section>
+      ${vaultSec()}
       <section class="ssec stepsec${cur(3)} mb16" id="step-3" aria-labelledby="xsec-h"${S.nt ? ' hidden' : ''}>
         <div class="shead"><h3 id="xsec-h" tabindex="-1"><span class="stepno" aria-hidden="true">3</span>GMに渡す・控えを取る・読み込む</h3></div>
         <p class="lead">GMには、下のボタンでコピーしたキャラシコードを、Discordなどで送ってください。キャラクターシートはこのブラウザに自動で保存され、ほかの人には見えません。ブラウザのデータを消すと消えるので、ときどき下の「まるごと控えを保存」で控えを取っておいてください。</p>
@@ -914,6 +967,7 @@
           <p class="lead mt10">今の卓（${esc(tbl().name)}）のキャラシだけを1つのJSONにするときは、こちら。別のPCに移すときや、GMにまとめて渡すときに。</p>
           <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}今の卓の全員分をJSONで保存</button></div>
       </div></section>`;
+    if (S.vq || S.vr) redrawVault(); // しぼりこみ中は、表示している人数も出す
   }
 
   // ---- 画面の切り替え
@@ -1135,6 +1189,8 @@
     const m = $('#inMsg'); if (m) { m.textContent = ''; m.classList.remove('bad'); }
     toast(msg);
   }
+  // 書き出したファイルに入れられなかった立ち絵があれば知らせる（読み出せなかった画像は、書き出すときに外している）
+  const refWarn = x => { const n = ST.countRefs(x); if (n) toast(`立ち絵${n}枚は、このブラウザから画像を読み出せなかったので、ファイルに入っていません。編集画面の立ち絵の欄を見てください`, { kind: 'bad', ms: 12000 }); };
   const fail = (err, el) => { el = el || $('#inMsg'); toast('読み込めませんでした', { kind: 'bad' }); if (el) { el.textContent = '読み込めませんでした：' + (err && err.message || err); el.classList.add('bad'); } };
 
   document.addEventListener('click', async e => {
@@ -1285,6 +1341,24 @@
       }
       case 'gmClear': { const t = tbl(), was = t.gm, tab = S.gmTab; t.gm = []; S.gmTab = null; saveNow(); renderGm();
         toast('GM画面のPCを全員外しました（PLのキャラシそのものは消えていません）', { ms: 10000, undo: () => { if (t.gm.length) return; t.gm = was; S.gmTab = tab; saveNow(); renderGm(); } }); return; }
+      case 'toVault': {
+        if (!target || target.table === ST.VAULT) return;
+        const from = target.table, wasCur = S.db.current === target.id; target.table = ST.VAULT;
+        if (wasCur) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
+        saveNow(); renderList(); navRender(); $('#vault h3')?.focus({ preventScroll: true });
+        toast(`「${nm(target.data.name)}」を保管庫へしまいました`, { undo: () => { if (target.table !== ST.VAULT) return; target.table = from; if (wasCur) S.db.current = target.id; saveNow(); renderList(); navRender(); } });
+        return;
+      }
+      case 'fromVault': {
+        if (!target || target.table !== ST.VAULT) return;
+        if (!room()) { toast(`「${tbl().name}」は人数いっぱいです（PC ${tbl().slots}人）。「卓の設定を変える」で人数を増やすか、ほかのキャラシを保管庫へしまってから出してください`); return; }
+        const oldNo = target.data.pcNo, used = new Set(tSheets().map(e => String(e.data.pcNo || '')));
+        if (!oldNo || used.has(String(oldNo))) target.data.pcNo = nextPcNo(); // PCの色が重なるときは、空いている色に
+        target.table = tbl().id; target.updatedAt = Date.now();
+        saveNow(); renderList(); navRender(); $(`#v-list [data-act="open"][data-id="${CSS.escape(target.id)}"]`)?.focus();
+        toast(`「${nm(target.data.name)}」を「${tbl().name}」へ出しました`, { undo: () => { if (target.table === ST.VAULT) return; target.table = ST.VAULT; target.data.pcNo = oldNo; if (S.db.current === target.id) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; } saveNow(); renderList(); navRender(); } });
+        return;
+      }
       case 'dup': {
         if (!room()) return;
         const copyData = ST.normalize(JSON.parse(JSON.stringify(target.data))); copyData.name = (copyData.name || '名前なし') + '（コピー）'; copyData.pcNo = nextPcNo();
@@ -1341,15 +1415,16 @@
       case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], ''); go('gm'); return; }
       case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data)); return;
-      case 'json': if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); } return;
-      case 'jsonAll': { const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); return; }
+      case 'json': await S.ready; if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); refWarn(target.data); } return;
+      case 'jsonAll': { await S.ready; const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); refWarn(tSheets().map(x => x.data)); return; }
       case 'backup': {
         if (!S.db.sheets.length) return;
+        await S.ready;
         const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
         try { download(`十文字版CS_まるごと控え_${ymd}`, ST.toBackup(S.db)); }
         catch (err) { toast('控えを保存できませんでした', { kind: 'bad' }); return; }
         S.db.backupAt = Date.now(); S.db.backupSnooze = 0; await askPersist(); saveNow(); renderList();
-        toast(`まるごと控えを保存しました（卓${S.db.tables.length}つ・キャラシ${S.db.sheets.length}人分）`); return;
+        toast(`まるごと控えを保存しました（卓${S.db.tables.length}つ・キャラシ${S.db.sheets.length}人分）`); refWarn(S.db.sheets.map(x => x.data)); return;
       }
       case 'bkLater': S.db.backupSnooze = Date.now() + BACKUP_EVERY; saveNow(); renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'pickFile': $('#inFile').click(); return;
@@ -1668,6 +1743,7 @@
     clearTimeout(S.saveT); S.saveT = null;
     const cur = S.db.current, table = S.db.table;
     S.db = ST.load(); S.hist = ST.loadHistory(new Set(S.db.sheets.map(x => x.id))); snapSaved();
+    const db = S.db; S.ready = hydrateDb(db).then(() => { if (db === S.db) { ['list', 'edit', 'roll', 'gm'].forEach(v => { $('#v-' + v).innerHTML = ''; }); route(); } });
     if (S.db.sheets.some(x => x.id === cur)) S.db.current = cur;
     if (S.db.tables.some(x => x.id === table)) S.db.table = table;
     ['list', 'edit', 'roll', 'gm'].forEach(v => { if (v !== S.view) $('#v-' + v).innerHTML = ''; });
