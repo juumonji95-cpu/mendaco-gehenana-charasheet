@@ -721,10 +721,12 @@
   function refreshLists() {
     const s = sh();
     // 成長の記録の「一般技能」：一般技能を足したり名前を変えたりしたら、その場で選択肢に入れる（欄は作り直さない）
+    const o = s ? growthSkillOpts(s) : null;
     if (s) $$('#v-edit select[data-p^="growth."][data-p$=".skill"]').forEach(el => {
-      const v = getP(s, el.dataset.p) || '', o = growthSkillOpts(s);
-      const html = (v && !o.some(x => x[0] === v) ? [...o, [v, v]] : o).map(([val, t]) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
-      if (el.innerHTML !== html) el.innerHTML = html;
+      // 選択肢の並びが前と同じなら何もしない（成長が多いと、欄ごとに作り直すだけで重くなるため。innerHTML を読んで比べるのも重い）
+      const v = getP(s, el.dataset.p) || '', L = (v && !o.some(x => x[0] === v) ? [...o, [v, v]] : o), sig = L.map(x => x[0]).join('\n');
+      if (el._sig === sig) { if (el.value !== v) el.value = v; return; }
+      el.innerHTML = L.map(([val, t]) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`).join(''); el._sig = sig;
     });
     const opts = L => L.map(n => `<option value="${esc(n)}">`).join('');
     $('#dl-arts').innerHTML = opts(D.ARTS);
@@ -980,9 +982,11 @@
     const NAVICON = { list: 'users', edit: 'pencil', roll: 'dice-5', gm: 'crown' };
     const miss = s ? missingOf(s) : [];
     const badge = v => (v === 'edit' && miss.length ? `<span class="nbadge" aria-hidden="true">${miss.length}</span><span class="sr">（まだ入っていない所 ${miss.length}つ）</span>` : '');
-    $('#nav').innerHTML = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${pcc(s)}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
+    const navHtml = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${pcc(s)}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
+    // 中身が前と同じなら、描き直さない（はみ出しを調べると画面全体の配置の計算が走り、入力のたびだと重いため）
+    const nv = $('#nav'); if (nv._html === navHtml) return; nv.innerHTML = navHtml; nv._html = navHtml;
     // はみ出したタブがあることを、右端をぼかして知らせる
-    const nv = $('#nav'); nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
+    nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
     // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
     if (nv.scrollWidth > nv.clientWidth + 2) { const a = nv.querySelector('[aria-current]'); if (a) nv.scrollLeft = Math.max(0, a.offsetLeft - (nv.clientWidth - a.offsetWidth) / 2); }
   }
@@ -1094,7 +1098,9 @@
     el.textContent = txt;
     // 初めて描くとき（空・「—」）や、動きを減らす設定では光らせない
     if (!before || before === '—' || reduceMotion() || !el.isConnected) return;
-    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    // 光らせ直しは、次のフレームでクラスをつけ直す（offsetWidth を読むと、そのたびに画面全体の配置を計算し直して重くなるため）
+    el.classList.remove('bump'); cancelAnimationFrame(el._bumpF);
+    el._bumpF = requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('bump')));
     clearTimeout(el._bumpT); el._bumpT = setTimeout(() => el.classList.remove('bump'), 700);
   }
 
