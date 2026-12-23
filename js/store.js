@@ -115,12 +115,20 @@
     } finally { allowRef = false; }
   }
   function save(db) {
+    seenSrc = new Set();
     try { root.localStorage.setItem(KEY, JSON.stringify({ v: 2, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current, backupAt: db.backupAt || 0, backupSnooze: db.backupSnooze || 0 }, refReplacer)); return true; }
     catch (e) { return false; }
+    finally {
+      // 画像のキーの覚え書きから、もう使っていない画像（消した・差し替えた立ち絵）を外す。大きな文字列をいつまでも抱えないように
+      // （置いている途中の画像は残す。置き終わったときに目印へ置きかえるため）
+      const pend = new Set(pending.keys());
+      keyCache.forEach((k, src) => { if (!seenSrc.has(src) && !pend.has(k)) keyCache.delete(src); });
+      seenSrc = null;
+    }
   }
 
   // ---- 立ち絵の置き場（IndexedDB「dh-charasheet-img」）。画像の中身から作ったキーで1枚ずつ置く（同じ画像は1つにまとまる）
-  const IMG_DB = 'dh-charasheet-img', IMG_STORE = 'img', IMG_KEEP = 24 * 60 * 60 * 1000;
+  const SWEEP_KEY = 'dh-img-sweep-at', IMG_DB = 'dh-charasheet-img', IMG_STORE = 'img', IMG_KEEP = 24 * 60 * 60 * 1000;
   const keyCache = new Map(), stored = new Set(), pending = new Map();
   let idbP = null, onStored = null;
   // 画像の文字列から、短いキー（p＋36進数）を作る。2つの32ビットのハッシュと長さで、別の画像と重ならないようにする
@@ -151,9 +159,10 @@
     return pending.get(k);
   }
   // 保存するとき：IndexedDB に置けた立ち絵は目印に置きかえる。まだのものは、そのまま入れておき、裏で置く（置けたら onStored で保存し直す）
+  let seenSrc = null;
   function refReplacer(k, v) {
     if (k !== 'src' || typeof v !== 'string' || !v.startsWith('data:image/')) return v;
-    const key = imgKey(v);
+    const key = imgKey(v); if (seenSrc) seenSrc.add(v);
     if (stored.has(key)) return REF + key;
     putImage(v).catch(() => {});
     return v;
@@ -173,12 +182,18 @@
     refs.forEach(o => { const k = o.src.slice(REF.length), v = got.get(k); if (v && PORTRAIT_RE.test(v)) { o.src = v; keyCache.set(v, k); stored.add(k); } else miss++; });
     return miss;
   }
+  // 読み出せていない目印の数（書き出す前の知らせ・編集画面の知らせ用）
+  function countRefs(x) { let n = 0; const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (isObj(o)) Object.keys(o).forEach(k => { const v = o[k]; if (k === 'src' && typeof v === 'string' && v.startsWith(REF)) n++; else if (v && typeof v === 'object') walk(v); }); }; walk(x); return n; }
   // 使われなくなった画像を片づける（1日より前に置いたもので、どのキャラシにも使われていないもの）
   async function sweepImages(db) {
     try {
       const used = new Set(); const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (isObj(o)) Object.keys(o).forEach(k => { const v = o[k]; if (k === 'src' && typeof v === 'string') { if (v.startsWith(REF)) used.add(v.slice(REF.length)); else if (v.startsWith('data:image/')) used.add(imgKey(v)); } else if (v && typeof v === 'object') walk(v); }); };
       walk(db.sheets); walk(db.tables);
+      // ほかのタブが保存した分も、使っているものに数える（手元のデータだけでは、ほかのタブの立ち絵が見えないため）
+      try { const raw = root.localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); walk(j.sheets); walk(j.tables); } } catch (e) { return 0; }
+      // 片づけは1日に1回まで（複数のタブが同時に片づけないように）
       const now = Date.now();
+      try { const last = Number(root.localStorage.getItem(SWEEP_KEY)) || 0; if (now - last < IMG_KEEP) return 0; root.localStorage.setItem(SWEEP_KEY, String(now)); } catch (e) { return 0; }
       return await imgTx('readwrite', st => { let n = 0; const c = st.openCursor(); c.onsuccess = () => { const cur = c.result; if (!cur) return; if (!used.has(cur.key) && now - ((cur.value && cur.value.at) || 0) > IMG_KEEP) { cur.delete(); n++; stored.delete(cur.key); } cur.continue(); }; return { get n() { return n; } }; }).then(r => r.n);
     } catch (e) { return 0; }
   }
@@ -256,9 +271,12 @@
 
   // ---- JSONファイル：1人分 {app, version, sheet} または複数 {app, version, sheets:[...]}
   const APP = 'deadheat-charasheet';
+  // 書き出すときは、読み出せなかった立ち絵の目印（idb:）を外す。目印はほかのブラウザでは意味がなく、読み込むときも捨てるため
+  // （ファイルの中身を正直にする。何枚外したかは countRefs で数えて知らせる）
+  const dropRefs = (k, v) => (k === 'portraits' && Array.isArray(v) ? v.filter(q => !(q && typeof q.src === 'string' && q.src.startsWith(REF))) : v);
   const toJson = sheets => JSON.stringify(Array.isArray(sheets)
     ? { app: APP, version: 1, sheets: sheets.map(normalize) }
-    : { app: APP, version: 1, sheet: normalize(sheets) }, null, 2);
+    : { app: APP, version: 1, sheet: normalize(sheets) }, dropRefs, 2);
   function fromJson(text) {
     const j = JSON.parse(text);
     if (isBackupObj(j)) throw new Error('まるごと控えのファイルです。「JSONファイルを選ぶ」から読み込んでください');
@@ -271,7 +289,7 @@
 
   // ---- まるごと控え：すべての卓・キャラシ・GM画面の並びを1つのJSONに。ブラウザのデータが消えたときに戻すためのもの
   const isBackupObj = j => isObj(j) && j.app === APP && j.kind === 'backup' && Array.isArray(j.sheets);
-  const toBackup = (db, now = Date.now()) => JSON.stringify({ app: APP, kind: 'backup', version: 1, savedAt: now, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current }, null, 2);
+  const toBackup = (db, now = Date.now()) => JSON.stringify({ app: APP, kind: 'backup', version: 1, savedAt: now, tables: db.tables, table: db.table, sheets: db.sheets, current: db.current }, dropRefs, 2);
   // まるごと控えなら、今の形にそろえた中身を返す。ほかのJSONなら null
   function parseBackup(text) {
     let j; try { j = JSON.parse(text); } catch (e) { return null; }
@@ -342,7 +360,7 @@
   const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
   const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; let c = ''; try { c = decodeURIComponent(h.slice(URL_KEY.length)); } catch (e) { return ''; } return /^(DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+)$/.test(c) ? c : ''; };
 
-  const API = { VAULT, putImage, hydrate, sweepImages, setOnStored, imgKey, PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
+  const API = { VAULT, countRefs, putImage, hydrate, sweepImages, setOnStored, imgKey, PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;
   else root.DH_STORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
