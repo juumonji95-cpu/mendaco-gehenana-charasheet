@@ -82,7 +82,7 @@
   const containZ = (a, W, H) => (a > 0 ? r4(clamp(Math.min(W, H * a) / Math.max(W, H * a), Z_MIN, Z_MAX, 1)) : 1);
   // SVG の <image>：位置と大きさを決めてあればそのとおり、なければ窓いっぱいに上そろえ
   function svgImage(p, W, H, extra = '') {
-    const src = p && (p.src || p); if (!src) return '';
+    const src = p && (p.src || p); if (typeof src !== 'string' || !src.startsWith('data:image/')) return ''; // 読み出し前の目印（idb:）などは描かない
     const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const f = frame(p, W, H);
     return f
