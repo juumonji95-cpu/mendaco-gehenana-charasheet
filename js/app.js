@@ -391,7 +391,7 @@
 
     // 能力値
     const abCols = 'minmax(5em,1fr) 3em 3.6em 3em 3.6em 5em', abM = '4rem 2rem 2.8rem 2rem 2.8rem minmax(3rem,1fr)';
-    h += sec('s-ab', '能力値', '判定数＝基礎＋P＋成長＋その他。成長は「総ランク成長」（ランク50以上）から自動で入ります',
+    h += sec('s-ab', '能力値', '判定数＝基礎＋P＋成長＋その他。成長は「総ランク成長」（ランク40以上）から自動で入ります',
       `<div class="abwrap"><div class="abtab"><div class="lh keep ab" style="--cols:${abCols};--mcols:${abM}" aria-hidden="true"><div>能力値</div><div class="num">基礎</div><div class="num">P</div><div class="num">成長</div><div class="num">その他</div><div class="num">判定数</div></div>`
       + D.ABILITIES.map(a => `<div class="lr keep ab" style="--cols:${abCols};--mcols:${abM}">${cell('', `<span class="nm">${a}</span>`, 'full')}${cell('基礎', out(`ab:${a}:base`))}${cell('P', inp(`abilities.${a}.p`, `${a}のP`, { num: true, blank0: true }))}${cell('成長', out(`ab:${a}:grow`))}${cell('その他', inp(`abilities.${a}.other`, `${a}のその他`, { num: true, blank0: true }))}${cell('判定数', out(`ab:${a}:dice`, 'big'))}</div>`).join('')
       + `<p class="formula" data-o="pinfo"></p><p class="manline" data-man="ab" hidden></p></div><figure class="radar" data-radar></figure></div>`);
@@ -523,7 +523,7 @@
         '成長', g => '')
       + `<p class="formula mt10" data-o="f:grow"></p><p class="note">記録した技能は、技能の欄の「成長」に自動で足されます。</p>`);
 
-    // 総ランク成長（10ランクごと、手で入れる。ランク50以上の回は能力値も）
+    // 総ランク成長（10ランクごと、手で入れる。ランク40以上の回は能力値も）
     const abOpts = [['', '（なし）'], ...D.ABILITIES.map(a => [a, a])];
     h += sec('s-rank', '総ランク成長', `総ランク${D.RANK_GROWTH.every}ごとに1回。入れた分が生命力・気力・イニシアチブに足されます。ランク${D.RANK_GROWTH.abilityFrom}以上の回は能力値も成長します`,
       rows('rankGrowth', '4.6em 4em 4em 4.6em minmax(6em,1fr) minmax(6em,1fr) minmax(6em,1fr) auto', [['ランク'], ['生命力'], ['気力'], ['ｲﾆｼｱﾁﾌﾞ'], ['能力値成長1'], ['能力値成長2'], ['メモ']],

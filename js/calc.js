@@ -98,7 +98,7 @@
     const armorData = D.ARMORS[(sheet.armor || {}).name] || null;
     const penalty = !!(sheet.armor && sheet.armor.penalty);
 
-    // 総ランク成長（手で入れた分）：生命力・気力・イニシアチブ、ランク50以上の回は能力値
+    // 総ランク成長（手で入れた分）：生命力・気力・イニシアチブ、ランク40以上の回は能力値
     const rg = (sheet.rankGrowth || []).map((x, i) => ({ ...x, rank: n(x.rank) || (i + 1) * D.RANK_GROWTH.every }));
     const rankHp = rg.reduce((t, x) => t + n(x.hp), 0), rankMp = rg.reduce((t, x) => t + n(x.mp), 0), rankInit = rg.reduce((t, x) => t + n(x.init), 0);
     const rankAb = a => rg.filter(x => x.rank >= D.RANK_GROWTH.abilityFrom).reduce((t, x) => t + (x.ab1 === a ? 1 : 0) + (x.ab2 === a ? 1 : 0), 0);

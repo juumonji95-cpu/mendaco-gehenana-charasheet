@@ -213,14 +213,14 @@ test('成長：上限を超えた割り振りを知らせる（生命力・気�
   assert.deepEqual(C2.growthUse({ fp: 5, hp: 2, mp: 1, skill: '剛力', combat: '先制' }).errs, []);
 });
 
-test('総ランク成長：生命力・気力・イニシアチブが足され、能力値はランク50以上の回だけ', () => {
+test('総ランク成長：生命力・気力・イニシアチブが足され、能力値はランク40以上の回だけ', () => {
   const s = newSheet(); s.race = '人間';
   const before = calc(s);
-  s.rankGrowth.push({ rank: 10, hp: 5, mp: 3, init: 1, ab1: '筋力', ab2: '', note: '' }, { rank: 50, hp: 0, mp: 0, init: 0, ab1: '敏捷力', ab2: '敏捷力', note: '' });
+  s.rankGrowth.push({ rank: 10, hp: 5, mp: 3, init: 1, ab1: '筋力', ab2: '', note: '' }, { rank: 30, hp: 0, mp: 0, init: 0, ab1: '筋力', ab2: '', note: '' }, { rank: 40, hp: 0, mp: 0, init: 0, ab1: '敏捷力', ab2: '敏捷力', note: '' });
   const r = calc(s);
   assert.equal(r.hp - before.hp, 5);
   assert.equal(r.mp - before.mp, 3);
-  assert.equal(r.abilities['筋力'].dice, before.abilities['筋力'].dice, 'ランク10の能力値成長は入らない');
+  assert.equal(r.abilities['筋力'].dice, before.abilities['筋力'].dice, 'ランク10・30の能力値成長は入らない（40から）');
   assert.equal(r.abilities['敏捷力'].dice, before.abilities['敏捷力'].dice + 2);
   assert.equal(r.init - before.init, 1 + 4, 'イニシアチブ＋1、敏捷力+2で×2');
 });
