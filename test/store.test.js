@@ -129,3 +129,29 @@ test('読み込み：何も書いていない「足した一般技能」の行�
   const o = ST.normalize({ connections: [{ n: '', ab: '-', lv: 0, mod: '' }, { n: 'ｺﾈ:部下', ab: '精神力', lv: 1, mod: '' }, { n: '', ab: '-', lv: 0, mod: '' }] });
   assert.deepEqual(o.connections.map(c => c.n), ['ｺﾈ:部下']);
 });
+
+test('保管庫：table が vault のキャラシは、卓へ移されずに保管庫に残る。控えを足しても同じ', () => {
+  const ST = require('../js/store.js');
+  const db = ST.shape({ tables: [{ id: 't1', name: '卓' }], table: 't1', sheets: [{ id: 's1', table: 'vault', data: { name: 'A' } }, { id: 's2', table: 'nai', data: { name: 'B' } }] });
+  assert.deepEqual(db.sheets.map(e => e.table), ['vault', 't1']);
+  assert.equal(db.sheets[0].data.pcNo, '', '保管庫のキャラシにはPCの色を自動でつけない');
+  // 卓の id に vault は使わせない（保管庫と混ざらないように）
+  assert.notEqual(ST.newTable({ id: 'vault' }).id, 'vault');
+  const b = ST.parseBackup(ST.toBackup(db));
+  const mine = ST.shape({}); const r = ST.mergeBackup(mine, b);
+  assert.equal(r.sheets, 2); assert.equal(mine.sheets.find(e => e.data.name === 'A').table, 'vault');
+});
+
+test('立ち絵の目印（idb:）：外から来たJSON・コード・控えでは捨て、このブラウザの保存データを読むときだけ残す', () => {
+  const ST = require('../js/store.js');
+  const ref = { id: 'p', src: 'idb:pabcdef123', name: '' };
+  assert.equal(ST.normalize({ portraits: [ref] }).portraits.length, 0);
+  assert.equal(ST.parseBackup(JSON.stringify({ app: 'deadheat-charasheet', kind: 'backup', sheets: [{ id: 's1', data: { portraits: [ref] } }] })).sheets[0].data.portraits.length, 0);
+  const mem = {}; global.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } };
+  try {
+    mem['dh-charasheet-v1'] = JSON.stringify({ v: 2, tables: [{ id: 't1' }], table: 't1', sheets: [{ id: 's1', table: 't1', data: { portraits: [ref] } }] });
+    const db = ST.load();
+    assert.equal(db.sheets[0].data.portraits[0].src, 'idb:pabcdef123', '自分の保存データの目印は残す（あとで IndexedDB から戻す）');
+    assert.equal(ST.normalize({ portraits: [ref] }).portraits.length, 0, '読み終えたら、また捨てる');
+  } finally { delete global.localStorage; }
+});

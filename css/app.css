@@ -73,7 +73,7 @@ nav a[aria-current=page] .ic{opacity:1}
 .tag{display:inline-flex;align-items:center;gap:var(--size-1);padding:2px var(--size-2);border-radius:999px;border:1px solid var(--line2);font-size:var(--font-size-0);color:var(--sub);white-space:nowrap}
 
 /* 入力 */
-input[type=text],input[type=number],input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
+input[type=text],input[type=search],input[type=number],input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
 input[type=number]{font-variant-numeric:tabular-nums;text-align:right;padding-right:var(--size-2)}
 textarea{min-height:88px;resize:vertical;line-height:1.6;padding:var(--size-2) var(--size-2)}
 input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--brass) 55%,var(--line2))}
@@ -667,10 +667,10 @@ details.ccf[open]>summary{margin-bottom:var(--size-1)}
 /* =========================================================
    コンパクト化（入力欄・余白・行を小さく。1行に収まるものは1行に）
    ========================================================= */
-input[type=text],input[type=number],input[type=date],input:not([type]),select{min-height:36px;padding:var(--size-1) var(--size-2);font-size:var(--font-size-1);border-radius:8px}
+input[type=text],input[type=search],input[type=number],input[type=date],input:not([type]),select{min-height:36px;padding:var(--size-1) var(--size-2);font-size:var(--font-size-1);border-radius:8px}
 select{padding-right:var(--size-1)}
 textarea{min-height:60px;font-size:var(--font-size-1);padding:var(--size-2) var(--size-2);border-radius:8px;line-height:1.55}
-@media (max-width:600px){input[type=text],input[type=number],input:not([type]),select,textarea{font-size:var(--font-size-1)}} /* スマホは16px未満だと入力時に画面が拡大されるため */
+@media (max-width:600px){input[type=text],input[type=search],input[type=number],input:not([type]),select,textarea{font-size:var(--font-size-1)}} /* スマホは16px未満だと入力時に画面が拡大されるため */
 .ckl{min-height:36px}
 .fld{gap:2px}
 .fld>span{font-size:var(--font-size-0)}
@@ -1314,3 +1314,25 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .dhb .dhc-corr em{font-size:19px;letter-spacing:.3em}
 .dhb .dhc-corr i{width:18px;height:18px;border-width:1.6px}
 .dhb .dhc-sign{font-size:19px;letter-spacing:.34em}
+
+/* 保管庫の棚：卓のカードより小さな1行ずつの並び。たくさん入っても縦に流れて探しやすいように */
+#vault h3{display:flex;align-items:center;gap:var(--size-2)}
+#vault h3 svg{color:var(--brass)}
+.vtools{align-items:flex-end;gap:var(--size-2);margin-block:var(--size-2)}
+.vtools .vq{flex:1 1 220px;max-width:360px}
+.vtools #vaultN{flex-basis:100%;margin:0}
+.vtools #vaultN:empty{display:none}
+.vlist{list-style:none;margin:0;padding:0;display:grid;gap:var(--size-1)}
+.vrow{display:flex;align-items:center;gap:var(--size-2);padding:var(--size-1) var(--size-2);border:1px solid var(--line);border-left:3px solid var(--pc,var(--dim));border-radius:10px;background:var(--panel);min-width:0}
+.vrow .csface{margin:0;width:32px;height:32px}
+.vrow>.pcdot{width:14px;height:14px;margin-inline:9px;flex:none}
+.vtx{flex:1 1 auto;min-width:0;display:grid}
+.vtx b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vtx .meta{font-size:var(--font-size-0);color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .row{gap:var(--size-1);flex:none;flex-wrap:nowrap}
+.vrow .btn.more{padding-inline:var(--size-2);min-width:40px}
+.vrow .btn[aria-disabled="true"]{opacity:.55}
+@media (max-width:640px){
+  .vrow{flex-wrap:wrap}
+  .vrow .row{flex-basis:100%;justify-content:flex-end}
+}
