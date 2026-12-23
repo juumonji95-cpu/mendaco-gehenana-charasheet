@@ -155,3 +155,14 @@ test('立ち絵の目印（idb:）：外から来たJSON・コード・控えで
     assert.equal(ST.normalize({ portraits: [ref] }).portraits.length, 0, '読み終えたら、また捨てる');
   } finally { delete global.localStorage; }
 });
+
+test('書き出し：読み出せなかった立ち絵の目印は、JSON・まるごと控えに入れない（画像そのものは入れる）', () => {
+  const ST = require('../js/store.js');
+  const img = 'data:image/png;base64,iVBORw0KGgo=';
+  const s = ST.normalize({ name: 'A', portraits: [{ id: 'a', src: img, name: '' }] });
+  s.portraits.push({ id: 'b', src: 'idb:pmissing0001', name: '' }); // 読み出せなかったもの（保存データからだけ来る）
+  assert.equal(ST.countRefs(s), 1);
+  for (const t of [ST.toJson(s), ST.toJson([s]), ST.toBackup({ tables: [], table: '', sheets: [{ id: 's1', table: 't', data: s }], current: null })]) {
+    assert.ok(!t.includes('idb:'), '目印は入らない'); assert.ok(t.includes(img), '画像は入る');
+  }
+});

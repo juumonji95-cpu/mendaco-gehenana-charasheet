@@ -194,6 +194,7 @@
         <button type="button" class="btn" data-act="porAdd"${L.length >= max ? ' disabled' : ''}>${I('image-plus')}${L.length ? '差分を足す' : '立ち絵を足す'}</button>
         ${q ? `<button type="button" class="btn" data-act="porEdit">${I('move')}位置と大きさ</button>` : ''}
         ${L.length > 1 ? `<div class="porlist" role="radiogroup" aria-label="キャラカードに使う立ち絵">${L.map((x, i) => `<label class="porth" title="${esc(porName(x, i))}" style="--pc:${pcc(s)}"><input type="radio" name="porpick" value="${i}" data-por-pick${i === cur ? ' checked' : ''} aria-label="${esc(porName(x, i))}の立ち絵を使う">${archSvg(x, 'porclip-t' + i)}</label>`).join('')}</div>` : ''}
+        ${L.some(x => !String(x.src).startsWith('data:')) ? `<p class="msg bad" role="status">${I('circle-x')}画像を読み出せない立ち絵があります。消して入れ直してください（書き出すファイルには入りません）</p>` : ''}
         <p class="hint">${q ? '立ち絵を押すと、位置と大きさを変えられます' : 'キャラカードの窓に入ります'}</p>
       </div>`;
   }
@@ -1188,6 +1189,8 @@
     const m = $('#inMsg'); if (m) { m.textContent = ''; m.classList.remove('bad'); }
     toast(msg);
   }
+  // 書き出したファイルに入れられなかった立ち絵があれば知らせる（読み出せなかった画像は、書き出すときに外している）
+  const refWarn = x => { const n = ST.countRefs(x); if (n) toast(`立ち絵${n}枚は、このブラウザから画像を読み出せなかったので、ファイルに入っていません。編集画面の立ち絵の欄を見てください`, { kind: 'bad', ms: 12000 }); };
   const fail = (err, el) => { el = el || $('#inMsg'); toast('読み込めませんでした', { kind: 'bad' }); if (el) { el.textContent = '読み込めませんでした：' + (err && err.message || err); el.classList.add('bad'); } };
 
   document.addEventListener('click', async e => {
@@ -1412,8 +1415,8 @@
       case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], ''); go('gm'); return; }
       case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data)); return;
-      case 'json': await S.ready; if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); } return;
-      case 'jsonAll': { await S.ready; const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); return; }
+      case 'json': await S.ready; if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); refWarn(target.data); } return;
+      case 'jsonAll': { await S.ready; const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); refWarn(tSheets().map(x => x.data)); return; }
       case 'backup': {
         if (!S.db.sheets.length) return;
         await S.ready;
@@ -1421,7 +1424,7 @@
         try { download(`十文字版CS_まるごと控え_${ymd}`, ST.toBackup(S.db)); }
         catch (err) { toast('控えを保存できませんでした', { kind: 'bad' }); return; }
         S.db.backupAt = Date.now(); S.db.backupSnooze = 0; await askPersist(); saveNow(); renderList();
-        toast(`まるごと控えを保存しました（卓${S.db.tables.length}つ・キャラシ${S.db.sheets.length}人分）`); return;
+        toast(`まるごと控えを保存しました（卓${S.db.tables.length}つ・キャラシ${S.db.sheets.length}人分）`); refWarn(S.db.sheets.map(x => x.data)); return;
       }
       case 'bkLater': S.db.backupSnooze = Date.now() + BACKUP_EVERY; saveNow(); renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'pickFile': $('#inFile').click(); return;
