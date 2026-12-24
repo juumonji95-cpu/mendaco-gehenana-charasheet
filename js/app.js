@@ -119,6 +119,11 @@
   // そのあと文字の欄（闘技・魔術の効果など）へ移っても英数のままになるため）。PCではふつうの文字の欄にして、
   // 全角の数字やマイナスは半角に直して読む（numStr）。↑↓キーで1ずつ増減できる。スマホ・タブレットは今までどおり
   const NUM_T = COARSE ? 'type="number"' : 'type="text" data-numtxt autocomplete="off" pattern="[\\-−ー－]?[0-9０-９]*"';
+  // 日付の欄も、PCでは文字の欄にする（type="date" も、Windowsで日本語入力を英数に切りかえ、隣のメモへ移っても戻らないため）。
+  // 「2026/12/24」「２０２６年１２月２４日」なども、欄から離れたときに 2026-12-24 の形にそろえる（dateStr）
+  const DATE_T = COARSE ? 'type="date"' : 'type="text" data-datetxt autocomplete="off" placeholder="2026-12-24"';
+  const dateStr = v => { const t = String(v ?? '').normalize('NFKC').trim(), m = t.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/);
+    return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : t; };
   const numStr = v => String(v ?? '').normalize('NFKC').trim().replace(/^[−ー－‐]/, '-');
   // 補正：欄の前に「+」を出し、欄には数だけ書く（保存は "+1"・"-1" の形。判定では足し算・引き算として読む）
   const modInp = (p, label) => { const v = String(getP(sh(), p) ?? '').replace(/^\+/, '');
@@ -522,7 +527,7 @@
           + cell('一般技能', sel(`growth.${i}.skill`, `成長${i + 1}回目に上げた一般技能`, withCur(gSkills, g.skill)))
           + cell('戦闘技能', sel(`growth.${i}.combat`, `成長${i + 1}回目に上げた戦闘技能`, withCur(gCombat, C.growthKey(g.combat)).map(o => o)))
           + `<div class="full line gline">${chk(`growth.${i}.reset`, `成長${i + 1}回目は堕落リセット`, '堕落リセット（総ランク成長が1点減る）')}`
-          + `<label class="gdate"><span>日付</span><input type="date" data-p="growth.${i}.date" value="${esc(g.date || '')}" aria-label="成長${i + 1}回目の日付"></label>`
+          + `<label class="gdate"><span>日付</span><input ${DATE_T} data-p="growth.${i}.date" value="${esc(g.date || '')}" aria-label="成長${i + 1}回目の日付"></label>`
           + `<label class="gsm"><span>獲得ランク</span>${inp(`growth.${i}.rank`, `成長${i + 1}回目の獲得ランク`, { num: true, blank0: true })}</label>`
           // FPの使い方は「メモ」の見出しの右に（メモ欄を戦闘技能の右端まで伸ばすため）
           + `<div class="gmemo"><div class="gmemoh"><label for="gm-${i}">メモ</label><output class="guse" data-o="gu:${i}"></output></div>${inp(`growth.${i}.memo`, `成長${i + 1}回目のメモ`, { ph: '例：第3話、〈抗魔〉入手' }).replace('<input ', `<input id="gm-${i}" `)}</div></div>`,
@@ -1055,6 +1060,7 @@
     let v = el.type === 'checkbox' ? el.checked : el.value;
     if (el.hasAttribute('data-mod')) { const t = String(v).trim().replace(/^＋/, '+').replace(/^[−ー－]/, '-'); v = !t ? '' : /^[+-]/.test(t) ? t : '+' + t; }
     if (el.hasAttribute('data-lines')) v = String(v).split('\n');
+    if (el.hasAttribute('data-datetxt') && e.type === 'change') { v = dateStr(v); if (el.value !== v) el.value = v; }
     if (el.hasAttribute('data-num')) { const t = numStr(v), x = Number(t); v = t === '' || !Number.isFinite(x) ? 0 : x;
       // PCの文字の欄で全角の数字などを入れたら、欄から離れたときに半角の数に直して見せる
       if (e.type === 'change' && el.hasAttribute('data-numtxt') && t !== '' && Number.isFinite(x) && el.value !== String(x)) el.value = String(x);
