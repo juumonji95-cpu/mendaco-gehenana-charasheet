@@ -1792,7 +1792,7 @@
     $('#gmBody').innerHTML = `<p class="lead">全員の判定数（＋キャラシの補正）を並べています。★は、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
       <div class="row skrow">${skFewBtn()}</div>
       <nav class="row gjumps" aria-label="早見表の中を移動">${jump}</nav>
-      <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp">
+      <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp" style="${L.map((e, i) => `--c${i + 2}:${gmColor(e.data, i)}`).join(';')}">
       <colgroup><col class="lab">${L.map(() => '<col class="pcc">').join('')}</colgroup>
       <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num pch" scope="col" style="--pc:${gmColor(e.data, i)}"><i class="pcdot"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
       <tbody><tr class="g" id="${gid('戦闘能力値')}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1">戦闘能力値</th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
