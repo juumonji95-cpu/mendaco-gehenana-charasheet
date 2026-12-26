@@ -1400,6 +1400,12 @@
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
       }
       case 'gmPick': $('#gmFile')?.click(); return;
+      case 'gmJump': {
+        const id = b.dataset.g; if (id === 'gmg-6' && !S.gmSpOpen) { S.gmSpOpen = true; const t = $('#gmSp'); if (t) t.hidden = false; $('#v-gm [data-act="gmSp"]')?.setAttribute('aria-expanded', 'true'); }
+        const row = document.getElementById(id); if (!row) return;
+        row.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        (row.querySelector('button') || row.querySelector('th'))?.focus({ preventScroll: true }); return;
+      }
       case 'gmLocal': gmAdd(tSheets().map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
       case 'gmSp': { S.gmSpOpen = !S.gmSpOpen; b.setAttribute('aria-expanded', S.gmSpOpen); const t = $('#gmSp'); if (t) t.hidden = !S.gmSpOpen; return; }
       case 'gmTab': S.gmTab = b.dataset.id; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); $(`#v-gm [data-act="gmTab"][data-id="${S.gmTab}"]`)?.focus(); return;
@@ -1760,30 +1766,36 @@
   }
   // 判定数の早見表
   function renderGmTable() {
-    const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = []; let hidG = 0;
+    const L = tbl().gm, all = L.map(e => R.checks(e.data)), rows = [], groups = ['戦闘能力値']; let hidG = 0;
+    const gid = g => 'gmg-' + ['戦闘能力値', '戦闘技能', '武器', '術技', '能力値', '一般技能', '闘技・魔術'].indexOf(g);
     const sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
     // GMがセッション中に見る順に。闘技・魔術は数が多いので、最初は閉じておく（押すと開く）
     ['戦闘技能', '武器', '術技', '能力値', '一般技能', '闘技・魔術'].forEach(g => {
       const names = []; all.forEach(C2 => C2.filter(c => c.g === g).forEach(c => { if (!names.includes(c.n)) names.push(c.n); }));
       if (!names.length) return;
-      if (g === '闘技・魔術') rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup"><button type="button" class="gtog" data-act="gmSp" aria-expanded="${!!S.gmSpOpen}" aria-controls="gmSp">${I('chevron-right')}${g}<small>${names.length}件</small></button></th></tr></tbody><tbody id="gmSp"${S.gmSpOpen ? '' : ' hidden'}>`);
-      else rows.push(`<tr class="g"><th colspan="${L.length + 1}" scope="colgroup">${g}</th></tr>`);
+      groups.push(g);
+      if (g === '闘技・魔術') rows.push(`<tr class="g" id="${gid(g)}"><th colspan="${L.length + 1}" scope="colgroup"><button type="button" class="gtog" data-act="gmSp" aria-expanded="${!!S.gmSpOpen}" aria-controls="gmSp">${I('chevron-right')}${g}<small>${names.length}件</small></button></th></tr></tbody><tbody id="gmSp"${S.gmSpOpen ? '' : ' hidden'}>`);
+      else rows.push(`<tr class="g" id="${gid(g)}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1">${g}</th></tr>`);
       names.forEach(n => {
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
         // 絞り込み中：一般技能は、だれかがレベル・補正を持っている行だけ
         if (g === '一般技能' && S.skFew && !vals.some(c => c && R.varied(c))) { hidG++; return; }
         const tot = vals.map(c => c ? c.dice * 10 + c.mod : -1e9), mx = Math.max(...tot), many = tot.filter(v => v === mx).length, have = vals.filter(Boolean).length;
         rows.push(`<tr><th scope="row">${esc(n)}</th>` + vals.map((c, i) => !c ? '<td class="num dim">—</td>'
-          : `<td class="num ${tot[i] === mx && many < have && have > 1 ? 'best' : ''}"><button type="button" class="tn" data-act="gmGo" data-id="${L[i].id}" data-k="${esc(c.k)}">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}<span class="sr">：${esc(short(L[i].data.name))}の${esc(n)}</span></button></td>`).join('') + '</tr>');
+          : `<td class="num ${tot[i] === mx && many === 1 && have > 1 ? 'best' : ''}"><button type="button" class="tn" data-act="gmGo" data-id="${L[i].id}" data-k="${esc(c.k)}">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}<span class="sr">：${esc(short(L[i].data.name))}の${esc(n)}</span></button></td>`).join('') + '</tr>');
       });
     });
     const st = (l, f) => `<tr><th scope="row">${l}</th>${L.map(e => { const r = C.calc(e.data); return `<td class="num">${esc(fmt(f(r, e.data)))}</td>`; }).join('')}</tr>`;
     if (hidG) rows.push(`<tr class="hidrow"><td colspan="${L.length + 1}">ほかの一般技能${hidG}個は、全員レベルも補正もなく、能力値と同じ判定数です</td></tr>`);
-    $('#gmBody').innerHTML = `<p class="lead">全員の判定数（＋キャラシの補正）を並べています。★はそのなかで一番多いPC。数字を押すと、そのPCの判定コマンドが開きます。</p>
+    // 表の上の「とび先」：見たい種類の行へすぐ行けるように
+    const jump = groups.map(g => `<button type="button" class="btn sm gjump" data-act="gmJump" data-g="${gid(g)}">${g}</button>`).join('');
+    $('#gmBody').innerHTML = `<p class="lead">全員の判定数（＋キャラシの補正）を並べています。★は、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
       <div class="row skrow">${skFewBtn()}</div>
+      <nav class="row gjumps" aria-label="早見表の中を移動">${jump}</nav>
       <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp">
-      <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num" scope="col"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
-      <tbody><tr class="g"><th colspan="${L.length + 1}" scope="colgroup">戦闘能力値</th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
+      <colgroup><col class="lab">${L.map(() => '<col class="pcc">').join('')}</colgroup>
+      <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num pch" scope="col" style="--pc:${gmColor(e.data, i)}"><i class="pcdot"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
+      <tbody><tr class="g" id="${gid('戦闘能力値')}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1">戦闘能力値</th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
   }
   // キャラシを読むだけの表示（判定ツール現行版の renderSheet を移したもの）
   function sheetView(s) {
