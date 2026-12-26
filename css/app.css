@@ -1434,8 +1434,8 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .view.on #bld.on{position:fixed;inset-inline:0;bottom:0;z-index:40;margin:0;max-height:min(75dvh,640px);overflow:auto;overscroll-behavior:contain;
     border-radius:14px 14px 0 0;border-width:1px 0 0;border-color:var(--brass);padding:var(--size-2) var(--size-3) calc(var(--size-2) + env(safe-area-inset-bottom,0px))}
   .view.on #bld.on h3{margin-bottom:0;align-items:center;flex-wrap:nowrap}
-  .view.on #bld.on h3 #bName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .view.on #bld.on h3 small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .view.on #bld.on h3 #bName{flex:0 1 auto;max-width:65%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .view.on #bld.on h3 small{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .view.on #bld.on .sheetctl{display:flex;gap:var(--size-1);margin-left:auto;flex:none}
   .view.on #bld.on .sheetctl .btn{min-height:34px}
   .view.on #bld.on .sheetctl .tog{transition:transform .2s var(--ease-out-3,ease-out)}
