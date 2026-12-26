@@ -157,8 +157,14 @@
   const togAll = list => (sh()[list].length > 1 ? `<button type="button" class="btn" data-act="togAll" data-list="${list}">${I('list')}${sh()[list].every(x => S.open.has(x)) ? '全部たたむ' : '全部ひらく'}</button>` : '');
   // 購入を記録したか：記録した収支の行がまだあれば「記録済み」（その行を消せば、また記録できる）
   const paidOf = (s, x) => !!(x && x.paidId && s.ledger.some(e => e.id === x.paidId));
-  const buyLabel = (s, x, kind) => { const nm = x.n || kind; return paidOf(s, x) ? `${nm}は購入を記録済み` : `${nm}の購入を記録して、所持金から引く`; };
-  const priceCell = (list, i, x, kind) => cell('値段', `<div class="pricec">${inp(`${list}.${i}.price`, `${x.n || kind}の値段（Di）`, { num: true, blank0: true, ph: 'Di' })}<button type="button" class="ib buy${paidOf(sh(), x) ? ' paid' : ''}" data-act="buy" data-list="${list}" data-i="${i}" data-paid="${paidOf(sh(), x)}" aria-label="${esc(buyLabel(sh(), x, kind))}" title="${esc(buyLabel(sh(), x, kind))}"${paidOf(sh(), x) || !(Number(x.price) > 0) ? ' disabled' : ''}>${I(paidOf(sh(), x) ? 'check' : 'shopping-cart')}</button></div>`);
+  // アイテムの「数」：全角や「3本」のような書き方でも、はじめの数を個数として読む（なし・0は1個）
+  const qtyOf = x => { const m = numStr(x && x.q).match(/\d+/); const n = m ? parseInt(m[0], 10) : 1; return n > 0 ? Math.min(n, 9999) : 1; };
+  // 買うときの金額：アイテムは「値段×数」、ほかは値段そのまま
+  const buyCost = (list, x) => { const p = Math.abs(Number(x && x.price) || 0), q = list === 'goods' ? qtyOf(x) : 1; return { p, q, total: p * q }; };
+  const yen = n => n.toLocaleString('ja-JP');
+  const buyLabel = (s, x, kind, list) => { const nm = x.n || kind; if (paidOf(s, x)) return `${nm}は購入を記録済み`;
+    const c = buyCost(list, x); return c.q > 1 ? `${nm}を${c.q}個買って、所持金から引く（${yen(c.p)}Di×${c.q}＝${yen(c.total)}Di）` : `${nm}の購入を記録して、所持金から引く`; };
+  const priceCell = (list, i, x, kind) => cell('値段', `<div class="pricec">${inp(`${list}.${i}.price`, `${x.n || kind}の値段（Di）`, { num: true, blank0: true, ph: 'Di' })}<button type="button" class="ib buy${paidOf(sh(), x) ? ' paid' : ''}" data-act="buy" data-list="${list}" data-i="${i}" data-paid="${paidOf(sh(), x)}" aria-label="${esc(buyLabel(sh(), x, kind, list))}" title="${esc(buyLabel(sh(), x, kind, list))}"${paidOf(sh(), x) || !(Number(x.price) > 0) ? ' disabled' : ''}>${I(paidOf(sh(), x) ? 'check' : 'shopping-cart')}</button></div>`);
   const addBtn = (list, label) => `<button type="button" class="btn add" data-act="add" data-list="${list}">${ICON.plus}${esc(label)}を足す</button>`;
 
   const BLANK = {
@@ -511,9 +517,9 @@
           + cell('内容', inp(`ledger.${i}.note`, `${i + 1}行目の内容`, { ph: '例：セッション報酬、〈抗魔〉購入' }))
           + cell('残り', out(`lg:${i}`)),
         null, e => e.note)
-      + `<div class="row add">${addBtn('ledger', '収入').replace('data-list="ledger"', 'data-list="ledger" data-kind="in"').replace(I('plus'), I('circle-plus'))}${addBtn('ledger', '支出').replace('data-list="ledger"', 'data-list="ledger" data-kind="out"').replace(I('plus'), I('circle-minus'))}</div>`
+      + `<div class="row add">${addBtn('ledger', '収入').replace('data-list="ledger"', 'data-list="ledger" data-kind="in"').replace(I('plus'), I('circle-plus'))}${addBtn('ledger', '支出').replace('data-list="ledger"', 'data-list="ledger" data-kind="out"').replace(I('plus'), I('circle-minus'))}<button type="button" class="btn" data-act="ledgerSum"${s.ledger.length < 2 ? ' disabled' : ''}>${I('archive')}これまでの記録を1行にまとめる</button></div>`
       + `<p class="moneysum">所持金 <output class="out" data-o="v:money"></output><small>Di</small><span class="warn" data-o="moneywarn"></span></p>
-      <p class="note">魔具・獣甲・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。</p>`);
+      <p class="note">魔具・獣甲・アイテム・武器の「値段」を入れて、カートのボタン（${I('shopping-cart')}購入を記録）を押すと、「〇〇購入」の支出がここに足されます。アイテムは「値段×数」を引きます。記録が長くなったら「これまでの記録を1行にまとめる」で、今の所持金を1行の繰越にできます（購入済みの印はそのまま）。</p>`);
 
     // 成長の記録（1回ごと）：入手FPを、生命力・気力（2まで）、一般技能・戦闘技能（1つずつ）に割り振る
     const gSkills = growthSkillOpts(s);
@@ -657,7 +663,7 @@
     s.rankGrowth.forEach((x, i) => ['ab1', 'ab2'].forEach(f => { const el = $(`#v-edit [data-p="rankGrowth.${i}.${f}"]`); if (!el) return;
       const ok = Number(x.rank) >= D.RANK_GROWTH.abilityFrom; el.disabled = !ok; el.title = ok ? '' : `ランク${D.RANK_GROWTH.abilityFrom}以上の回だけ選べます`; }));
     $$('#v-edit .buy').forEach(bt => { const x = s[bt.dataset.list][+bt.dataset.i]; if (!x) return;
-      const kind = { items: '魔具', beasts: '獣甲', goods: 'アイテム', weapons: '武器' }[bt.dataset.list], paid = paidOf(s, x), lbl = buyLabel(s, x, kind);
+      const kind = { items: '魔具', beasts: '獣甲', goods: 'アイテム', weapons: '武器' }[bt.dataset.list], paid = paidOf(s, x), lbl = buyLabel(s, x, kind, bt.dataset.list);
       bt.disabled = paid || !(Number(x.price) > 0); bt.classList.toggle('paid', paid); bt.setAttribute('aria-label', lbl); bt.title = lbl;
       if (bt.dataset.paid !== String(paid)) { bt.dataset.paid = String(paid); bt.innerHTML = I(paid ? 'check' : 'shopping-cart'); } }); // 押した瞬間に中身を作り直すとクリックが消えるので、変わったときだけ
     $$('[data-stat="v:money"]').forEach(el => el.classList.toggle('bad', r.money < 0));
@@ -1262,12 +1268,25 @@
         }
         return;
       }
+      case 'ledgerSum': {
+        // これまでの収支を「繰越」の1行にまとめる。所持金は変わらない。購入済みの印は、まとめた行を指すように付け替える
+        const s = sh(), old = s.ledger; if (!old || old.length < 2) return;
+        const total = old.reduce((t, e) => t + (e.kind === 'out' ? -1 : 1) * Math.abs(Number(e.amount) || 0), 0);
+        const d = new Date(), e = { id: ST.newId(), kind: total < 0 ? 'out' : 'in', amount: Math.abs(total), note: `${d.getMonth() + 1}/${d.getDate()}までの繰越（${old.length}件をまとめました）` };
+        const ids = new Set(old.map(x => x.id).filter(Boolean)), moved = [];
+        ['weapons', 'items', 'beasts', 'goods'].forEach(k => (s[k] || []).forEach(x => { if (x && x.paidId && ids.has(x.paidId)) { moved.push([x, x.paidId]); x.paidId = e.id; } }));
+        s.ledger = [e]; touch(); renderEdit(); $('#v-edit [data-act="ledgerSum"]')?.closest('.sec')?.querySelector('[data-p="ledger.0.note"]')?.focus();
+        toast(`収支の記録${old.length}件を、繰越の1行にまとめました（所持金 ${yen(total)}Di はそのまま）`, { undo: () => { if (sh() !== s || s.ledger.length !== 1 || s.ledger[0] !== e) return; s.ledger = old; moved.forEach(([x, id]) => { x.paidId = id; }); touch(); renderEdit(); } });
+        return;
+      }
       case 'buy': {
-        const s = sh(), x = s[list][i]; const price = Math.abs(Number(x && x.price) || 0); if (!x || !price || paidOf(s, x)) return;
+        const s = sh(), x = s[list][i]; if (!x || paidOf(s, x)) return; const c = buyCost(list, x), price = c.total; if (!price) return;
+        // 収支の金額の上限（9,999,999Di）をこえる買い物は記録しない（数の打ちまちがいのことが多いため）
+        if (price > 9999999) { toast(`${x.n || 'アイテム'}の金額が ${yen(price)}Di になり、記録できる上限（9,999,999Di）をこえます。値段と数を見直してください`, { kind: 'bad' }); return; }
         const kind = { items: '魔具', beasts: '獣甲', goods: 'アイテム', weapons: '武器' }[list];
-        const e = { id: ST.newId(), kind: 'out', amount: price, note: `${x.n || kind}購入` }; s.ledger.push(e); x.paidId = e.id; touch(); renderEdit();
+        const e = { id: ST.newId(), kind: 'out', amount: price, note: `${x.n || kind}${c.q > 1 ? '×' + c.q : ''}購入` }; s.ledger.push(e); x.paidId = e.id; touch(); renderEdit();
         $(`#v-edit [data-p="${list}.${i}.price"]`)?.focus();
-        toast(`${x.n || kind}の購入を記録しました（−${price.toLocaleString('ja-JP')}Di）`, { undo: () => { if (sh() !== s) return; s.ledger = s.ledger.filter(y => y !== e); x.paidId = ''; touch(); renderEdit(); } });
+        toast(`${x.n || kind}${c.q > 1 ? `を${c.q}個` : 'の'}購入を記録しました（−${c.q > 1 ? `${yen(c.p)}Di×${c.q}＝` : ''}${yen(price)}Di）`, { undo: () => { if (sh() !== s) return; s.ledger = s.ledger.filter(y => y !== e); x.paidId = ''; touch(); renderEdit(); } });
         return;
       }
       case 'tog': {
