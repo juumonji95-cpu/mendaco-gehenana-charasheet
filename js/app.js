@@ -1419,9 +1419,11 @@
         renderGm(); showSel(); return;
       }
       case 'gmRemove': {
-        const e = gmEntry(); if (!e) return; const at = tbl().gm.indexOf(e);
-        tbl().gm = tbl().gm.filter(x => x !== e); S.gmTab = (tbl().gm[0] || {}).id || 'table'; saveNow(); renderGm(); $('#v-gm [data-act="gmTab"]')?.focus();
-        toast(`「${nm(e.data.name)}」をGM画面から外しました`, { undo: () => { if (tbl().gm.length >= tbl().slots) return; tbl().gm.splice(at, 0, e); S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
+        // タブの×からは、そのPCを。PCの画面の下のボタンからは、今見ているPCを外す
+        const e = b.dataset.id ? tbl().gm.find(x => x.id === b.dataset.id) : gmEntry(); if (!e) return; const at = tbl().gm.indexOf(e), wasCur = S.gmTab === e.id;
+        tbl().gm = tbl().gm.filter(x => x !== e); if (wasCur) S.gmTab = (tbl().gm[0] || {}).id || 'table'; if (!tbl().gm.length) S.gmTab = null; saveNow(); renderGm();
+        const nx = tbl().gm[Math.min(at, tbl().gm.length - 1)]; (nx ? $(`#v-gm .gtab[data-id="${CSS.escape(nx.id)}"]`) : $('#gmCode'))?.focus();
+        toast(`「${nm(e.data.name)}」をGM画面から外しました`, { undo: () => { if (tbl().gm.length >= tbl().slots) return; tbl().gm.splice(at, 0, e); if (wasCur) S.gmTab = e.id; saveNow(); if (S.view === 'gm') renderGm(); } });
         return;
       }
       case 'gmClear': { const t = tbl(), was = t.gm, tab = S.gmTab; t.gm = []; S.gmTab = null; saveNow(); renderGm();
@@ -1784,7 +1786,7 @@
     $('#v-list').innerHTML = '';
     const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
-    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" data-gi="${i}" aria-pressed="${S.gmTab === e.id}"${L.length > 1 ? ` draggable="true" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="ドラッグか Alt＋←→ で並べ替え（早見表の列も同じ順になります）"` : ''}><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
+    const tabs = L.map((e, i) => `<span class="gtw"><button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" data-gi="${i}" aria-pressed="${S.gmTab === e.id}"${L.length > 1 ? ` draggable="true" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="ドラッグか Alt＋←→ で並べ替え（早見表の列も同じ順になります）"` : ''}><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button><button type="button" class="gx" data-act="gmRemove" data-id="${esc(e.id)}" title="GM画面から外す" aria-label="${esc(nm(e.data.name))}をGM画面から外す">${I('x')}</button></span>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る・JSONを読み込む</h3></summary>
