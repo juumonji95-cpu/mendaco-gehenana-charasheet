@@ -1348,3 +1348,5 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .usage{font-size:var(--font-size-0);color:var(--sub);margin:var(--size-1) 0 0}
 .usage meter{width:8rem;height:.5rem;vertical-align:middle;margin-left:var(--size-1)}
 .usage.warn{color:var(--danger)}
+/* GM画面：JSONファイルをドラッグしているとき */
+.gmadd.drop{border-color:var(--brass);background:color-mix(in oklab,var(--brass) 10%,var(--panel))}

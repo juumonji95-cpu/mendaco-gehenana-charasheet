@@ -3,6 +3,9 @@
   const isNode = typeof module !== 'undefined' && module.exports;
   const C = isNode ? require('./calc.js') : root.DH_CALC;
   const D = isNode ? require('./data.js') : root.DH_DATA;
+  // キャラシコード（DH3）用：圧縮の辞書（codedict.js）と、辞書つきで圧縮できる pako（vendor に同梱、MIT/Zlib）
+  const CD = isNode ? require('./codedict.js') : root.DH_CODEDICT;
+  const PAKO = isNode ? require('../vendor/pako.min.js') : root.pako;
   const KEY = 'dh-charasheet-v1';
   const SLOTS_MIN = 1, SLOTS_MAX = 5, SLOTS_DEFAULT = 4;
   const clampSlots = v => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(SLOTS_MAX, Math.max(SLOTS_MIN, x)) : SLOTS_DEFAULT; };
@@ -224,10 +227,49 @@
     if (extra) out.pop();
     return new Uint8Array(out);
   }
+  // ---- 「DH3:」：DH2 をさらに短くした形。①空のままの項目（DEF_V1 と同じ値）を省く ②収支の行のidを 1,2,3… に縮める
+  // ③よく出る言葉の辞書（DICT_V1）をつけて圧縮する。読み込むときは DEF_V1 に重ねて元に戻す
+  let dictBytes = null;
+  const codeDict = () => dictBytes || (dictBytes = new TextEncoder().encode(CD.DICT_V1));
+  const BAD_KEY = k => k === '__proto__' || k === 'constructor' || k === 'prototype';
+  function slimDiff(v, def) { // def と同じ値の項目を省く（ふつうの入れ物だけ。表の行（配列）はそのまま）
+    if (!isObj(v) || !isObj(def)) return v;
+    const o = {};
+    for (const k of Object.keys(v)) { if (BAD_KEY(k)) continue; const x = v[k], y = def[k];
+      if (JSON.stringify(x) === JSON.stringify(y)) continue; o[k] = isObj(x) && isObj(y) ? slimDiff(x, y) : x; }
+    return o;
+  }
+  function fatMerge(v, def) { // 省いた項目を def から戻す
+    if (!isObj(def)) return v; if (!isObj(v)) return JSON.parse(JSON.stringify(def));
+    const o = JSON.parse(JSON.stringify(def));
+    for (const k of Object.keys(v)) { if (BAD_KEY(k)) continue; o[k] = isObj(v[k]) && isObj(def[k]) ? fatMerge(v[k], def[k]) : v[k]; }
+    return o;
+  }
+  function slimForCode(d) {
+    d = JSON.parse(JSON.stringify(d));
+    const map = new Map(); let n = 0;
+    (d.ledger || []).forEach(e => { if (isObj(e) && typeof e.id === 'string' && e.id) { if (!map.has(e.id)) map.set(e.id, (++n).toString(36)); e.id = map.get(e.id); } });
+    ['weapons', 'items', 'beasts', 'goods'].forEach(k => (d[k] || []).forEach(x => { if (isObj(x) && map.has(x.paidId)) x.paidId = map.get(x.paidId); }));
+    return slimDiff(d, CD.DEF_V1);
+  }
+  const canDH3 = () => !!(PAKO && PAKO.deflateRaw && CD && CD.DICT_V1);
+  // 少しずつ展開して、合計が上限を超えたらそこでやめる（DH3 用。pako の Inflate を使う）
+  function inflateDictLimited(bytes, max) {
+    let n = 0; const chunks = [];
+    const inf = new PAKO.Inflate({ raw: true, dictionary: codeDict(), chunkSize: 16384 });
+    inf.onData = c => { n += c.length; if (n > max) throw new Error(TOO_BIG); chunks.push(c); };
+    inf.push(bytes, true);
+    if (inf.err) throw new Error('キャラシコードが壊れているようです（途中で切れていないか確かめてください）');
+    const out = new Uint8Array(n); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; });
+    return out;
+  }
   // url: true のときは英数字の形（DH1）にする。URLで渡すときも、ふだんは漢字の形（DH2）のまま貼る（DiscordなどではURLの漢字はそのまま表示され、短く済むため）
   async function encode(sheet, o = {}) {
     // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
     const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
+    if (!o.url && !o.v2 && canDH3()) {
+      try { return 'DH3:' + toKanji(PAKO.deflateRaw(new TextEncoder().encode(JSON.stringify(slimForCode(d))), { level: 9, dictionary: codeDict() })); } catch (e) { /* できなければ DH2 へ */ }
+    }
     const bytes = new TextEncoder().encode(JSON.stringify(d));
     if (typeof CompressionStream !== 'undefined') {
       try { const z = await pipe(bytes, CompressionStream, 'deflate-raw'); return o.url ? 'DH1:' + toB64(z) : 'DH2:' + toKanji(z); } catch (e) { /* 圧縮できなければ下へ */ }
@@ -254,11 +296,15 @@
   async function decode(code) {
     const raw = String(code || '');
     if (raw.length > CODE_MAX * 2) throw new Error(TOO_BIG);
-    const m = raw.replace(/\s+/g, '').match(/^DH(?:([01]):([A-Za-z0-9_-]+)|(2):([01][\u4E00-\u8DFF]+))$/);
+    const m = raw.replace(/\s+/g, '').match(/^DH(?:([01]):([A-Za-z0-9_-]+)|([23]):([01][\u4E00-\u8DFF]+))$/);
     if (!m) throw new Error('キャラシコードの形ではありません（「DH」で始まる1行の文字です）');
     const ver = m[1] || m[3], body = m[2] || m[4];
     if (body.length > CODE_MAX) throw new Error(TOO_BIG);
-    let bytes = ver === '2' ? fromKanji(body) : fromB64(body);
+    let bytes = ver === '2' || ver === '3' ? fromKanji(body) : fromB64(body);
+    if (ver === '3') {
+      if (!canDH3()) throw new Error('このページではこの形のキャラシコードを読めません。ページを再読み込み（Ctrl+F5）してください');
+      return normalize(fatMerge(JSON.parse(new TextDecoder().decode(inflateDictLimited(bytes, JSON_MAX))), CD.DEF_V1));
+    }
     if (ver !== '0') {
       if (typeof DecompressionStream === 'undefined') throw new Error('このブラウザではキャラシコードを読めません。JSONファイルで受け渡してください');
       bytes = await inflateLimited(bytes, JSON_MAX);
@@ -267,7 +313,7 @@
   }
 
   // 貼り付けた文章から、キャラシコードを全部取り出す（1行に1人、まとめて貼ってもよい）
-  const findCodes = text => String(text || '').match(/DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+/g) || [];
+  const findCodes = text => String(text || '').match(/DH[01]:[A-Za-z0-9_-]+|DH[23]:[01][\u4E00-\u8DFF]+/g) || [];
 
   // ---- JSONファイル：1人分 {app, version, sheet} または複数 {app, version, sheets:[...]}
   const APP = 'deadheat-charasheet';
@@ -358,7 +404,7 @@
   // ---- URLで渡す：キャラシコードをURLの「#code=」のあとに入れる（「#」のあとはサーバーに送られない）
   const URL_KEY = 'code=';
   const codeUrl = (base, code) => String(base).replace(/#.*$/, '') + '#' + URL_KEY + code;
-  const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; let c = ''; try { c = decodeURIComponent(h.slice(URL_KEY.length)); } catch (e) { return ''; } return /^(DH[01]:[A-Za-z0-9_-]+|DH2:[01][\u4E00-\u8DFF]+)$/.test(c) ? c : ''; };
+  const codeFromHash = hash => { const h = String(hash || '').replace(/^#/, ''); if (!h.startsWith(URL_KEY)) return null; let c = ''; try { c = decodeURIComponent(h.slice(URL_KEY.length)); } catch (e) { return ''; } return /^(DH[01]:[A-Za-z0-9_-]+|DH[23]:[01][\u4E00-\u8DFF]+)$/.test(c) ? c : ''; };
 
   const API = { VAULT, countRefs, putImage, hydrate, sweepImages, setOnStored, imgKey, PORTRAIT_MAX, recordHistory, takeVersion, loadHistory, saveHistory, diffSections, HIST_MAX, HIST_GAP, codeUrl, codeFromHash, KEY, findCodes, newTable, shape, DEFAULT_SCENARIO, SLOTS_MIN, SLOTS_MAX, SLOTS_DEFAULT, clampSlots, normalize, load, save, newId, encode, decode, toJson, fromJson, toBackup, parseBackup, mergeBackup };
   if (isNode) module.exports = API;

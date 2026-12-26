@@ -45,10 +45,13 @@ test('URLで渡す：キャラシコードを #code= に入れ、取り出せる
   assert.equal(ST.codeFromHash('#edit'), null);
   assert.equal(ST.codeFromHash('#code=こわれた'), '');
   assert.deepEqual(ST.findCodes('見てね ' + u), [code]); // GM画面にURLのまま貼っても読める
-  // 漢字のDH2は、コピー・貼り付けで受け渡す形。URLの #code= からは読まない
+  // 漢字の形（DH3・前のDH2）も、URLの #code= から読める（アプリの「URLで共有」は短い漢字の形で作る）
   const kanji = await ST.encode(sheet('ハル'));
-  assert.match(kanji, /^DH2:/);
-  assert.equal(ST.codeFromHash('#code=' + kanji), '');
+  assert.match(kanji, /^DH3:/);
+  assert.equal(ST.codeFromHash('#code=' + encodeURIComponent(kanji)), kanji);
+  assert.equal((await ST.decode(ST.codeFromHash('#code=' + kanji))).name, 'ハル');
+  const old = await ST.encode(sheet('ハル'), { v2: true });
+  assert.equal(ST.codeFromHash('#code=' + old), old);
 });
 
 test('成長の記録の日付：古い保存データにはなくても、空で入る', () => {
