@@ -1767,11 +1767,24 @@
     saveNow(); renderGm();
     gmMsg([add && `${add}人を並べました`, upd && `${upd}人を最新のキャラシに差しかえました`, skip && `PCの人数（${tbl().slots}人）を超える${skip}人は並べていません`].filter(Boolean).join('。') + (extra || '') || '並べるキャラシがありませんでした', !!skip && !add && !upd);
   }
+  // GM画面のPCの並び替え（タブの順＝早見表の列の順）。並びは卓の gm 配列の順番そのもの
+  function gmMove(from, to) {
+    const L = tbl().gm; if (from === to || from < 0 || to < 0 || from >= L.length || to >= L.length) return;
+    const before = L.slice(), [e] = L.splice(from, 1); L.splice(to, 0, e); saveNow(); renderGm();
+    $(`#v-gm .gtab[data-id="${CSS.escape(e.id)}"]`)?.focus();
+    toast(`「${nm(e.data.name)}」を${to + 1}番目にしました`, { undo: () => { tbl().gm = before; saveNow(); if (S.view === 'gm') renderGm(); } });
+  }
+  let gmDrag = -1;
+  document.addEventListener('dragstart', e => { const t = e.target.closest && e.target.closest('#v-gm .gtab[data-gi]'); if (!t) return; gmDrag = +t.dataset.gi; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.textContent.trim()); t.classList.add('dragging'); });
+  document.addEventListener('dragend', () => { gmDrag = -1; $$('#v-gm .gtab.dragging,#v-gm .gtab.dropto').forEach(x => x.classList.remove('dragging', 'dropto')); });
+  document.addEventListener('dragover', e => { if (gmDrag < 0) return; const t = e.target.closest && e.target.closest('#v-gm .gtab[data-gi]'); $$('#v-gm .gtab.dropto').forEach(x => x !== t && x.classList.remove('dropto')); if (!t) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (+t.dataset.gi !== gmDrag) t.classList.add('dropto'); });
+  document.addEventListener('drop', e => { if (gmDrag < 0) return; const t = e.target.closest && e.target.closest('#v-gm .gtab[data-gi]'); if (!t) return; e.preventDefault(); const f = gmDrag; gmDrag = -1; gmMove(f, +t.dataset.gi); });
+  document.addEventListener('keydown', e => { if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; const t = e.target.closest && e.target.closest('#v-gm .gtab[data-gi]'); if (!t) return; e.preventDefault(); const i = +t.dataset.gi; gmMove(i, i + (e.key === 'ArrowLeft' ? -1 : 1)); });
   function renderGm() {
     $('#v-list').innerHTML = '';
     const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
-    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
+    const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" data-gi="${i}" aria-pressed="${S.gmTab === e.id}"${L.length > 1 ? ` draggable="true" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="ドラッグか Alt＋←→ で並べ替え（早見表の列も同じ順になります）"` : ''}><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
       <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る・JSONを読み込む</h3></summary>
@@ -1814,7 +1827,7 @@
     // 表の上の「とび先」：見たい種類の行へすぐ行けるように
     const jump = groups.map(g => `<button type="button" class="btn sm gjump" data-act="gmJump" data-g="${gid(g)}">${g}</button>`).join('');
     $('#gmBody').innerHTML = `<div class="gmtools">${skFewBtn()}<button type="button" class="btn sm qbtn" data-act="gmNotes" aria-pressed="${!!S.gmNotes}" aria-controls="gmLead" title="早見表の見方を出す">${I('circle-help')}<span class="sr">早見表の見方を出す</span></button><nav class="gjumps" aria-label="早見表の中を移動">${jump}</nav></div>
-      <p class="lead" id="gmLead"${S.gmNotes ? '' : ' hidden'}>全員の判定数（＋キャラシの補正）を並べています。★は、戦闘技能・武器・術技で、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
+      <p class="lead" id="gmLead"${S.gmNotes ? '' : ' hidden'}>全員の判定数（＋キャラシの補正）を並べています。列の順は、上のPCのタブをドラッグ（または Alt＋←→）すると入れ替わります。★は、戦闘技能・武器・術技で、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
       <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp" style="${L.map((e, i) => `--c${i + 2}:${gmColor(e.data, i)}`).join(';')}">
       <colgroup><col class="lab">${L.map(() => '<col class="pcc">').join('')}</colgroup>
       <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num pch" scope="col" style="--pc:${gmColor(e.data, i)}"><i class="pcdot"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>

@@ -1501,3 +1501,7 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .view.on #bld.on:not(.open) #comboBox .cres dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:900px){.view.on #bld.on h3 small wbr{display:none}}
+/* GM画面のPCタブの並べ替え */
+.gtab[draggable=true]{cursor:grab}
+.gtab.dragging{opacity:.45}
+.gtab.dropto{outline:2px dashed var(--brass);outline-offset:2px}
