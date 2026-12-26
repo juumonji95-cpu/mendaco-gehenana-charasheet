@@ -990,7 +990,7 @@
       <div class="lgrid" id="s-import">
         <div class="card"><h3>${I('upload')}読み込む</h3>
           <p class="lead">読み込んだキャラクターシートは、今の卓（${esc(tbl().name)}）に新しく足されます（今あるものは上書きしません）。</p>
-          <label class="fld"><span>キャラシコード（「DH」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH2:…"></textarea></label>
+          <label class="fld"><span>キャラシコード（「DH」で始まる1行）</span><textarea id="inCode" class="code" rows="3" placeholder="DH3:…"></textarea></label>
           <div class="row mt8"><button type="button" class="btn" data-act="readCode">${I('clipboard-paste')}コードを読み込む</button></div>
           <div class="row mt14"><button type="button" class="btn" data-act="pickFile">${I('upload')}JSONファイルを選ぶ</button><input id="inFile" type="file" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true"></div>
           <details class="mt10 imp"><summary>${I('chevron-right')}スプレッドシートから取り込む（今までのキャラシを移す）</summary>
@@ -1399,6 +1399,7 @@
         for (const c of codes) { try { list.push(await ST.decode(c)); } catch (err) { bad.push(c.slice(0, 12) + '…'); } }
         gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
       }
+      case 'gmPick': $('#gmFile')?.click(); return;
       case 'gmLocal': gmAdd(tSheets().map(e => JSON.parse(JSON.stringify(e.data))), ''); return;
       case 'gmSp': { S.gmSpOpen = !S.gmSpOpen; b.setAttribute('aria-expanded', S.gmSpOpen); const t = $('#gmSp'); if (t) t.hidden = !S.gmSpOpen; return; }
       case 'gmTab': S.gmTab = b.dataset.id; S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); $(`#v-gm [data-act="gmTab"][data-id="${S.gmTab}"]`)?.focus(); return;
@@ -1705,6 +1706,25 @@
   // ---- GM画面
   function gmMsg(t, bad) { const m = $('#gmMsg'); if (bad) { if (m) { m.textContent = t; m.classList.add('bad'); } } else { if (m) { m.textContent = ''; m.classList.remove('bad'); } if (t) toast(t); } }
   // 受け取ったキャラシを並べる。同じPC名がいれば最新に差しかえ、人数の上限を超える分は足さない
+  // GM画面にJSONファイルを読み込む（PLが「JSONで保存」したもの。何人分でも、何ファイルでも）
+  async function gmFiles(files) {
+    const list = [], bad = [];
+    for (const f of [...(files || [])]) {
+      try {
+        if (f.size > 50 * 1024 * 1024) throw new Error('大きすぎます（50MBまで）');
+        const text = await f.text(); if (!text.trim()) throw new Error('空のファイルです');
+        if (ST.parseBackup(text)) throw new Error('まるごと控えのファイルです。PLに「JSONで保存」したファイルをもらってください');
+        list.push(...ST.fromJson(text));
+      } catch (err) { bad.push(`${f.name}：${failMsg(err)}`); }
+    }
+    if (!list.length) return gmMsg(bad.length ? `読み込めませんでした。${bad.join('／')}` : 'JSONファイルが選ばれていません', true);
+    gmAdd(list, bad.length ? `（読めなかったファイル：${bad.join('／')}）` : '');
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'gmFile') { const t = e.target; gmFiles(t.files).finally(() => { t.value = ''; }); } });
+  // ファイルを「キャラシコードを貼る」の欄へドラッグしても読み込める
+  document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (!z || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); z.classList.add('drop'); });
+  document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop'); });
+  document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('drop'); gmFiles(e.dataTransfer.files); });
   function gmAdd(list, extra) {
     let add = 0, upd = 0, skip = 0; let last = null;
     list.forEach(d => {
@@ -1725,10 +1745,10 @@
     const tabs = L.map((e, i) => `<button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" aria-pressed="${S.gmTab === e.id}"><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     $('#v-gm').innerHTML = `<div class="ehead"><h2 id="h-gm">GM画面<small class="tag count" title="${esc(tbl().name)}">${I('dice-5')}<span class="tx">${esc(tbl().name)}</span></small><small class="tag count">${L.length}／${tbl().slots}人</small></h2></div>${tableBar('card', true)}
-      <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る</h3></summary>
-        <p class="lead">PLから受け取ったキャラシコード（URLのままでも）を貼って「並べる」。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
-        <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH2:…&#10;DH2:…"></textarea></label>
-        <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmLocal"${tSheets().length ? '' : ' disabled'}>${I('users')}この卓の自分のキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
+      <details class="card gmadd"${L.length ? '' : ' open'}><summary><h3>${I('clipboard-paste')}キャラシコードを貼る・JSONを読み込む</h3></summary>
+        <p class="lead">PLから受け取ったキャラシコード（URLのままでも）を貼って「並べる」。JSONファイルなら「JSONファイルを選ぶ」か、ここへドラッグ。何人分でも、ほかの文章ごとまとめて貼ってOKです。同じPC名をもう一度貼ると、最新のキャラシに差しかわります。並べられるのは、この卓の「PCの人数」（卓の設定、今は${tbl().slots}人）まで。卓を切り替えると、別の卓の全員が並びます。</p>
+        <label class="fld"><span>キャラシコード</span><textarea id="gmCode" class="code" rows="4" placeholder="DH3:…&#10;DH3:…"></textarea></label>
+        <div class="row mt8"><button type="button" class="btn pri" data-act="gmRead">${I('clipboard-paste')}並べる</button><button type="button" class="btn" data-act="gmPick">${I('upload')}JSONファイルを選ぶ</button><input id="gmFile" type="file" accept=".json,application/json" multiple class="sr" tabindex="-1" aria-hidden="true"><button type="button" class="btn" data-act="gmLocal"${tSheets().length ? '' : ' disabled'}>${I('users')}この卓の自分のキャラシを並べる</button>${L.length ? `<button type="button" class="btn danger" data-act="gmClear">${I('x')}全員外す</button>` : ''}</div>
         <p class="msg mt8 mb0" id="gmMsg" role="status"></p></details>
       ${L.length ? `<div class="gtabs" role="group" aria-label="見るPC">${tabs}</div><div id="gmBody"></div>` : '<p class="empty">まだだれも並んでいません。上にキャラシコードを貼ってください。</p>'}`;
     if (!L.length) return;

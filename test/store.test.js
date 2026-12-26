@@ -17,8 +17,8 @@ const pcs = importSheets(fs.readFileSync(path.join(__dirname, '..', 'reference',
 test('キャラシコード：書き出して読み込むと同じキャラシに戻る（3人分）', async () => {
   for (const s of pcs) {
     const code = await ST.encode(s);
-    // ふだんのコードは漢字に詰めた DH2（Discord の1通 2000文字に収まるように）
-    assert.match(code, /^DH2:[01][\u4E00-\u8DFF]+$/);
+    // ふだんのコードは、辞書つきで圧縮して漢字に詰めた DH3（Discord の1通 2000文字に収まるように）
+    assert.match(code, /^DH3:[01][\u4E00-\u8DFF]+$/);
     assert.ok(!code.includes('\n'), '1行');
     assert.ok(code.length < 2000, `Discord の1通に収まる（${code.length}字）`);
     const back = await ST.decode(code);
@@ -28,6 +28,11 @@ test('キャラシコード：書き出して読み込むと同じキャラシ�
     const url = await ST.encode(s, { url: true });
     assert.match(url, /^DH1:[A-Za-z0-9_-]+$/);
     assert.deepEqual(await ST.decode(url), back);
+    // 前に配った DH2 のコードも、同じキャラシとして読める。DH3 のほうが短い
+    const v2 = await ST.encode(s, { v2: true });
+    assert.match(v2, /^DH2:/);
+    assert.deepEqual(await ST.decode(v2), back);
+    assert.ok(code.length < v2.length, `DH3 ${code.length}字 < DH2 ${v2.length}字`);
   }
 });
 
@@ -165,4 +170,32 @@ test('書き出し：読み出せなかった立ち絵の目印は、JSON・ま�
   for (const t of [ST.toJson(s), ST.toJson([s]), ST.toBackup({ tables: [], table: '', sheets: [{ id: 's1', table: 't', data: s }], current: null })]) {
     assert.ok(!t.includes('idb:'), '目印は入らない'); assert.ok(t.includes(img), '画像は入る');
   }
+});
+
+test('キャラシコード（DH3）：収支のidは短くなるが、購入済みの印のつながりは保つ。中身はそのまま', async () => {
+  const s = ST.normalize(pcs[0]);
+  s.ledger = [{ id: 'smy0cam32jsk8i', kind: 'in', amount: 1000, note: '初期' }, { id: 'smy0d47wavkad8', kind: 'out', amount: 300, note: '剣購入' }];
+  s.weapons = [Object.assign({}, s.weapons[0] || {}, { n: '剣', price: 300, paidId: 'smy0d47wavkad8' })];
+  s.goods = [{ n: '聖水', eff: '', q: '3', once: true, price: 0, paidId: 'nai' }];
+  Object.assign(s, ST.normalize(s));
+  const back = await ST.decode(await ST.encode(s));
+  assert.deepEqual(back.ledger.map(e => [e.kind, e.amount, e.note]), s.ledger.map(e => [e.kind, e.amount, e.note]));
+  assert.equal(back.weapons[0].paidId, back.ledger[1].id, '購入の行と収支の行がつながったまま');
+  assert.equal(back.goods[0].paidId, 'nai', 'つながる先のない印はそのまま');
+  const strip = x => JSON.parse(JSON.stringify(x, (k, v) => (k === 'id' || k === 'paidId' ? undefined : v)));
+  assert.deepEqual(strip(back), strip(s));
+  assert.deepEqual(calc(back), calc(s));
+});
+
+test('キャラシコード（DH3）：壊れたコード・__proto__ 入り・展開すると大きすぎるコードは安全に断る', async () => {
+  const pako = require('../vendor/pako.min.js'), CD = require('../js/codedict.js');
+  const enc = obj => { const z = pako.deflateRaw(new TextEncoder().encode(typeof obj === 'string' ? obj : JSON.stringify(obj)), { level: 9, dictionary: new TextEncoder().encode(CD.DICT_V1) });
+    // toKanji と同じ詰め方（store.js の中のもの）を、ここでも使う
+    let out = '', acc = 0, n = 0; for (const b of z) { acc = (acc << 8) | b; n += 8; while (n >= 14) { n -= 14; out += String.fromCharCode(0x4E00 + ((acc >> n) & 0x3FFF)); } acc &= (1 << n) - 1; }
+    if (n > 0) out += String.fromCharCode(0x4E00 + ((acc << (14 - n)) & 0x3FFF));
+    return 'DH3:' + (Math.floor(out.length * 14 / 8) - z.length) + out; };
+  const polluted = await ST.decode(enc('{"name":"x","__proto__":{"polluted":1},"abilities":{"__proto__":{"p":9}}}'));
+  assert.equal(polluted.name, 'x'); assert.equal({}.polluted, undefined); assert.equal(Object.getPrototypeOf(polluted), Object.prototype);
+  await assert.rejects(ST.decode(enc('{"name":"' + 'あ'.repeat(800000) + '"}')), /大きすぎ/);
+  await assert.rejects(ST.decode('DH3:0' + '一'.repeat(40)));
 });
