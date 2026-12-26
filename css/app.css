@@ -1505,3 +1505,11 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .gtab[draggable=true]{cursor:grab}
 .gtab.dragging{opacity:.45}
 .gtab.dropto{outline:2px dashed var(--brass);outline-offset:2px}
+/* GM画面のPCタブ：右の×で、そのPCだけを外す */
+.gtw{display:inline-flex;align-items:stretch;max-width:100%;min-width:0}
+.gtw>.gtab{border-top-right-radius:0;border-bottom-right-radius:0;min-width:0}
+.gx{display:inline-flex;align-items:center;justify-content:center;width:34px;min-height:44px;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:transparent;color:var(--sub);cursor:pointer}
+.gx .ic{width:16px;height:16px}
+.gx:hover{color:var(--ink);border-color:var(--brass);background:color-mix(in oklab,var(--brass) 10%,transparent)}
+.gx:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+.gtw:has(>.gtab[aria-pressed=true])>.gx{border-color:var(--brass)}
