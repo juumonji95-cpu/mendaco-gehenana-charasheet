@@ -30,7 +30,7 @@
       const val = o.showValues !== false && nums[i] != null ? `<tspan x="${lx.toFixed(1)}" dy="${(vs * 1.1).toFixed(1)}" fill="${acc}" font-weight="${o.valueWeight || 800}" font-size="${vs}"${vf}>${raw[i]}</tspan>` : '';
       return `<text x="${lx.toFixed(1)}" y="${y1.toFixed(1)}" text-anchor="${anchor}" font-size="${ls}" font-weight="${o.labelWeight || 700}" fill="${ink}"${o.labelSpacing ? ` letter-spacing="${o.labelSpacing}"` : ''}>${esc(x.label)}${val}</text>`;
     }).join('');
-    const ticks = (o.ticks === false ? [] : [0.5, 1]).map(f => { const [, y] = pt(0, f); return `<text x="${cx - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="${Math.max(9, ls - 3)}" fill="${sub}">${Math.round(S * f)}</text>`; }).join('');
+    const ticks = (o.ticks === false ? [] : [0.5, 1]).map(f => { const [, y] = pt(0, f); return `<text x="${cx - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="${o.tickSize || Math.max(9, ls - 3)}" fill="${sub}">${Math.round(S * f)}</text>`; }).join('');
     const shape = have ? `<polygon points="${P(nums.map((v, i) => pt(i, (v || 0) / S)))}" fill="${fill}" stroke="${acc}" stroke-width="2" stroke-linejoin="round"/>`
       + nums.map((v, i) => { const [x, y] = pt(i, (v || 0) / S); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${acc}"/>`; }).join('') : '';
     const desc = have ? values.map((x, i) => `${x.label}${raw[i] ?? '—'}`).join('、') : '種族を選ぶと、能力値の形が出ます';
