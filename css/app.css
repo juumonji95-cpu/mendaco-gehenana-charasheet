@@ -1577,3 +1577,59 @@ main:has(#v-sum.on){padding-bottom:var(--size-3)}
 .sl .wx{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1180px){.sst{flex:1 1 100%}}
 .sm-p:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+/* まとめの調整：コピーはいつも「変数の形」の隣（コマンドの下の行）。武器の牽制・通常・渾身は名前の下の行。能力値はレーダーの右に2列×3段 */
+.sdl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:var(--size-1) var(--size-2)}
+.sdl .snote{flex:none}
+.sdl .sdb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--size-1) var(--size-2)}
+.swp li .wx{flex:1 1 100%}
+.sab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--size-2) var(--size-3)}
+.sradar svg{width:172px}
+.sab .chips{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:var(--size-1)}
+.sab .schip{justify-content:space-between}
+@media(max-width:380px){.sab{grid-template-columns:minmax(0,1fr)}.sradar{justify-self:center}}
+.sab{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2) var(--size-3)}
+.sradar svg{width:160px}
+.sab .chips{display:grid;grid-template-columns:repeat(2,max-content);flex:none;gap:var(--size-1)}
+.sab .schip{padding-inline:var(--size-2)}
+.sm-grid{grid-template-columns:1.15fr 1.1fr 1fr}
+@media(max-width:959px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
+.sdl{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--size-1) var(--size-2)}
+.sdl .snote{white-space:nowrap}
+.sdl .sdb{flex:1 1 100%}
+.sm-grid{grid-template-columns:1.1fr 1.15fr 1fr}
+.sradar svg{width:150px}
+.sab{gap:var(--size-2)}
+@media(max-width:959px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
+/* GM画面：卓の名前と人数を上の帯に。卓の切り替え・貼る欄はページの一番下に */
+.hdtbl{margin-left:auto;display:flex;gap:var(--size-1);align-items:center;min-width:0}
+.hdtbl[hidden]{display:none}
+.hdtbl .tag{max-width:14em}
+.hdtbl .tag .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hdtbl:not([hidden])+.st{margin-left:0}
+.gmfoot{margin-top:var(--size-6);padding-top:var(--size-4);border-top:1px solid var(--line)}
+#v-gm>.gtabs:first-of-type{margin-top:var(--size-2)}
+@media(max-width:600px){.hdtbl .tag:first-child{max-width:8em}}
+/* タブを切り替えたとき、スクロールバーの有無で中身が左右にずれないように（まとめはスクロールしないため） */
+html{scrollbar-gutter:stable both-edges}
+/* 立ち絵があってもなくても、まとめの幅と並びが変わらないように（立ち絵の枠はいつも同じ大きさ、3つの枠の幅は中身で変わらない） */
+.sface.none{display:grid;place-items:center;background:color-mix(in oklab,var(--pc) 14%,var(--panel));color:var(--pc);font:700 var(--font-size-5,1.5rem) var(--mincho);flex:none}
+.sface{flex:none}
+.sm-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:959px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
+.sm-head .sst{flex:0 0 auto}
+@media(max-width:1180px){.sm-head .sst{flex:1 1 100%}}
+.sst{grid-template-columns:repeat(6,minmax(5.5em,auto))}
+@media(max-width:1180px){.sst{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.sst{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1181px){.sst{grid-template-columns:repeat(5,6.5em) 8.5em}}
+.sst dd{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1181px){.sst{grid-template-columns:repeat(5,7.25em) 8.5em}}
+.sst dt{white-space:nowrap}
+/* 一番上へ・一番下へ：右下。下の判定の帯が出ているときは、その上に */
+.jumps{position:fixed;right:12px;bottom:calc(16px + var(--sheetH,0px));z-index:30;display:flex;flex-direction:column;gap:var(--size-1)}
+.jbtn{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:999px;border:1px solid var(--line2);background:var(--panel);color:var(--sub);cursor:pointer;opacity:.9}
+.jbtn[hidden]{display:none}
+.jbtn:hover{color:var(--ink);border-color:var(--brass);opacity:1}
+.jbtn:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+.jbtn .ic{width:20px;height:20px}
+@media print{.jumps{display:none}}
