@@ -1978,7 +1978,7 @@
       if (!names.length) return;
       groups.push(g);
       if (g === '闘技・魔術') rows.push(`<tr class="g" id="${gid(g)}"><th colspan="${L.length + 1}" scope="colgroup"><button type="button" class="gtog" data-act="gmSp" aria-expanded="${!!S.gmSpOpen}" aria-controls="gmSp">${I('chevron-right')}${g}<small>${names.length}件</small></button></th></tr></tbody><tbody id="gmSp"${S.gmSpOpen ? '' : ' hidden'}>`);
-      else rows.push(`<tr class="g" id="${gid(g)}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1">${g}</th></tr>`);
+      else rows.push(`<tr class="g" id="${gid(g)}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1"><span class="gl">${I(GRPICON[g])}${g}</span></th></tr>`);
       names.forEach(n => {
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
         // 絞り込み中：一般技能は、だれかがレベル・補正を持っている行だけ
@@ -1998,7 +1998,7 @@
       <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp" style="${L.map((e, i) => `--c${i + 2}:${gmColor(e.data, i)}`).join(';')}">
       <colgroup><col class="lab">${L.map(() => '<col class="pcc">').join('')}</colgroup>
       <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num pch" scope="col" style="--pc:${gmColor(e.data, i)}"><i class="pcdot"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
-      <tbody><tr class="g" id="${gid('戦闘能力値')}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1">戦闘能力値</th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
+      <tbody><tr class="g" id="${gid('戦闘能力値')}"><th colspan="${L.length + 1}" scope="colgroup" tabindex="-1"><span class="gl">${I('heart-pulse')}戦闘能力値</span></th></tr>${st('生命力', r => r.hp)}${st('気力', r => r.mp)}${st('イニシアチブ', r => r.init)}${st('装甲値', r => r.armor.total)}${st('戦闘移動', r => r.moveBattle)}${st('総ランク', r => r.rankTotal)}${st('所持金', r => r.money.toLocaleString('ja-JP'))}${rows.join('')}</tbody></table></div></div>`;
   }
   // キャラシを読むだけの表示（判定ツール現行版の renderSheet を移したもの）
   function sheetView(s) {

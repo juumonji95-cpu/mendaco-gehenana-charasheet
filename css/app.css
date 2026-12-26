@@ -1731,3 +1731,13 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 /* まとめ・GM画面の能力値のグラフを大きく（六角形の差し渡し 70px → 122px） */
 .sradar{width:100%;max-width:210px}
 .sradar svg{width:100%}
+
+/* 早見表の区切り：「戦闘能力値」「戦闘技能」などの見出しを、真鍮色の帯にする。上に間をあけ、左に太い線を入れて、行の縞と見分けられるように */
+.cmp tr.g th{height:50px;padding:var(--size-1) var(--size-3);background:color-mix(in oklab,var(--brass) 20%,var(--panel));color:var(--ink);
+  border-top:var(--size-4) solid var(--panel);border-bottom:2px solid var(--brass);box-shadow:inset 5px 0 0 var(--brass)}
+.cmp tbody:first-of-type tr.g:first-child th{height:40px;border-top:0;padding-top:var(--size-1)}
+.cmp .gl{display:inline-flex;align-items:center;gap:var(--size-2)}
+.cmp .gl .ic{width:18px;height:18px;color:var(--brass2)}
+.cmp .gtog{color:var(--ink)}
+.cmp .gtog .ic{color:var(--brass2)}
+.cmp .gtog small{color:var(--sub)}
