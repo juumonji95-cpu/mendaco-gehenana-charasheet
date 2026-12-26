@@ -1363,11 +1363,7 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .cmp td.dim{color:var(--dim)}
 /* 行を目で追えるよう、1行おきにうすい地。ポインターを乗せた行と列は、真鍮色で十字に照らす */
 .cmp tbody tr:not(.g):not(.hidrow):nth-child(even)>*{background:color-mix(in oklab,var(--ink) 4%,var(--panel))}
-@media (hover:hover){
-  .cmp tbody tr:not(.g):not(.hidrow):hover>*{background:color-mix(in oklab,var(--brass) 12%,var(--panel))}
-  .cmp:has(td:nth-child(2):hover) td:nth-child(2),.cmp:has(td:nth-child(3):hover) td:nth-child(3),.cmp:has(td:nth-child(4):hover) td:nth-child(4),
-  .cmp:has(td:nth-child(5):hover) td:nth-child(5),.cmp:has(td:nth-child(6):hover) td:nth-child(6){background:color-mix(in oklab,var(--brass) 8%,var(--panel))}
-}
+
 /* 種類の見出し行：ひと目で区切りがわかるよう、大きくし、上に線 */
 .cmp tr.g th{font:700 var(--font-size-2) var(--mincho);color:var(--brass2);padding:var(--size-4) var(--size-2) var(--size-1);border-top:1px solid var(--line2)}
 .cmp tr.g{scroll-margin-top:44px}
@@ -1391,3 +1387,28 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .cmp td .tn{min-width:34px;padding-inline:2px}
   .cmp td .tn small{margin-left:1px}
 }
+
+/* ---- 早見表：今どこを見ているか（ポインター・キーボード）を、はっきり見せる ----
+   行：うすい地と、判定名を真鍮色の太字に。列：そのPCの色の地と、見出しを濃く。重なったマス：PCの色でいちばん濃く、輪で囲む */
+.cmp tbody tr:not(.g):not(.hidrow):is(:hover,:focus-within)>*{background:color-mix(in oklab,var(--ink) 9%,var(--panel))}
+.cmp tbody tr:not(.g):not(.hidrow):is(:hover,:focus-within)>th{color:var(--brass2);font-weight:700}
+.cmp:has(td:nth-child(2):is(:hover,:focus-within)) td:nth-child(2){background:color-mix(in oklab,var(--c2,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(2):is(:hover,:focus-within)) thead th:nth-child(2){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(2):is(:hover,:focus-within){background:color-mix(in oklab,var(--c2,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c2,var(--brass))}
+.cmp:has(td:nth-child(3):is(:hover,:focus-within)) td:nth-child(3){background:color-mix(in oklab,var(--c3,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(3):is(:hover,:focus-within)) thead th:nth-child(3){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(3):is(:hover,:focus-within){background:color-mix(in oklab,var(--c3,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c3,var(--brass))}
+.cmp:has(td:nth-child(4):is(:hover,:focus-within)) td:nth-child(4){background:color-mix(in oklab,var(--c4,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(4):is(:hover,:focus-within)) thead th:nth-child(4){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(4):is(:hover,:focus-within){background:color-mix(in oklab,var(--c4,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c4,var(--brass))}
+.cmp:has(td:nth-child(5):is(:hover,:focus-within)) td:nth-child(5){background:color-mix(in oklab,var(--c5,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(5):is(:hover,:focus-within)) thead th:nth-child(5){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(5):is(:hover,:focus-within){background:color-mix(in oklab,var(--c5,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c5,var(--brass))}
+.cmp:has(td:nth-child(6):is(:hover,:focus-within)) td:nth-child(6){background:color-mix(in oklab,var(--c6,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(6):is(:hover,:focus-within)) thead th:nth-child(6){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(6):is(:hover,:focus-within){background:color-mix(in oklab,var(--c6,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c6,var(--brass))}
+.cmp:has(td:nth-child(7):is(:hover,:focus-within)) td:nth-child(7){background:color-mix(in oklab,var(--c7,var(--brass)) 12%,var(--panel))}
+.cmp:has(td:nth-child(7):is(:hover,:focus-within)) thead th:nth-child(7){background:color-mix(in oklab,var(--pc) 36%,var(--panel));box-shadow:inset 0 -3px 0 var(--pc)}
+.cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(7):is(:hover,:focus-within){background:color-mix(in oklab,var(--c7,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c7,var(--brass))}
+.cmp td .tn:hover{background:none;text-decoration:none}
+.cmp td .tn:focus-visible{outline:2px solid var(--ink);outline-offset:-5px}
