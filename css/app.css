@@ -1728,3 +1728,6 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 @media(max-width:920px){nav .gview{display:none}.gview.in{display:flex}}
 /* GM画面の「判定・くわしく」：見出しの下の間は、まとめと同じ */
 #gmBody>.sm-head{margin-bottom:var(--size-3)}
+/* まとめ・GM画面の能力値のグラフを大きく（六角形の差し渡し 70px → 122px） */
+.sradar{width:100%;max-width:210px}
+.sradar svg{width:100%}

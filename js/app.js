@@ -1922,7 +1922,7 @@
     const chip = c => `<button type="button" class="schip${c.dice > 0 ? '' : ' zero'}" data-act="sumPick" data-k="${esc(c.k)}" aria-pressed="false" aria-controls="sdet-${gm ? 'g' : 'p'}"><span class="n">${esc(c.n)}</span><b>${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</b></button>`;
     const grp = (t, X, note) => X.length ? `<div class="sg"><h4>${t}</h4><div class="chips">${X.map(chip).join('')}</div>${note || ''}</div>` : '';
     const gen = L.filter(c => c.g === '一般技能'), genV = gen.filter(R.varied);
-    const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 150, pad: 40, tickSize: 11 }) : '';
+    const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 210, pad: 44, tickSize: 11 }) : '';
     const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
       return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
     const spells = s.spells.filter(x => x.n).map(x => `<li><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></li>`).join('');
