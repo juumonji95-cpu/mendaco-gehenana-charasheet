@@ -1718,3 +1718,13 @@ nav a[aria-current=page] .pcdot{box-shadow:0 0 0 2px var(--onbrass)}
 /* まとめの能力値：グラフの下に、6つのチップを横3つ×2段で並べる（武器はその下） */
 .sab{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--size-2)}
 .sab .chips{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:26rem}
+
+/* GM画面の「まとめ／判定・くわしく」：上のタブの「GM画面」の隣に。せまい幅ではタブが入りきらないので、中身のいちばん上に */
+.gview.in{display:none}
+nav .gview{flex:none;align-items:center;margin:0 0 0 var(--size-1);padding-left:var(--size-2);border-left:1px solid var(--line2)}
+nav .gview .btn{min-height:36px;margin:0;white-space:nowrap}
+nav.ongm a[href='#edit'] .lg{max-width:5em}
+@media(min-width:921px) and (max-width:1180px){nav.ongm a:not([aria-current=page]) .lg{display:none}}
+@media(max-width:920px){nav .gview{display:none}.gview.in{display:flex}}
+/* GM画面の「判定・くわしく」：見出しの下の間は、まとめと同じ */
+#gmBody>.sm-head{margin-bottom:var(--size-3)}

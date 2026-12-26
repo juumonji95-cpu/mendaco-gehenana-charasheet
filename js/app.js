@@ -1061,7 +1061,7 @@
     const badge = v => (v === 'edit' && miss.length ? `<span class="nbadge" aria-hidden="true">${miss.length}</span><span class="sr">（まだ入っていない所 ${miss.length}つ）</span>` : '');
     const navHtml = items.map(([v, t, more, before]) => `<a href="#${v}"${S.view === v ? ' aria-current="page"' : ''}${v === 'edit' ? ` title="${esc(t + more + (miss.length ? `（まだ入っていない所：${miss.map(x => x[0]).join('・')}）` : ''))}"` : ''}>${I(NAVICON[v])}${v === 'edit' ? `<i class="pcdot" style="--pc:${pcc(s)}"></i>` : ''}<span>${before ? `<span class="lg">${esc(more)}</span>${esc(t)}` : `${esc(t)}<span class="lg">${esc(more)}</span>`}</span>${badge(v)}</a>`).join('');
     // 中身が前と同じなら、描き直さない（はみ出しを調べると画面全体の配置の計算が走り、入力のたびだと重いため）
-    const nv = $('#nav'); if (nv._html === navHtml) return; nv.innerHTML = navHtml; nv._html = navHtml;
+    const nv = $('#nav'); if (nv._html === navHtml) { gmViewNav(); return; } nv.innerHTML = navHtml; nv._html = navHtml; gmViewNav();
     // はみ出したタブがあることを、右端をぼかして知らせる
     nv.classList.toggle('more', nv.scrollWidth > nv.clientWidth + 2);
     // スマホでタブがはみ出すとき、今いるタブが見えるところまで横に動かす
@@ -1431,7 +1431,7 @@
         return;
       }
       case 'sumCopy': return copy(b.dataset.c, b.closest('.sdet').querySelector('.msg'), 'コピーしました。ココフォリアのチャットに貼ってね');
-      case 'gmView': { S.gmView = b.dataset.v; renderGm(); $(`#gmBody [data-act="gmView"][data-v="${S.gmView}"]`)?.focus({ preventScroll: true }); return; }
+      case 'gmView': { S.gmView = b.dataset.v; renderGm(); $$(`[data-act="gmView"][data-v="${S.gmView}"]`).find(x => x.offsetParent)?.focus({ preventScroll: true }); return; }
       case 'gmNotes': { S.gmNotes = !S.gmNotes; b.setAttribute('aria-pressed', S.gmNotes); const t = $('#gmLead'); if (t) t.hidden = !S.gmNotes; return; }
       case 'sheetTog': { S.sheetOpen = !S.sheetOpen; b.setAttribute('aria-expanded', S.sheetOpen); $('#bld')?.classList.toggle('open', S.sheetOpen); sheetSize(); return; }
       case 'sheetClose': { const k = S.r.sel; S.r.sel = null; S.sheetOpen = false; renderBuilder(); $$('#rChecks .ck[aria-pressed="true"]').forEach(x => x.setAttribute('aria-pressed', 'false')); if (k) $(`#rChecks [data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); return; }
@@ -1673,17 +1673,14 @@
     // 同じidの部品が2か所にできないよう、もう片方は空にする
     if (target === '#v-roll') { const g = $('#gmBody'); if (g) g.innerHTML = ''; } else $('#v-roll').innerHTML = '';
     const r = C.calc(s);
-    const st = [['生命力', r.hp], ['気力', r.mp], ['イニシアチブ', r.init], ['装甲値', r.armor.total], ['所持金', r.money, 'Di']];
-    const creeds = s.creeds.filter(c => c.n);
-    // 判定タブでは数値の帯と信条を出さない（GM画面には残す）
+    // 判定タブでは数値の帯と信条を出さない（GM画面では、まとめと同じ見出しを出す）
     const gm = target !== '#v-roll';
     // 編集タブに「まだ入っていない所」の行があるときは、判定タブも同じだけあけて、中身の始まる高さをそろえる
     const miss = !gm && missingOf(s).length ? ' hasmiss' : '';
-    $(target).innerHTML = `<div class="pchead${gm ? '' : ' nostats'}${miss}">
+    $(target).innerHTML = `${gm ? sumHead(s, color, true, r) : `<div class="pchead nostats${miss}">
         <h2 id="h-roll">${face(s) ? `<img class="rollface" src="${esc(face(s))}" alt="" style="--pc:${color || pcc(s)}">` : ''}<i class="pcdot" style="--pc:${color || pcc(s)}"></i>${esc(short(s.name) || '名前なし')}</h2>
-        ${gm ? `<div class="stats5">${st.map(([l, v, u]) => `<div class="stat"><span>${I(STATICON[l])}${l}</span><b>${v == null ? '—' : esc(Number(v).toLocaleString('ja-JP'))}${u ? `<small>${u}</small>` : ''}</b></div>`).join('')}</div>` : ''}
-        <div class="row pcmeta">${target === '#v-roll' ? `<a class="btn sm" href="#edit">${I('pencil')}このキャラシを編集</a>` : ''}<span class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal].filter(Boolean).join('・'))}</span>${gm && creeds.length ? `<span class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v)}）</span>`).join('')}</span>` : ''}</div>
-      </div>
+        <div class="row pcmeta"><a class="btn sm" href="#edit">${I('pencil')}このキャラシを編集</a><span class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal].filter(Boolean).join('・'))}</span></div>
+      </div>`}
       <div class="play">
         <div>
           <div class="findrow"><div class="find">${I('search', 'fic')}<label class="sr" for="rq">技能・武器をさがす</label><input id="rq" type="search" placeholder="技能・武器をさがす（例：隠密、銘刀）" autocomplete="off" value="${esc(S.r.q)}"></div>
@@ -1873,6 +1870,7 @@
     $('#v-list').innerHTML = '';
     const L = tbl().gm;
     if (S.gmTab !== 'table' && !gmEntry()) S.gmTab = L.length ? L[0].id : null;
+    gmViewNav();
     const tabs = L.map((e, i) => `<span class="gtw"><button type="button" class="gtab" data-act="gmTab" data-id="${esc(e.id)}" data-gi="${i}" aria-pressed="${S.gmTab === e.id}"${L.length > 1 ? ` draggable="true" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title="ドラッグか Alt＋←→ で並べ替え（早見表の列も同じ順になります）"` : ''}><i class="pcdot" style="--pc:${gmColor(e.data, i)}"></i><span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></button><button type="button" class="gx" data-act="gmRemove" data-id="${esc(e.id)}" title="GM画面から外す" aria-label="${esc(nm(e.data.name))}をGM画面から外す">${I('x')}</button></span>`).join('')
       + (L.length ? `<button type="button" class="gtab" data-act="gmTab" data-id="table" aria-pressed="${S.gmTab === 'table'}">${I('table')}早見表</button>` : '');
     // 卓の名前と人数は、上の見出しの帯（保存の表示の左）に。卓の切り替えと「貼る・読み込む」は、PCが並んでいれば一番下へ
@@ -1887,38 +1885,50 @@
     if (!L.length) return;
     if (S.gmTab === 'table') { $('#v-roll').innerHTML = ''; renderGmTable(); return; }
     const i = L.indexOf(gmEntry());
-    if (S.gmView !== 'full') { $('#v-roll').innerHTML = ''; $('#gmBody').innerHTML = gmViewBtns() + sumHtml(gmEntry().data, gmColor(gmEntry().data, i), true); fitSum(); return; }
+    if (S.gmView !== 'full') { $('#v-roll').innerHTML = ''; $('#gmBody').innerHTML = gmViewBtns('in') + sumHtml(gmEntry().data, gmColor(gmEntry().data, i), true); fitSum(); return; }
     renderRoll('#gmBody', gmColor(gmEntry().data, i));
-    $('#gmBody .pchead').insertAdjacentHTML('afterend', gmViewBtns());
+    $('#gmBody').insertAdjacentHTML('afterbegin', gmViewBtns('in'));
     $('#gmBody').insertAdjacentHTML('beforeend', `<h3 class="gsub">キャラシ<small>読むだけ。直すときはPLに頼んで、新しいコードをもらってください</small></h3><div class="sheet">${sheetView(gmEntry().data)}</div>
       <div class="row mt16"><button type="button" class="btn danger" data-act="gmRemove">${I('x')}このPCをGM画面から外す</button><span class="msg">受け取った日時：${esc(new Date(gmEntry().addedAt).toLocaleString('ja-JP'))}</span></div>`);
   }
   // ---- まとめ：1人分を、スクロールしなくても1画面で見られるように（見るだけ。PLの「まとめ」タブとGM画面で同じものを使う）
-  const gmViewBtns = () => `<div class="gview" role="group" aria-label="表示のしかた"><button type="button" class="btn sm" data-act="gmView" data-v="sum" aria-pressed="${S.gmView !== 'full'}">${I('id-card')}まとめ</button><button type="button" class="btn sm" data-act="gmView" data-v="full" aria-pressed="${S.gmView === 'full'}">${I('dice-5')}判定・くわしく</button></div>`;
+  // 「まとめ／判定・くわしく」の切り替え。広い画面では上のタブの「GM画面」の隣（nv）、せまい画面では中身のいちばん上（in）に出す（CSSで片方だけ見せる）
+  function gmViewNav() {
+    const nv = $('#nav'); if (!nv) return;
+    const old = nv.querySelector('.gview'), on = S.view === 'gm'; nv.classList.toggle('ongm', on);
+    const html = on && S.gmTab !== 'table' && tbl().gm.length ? gmViewBtns('nv') : '';
+    if (old) old.outerHTML = html; else if (html) nv.insertAdjacentHTML('beforeend', html);
+  }
+  const gmViewBtns = where => `<div class="gview ${where}" role="group" aria-label="GM画面の表示のしかた"><button type="button" class="btn sm" data-act="gmView" data-v="sum" aria-pressed="${S.gmView !== 'full'}">${I('id-card')}まとめ</button><button type="button" class="btn sm" data-act="gmView" data-v="full" aria-pressed="${S.gmView === 'full'}">${I('dice-5')}判定・くわしく</button></div>`;
   function renderSum() {
     const s = sh(); if (!s) return;
     $('#v-sum').innerHTML = sumHtml(s, pcc(s), false); fitSum();
   }
+  // 立ち絵・名前・生命力などの帯。「まとめ」と、GM画面の「判定・くわしく」で同じものを使う（切り替えても位置が動かないように）
+  function sumHead(s, color, gm, r) {
+    const num = v => (v == null || v === '' ? '—' : Number.isFinite(+v) ? Number(v).toLocaleString('ja-JP') : esc(v));
+    const creeds = s.creeds.filter(c => c.n);
+    const pic = face(s) || (gm ? ownFace(s) : ''), corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
+    const st = [['生命力', r.hp, 'heart-pulse', '', 'l'], ['気力', r.mp, 'flame', '', 'l'], ['イニシアチブ', r.init, 'timer'], ['装甲値', r.armor.total, 'shield'], ['戦闘移動', r.moveBattle, 'footprints'], ['所持金', r.money, 'coins', 'Di']];
+    return `<div class="sm-head" style="--pc:${color}">${pic ? `<img class="sface" src="${esc(pic)}" alt="">` : `<div class="sface none" aria-hidden="true">${esc((short(s.name) || '？').slice(0, 1))}</div>`}
+        <div class="sname"><h2${gm ? '' : ' id="h-sum"'}><i class="pcdot"></i>${esc(short(s.name) || '名前なし')}</h2>
+          <p class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal, s.affiliation && '紫杯連 ' + s.affiliation, `堕落P ${corr}／${r.corruptionMax}`].filter(Boolean).join('・'))}</p>
+          ${creeds.length ? `<p class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v || "肯定")}）</span>`).join('')}</p>` : ''}</div>
+        <dl class="sst">${st.map(([l, v, ic, u, z]) => `<div${z ? ` class="${z}"` : ''}><dt>${I(ic)}${l}</dt><dd>${num(v)}${u ? `<small>${u}</small>` : ''}</dd></div>`).join('')}</dl></div>`;
+  }
   function sumHtml(s, color, gm) {
-    const r = C.calc(s), L = R.checks(s), sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v), num = v => (v == null || v === '' ? '—' : Number.isFinite(+v) ? Number(v).toLocaleString('ja-JP') : esc(v));
+    const r = C.calc(s), L = R.checks(s), sgnS = v => v > 0 ? '+' + v : '−' + Math.abs(v);
     // チップを押すと：PLは判定タブ、GMは「判定・くわしく」で、その判定のコマンドを出す
     const chip = c => `<button type="button" class="schip${c.dice > 0 ? '' : ' zero'}" data-act="sumPick" data-k="${esc(c.k)}" aria-pressed="false" aria-controls="sdet-${gm ? 'g' : 'p'}"><span class="n">${esc(c.n)}</span><b>${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}</b></button>`;
     const grp = (t, X, note) => X.length ? `<div class="sg"><h4>${t}</h4><div class="chips">${X.map(chip).join('')}</div>${note || ''}</div>` : '';
     const gen = L.filter(c => c.g === '一般技能'), genV = gen.filter(R.varied);
-    const creeds = s.creeds.filter(c => c.n);
-    const pic = face(s) || (gm ? ownFace(s) : ''), corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
-    const st = [['生命力', r.hp, 'heart-pulse', '', 'l'], ['気力', r.mp, 'flame', '', 'l'], ['イニシアチブ', r.init, 'timer'], ['装甲値', r.armor.total, 'shield'], ['戦闘移動', r.moveBattle, 'footprints'], ['所持金', r.money, 'coins', 'Di']];
     const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 150, pad: 40, tickSize: 11 }) : '';
     const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
       return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
     const spells = s.spells.filter(x => x.n).map(x => `<li><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></li>`).join('');
     const list = (t, html, empty, cls) => `<div class="sl${cls ? ' ' + cls : ''}"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
     return `<div class="sumv" style="--pc:${color}">
-      <div class="sm-head">${pic ? `<img class="sface" src="${esc(pic)}" alt="">` : `<div class="sface none" aria-hidden="true">${esc((short(s.name) || '？').slice(0, 1))}</div>`}
-        <div class="sname"><h2${gm ? '' : ' id="h-sum"'}><i class="pcdot"></i>${esc(short(s.name) || '名前なし')}</h2>
-          <p class="who">${esc([s.pl && 'PL ' + s.pl, s.race, '総ランク ' + r.rankTotal, s.affiliation && '紫杯連 ' + s.affiliation, `堕落P ${corr}／${r.corruptionMax}`].filter(Boolean).join('・'))}</p>
-          ${creeds.length ? `<p class="creeds">${creeds.map(c => `<span class="tag">信条 <b>${esc(c.n)}</b>（${esc(c.v || "肯定")}）</span>`).join('')}</p>` : ''}</div>
-        <dl class="sst">${st.map(([l, v, ic, u, z]) => `<div${z ? ` class="${z}"` : ''}><dt>${I(ic)}${l}</dt><dd>${num(v)}${u ? `<small>${u}</small>` : ''}</dd></div>`).join('')}</dl></div>
+      ${sumHead(s, color, gm, r)}
       <div class="sm-grid">
         <section class="sm-p" tabindex="0" aria-label="判定"><h3>判定</h3><div class="sdet" id="sdet-${gm ? 'g' : 'p'}" aria-live="polite"><p class="snote">チップを押すと、ここにその判定のコマンドが出ます</p></div>${grp('戦闘技能', L.filter(c => c.g === '戦闘技能'))}${grp('武器', L.filter(c => c.g === '武器'))}${grp('術技', L.filter(c => c.g === '術技'))}
           ${grp('一般技能', genV, gen.length > genV.length ? `<p class="snote">ほかの${gen.length - genV.length}個は、能力値と同じ判定数</p>` : '')}</section>
