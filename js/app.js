@@ -1375,7 +1375,7 @@
         const sgnS = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '±0';
         const lines = R.targetsFor(c, c.kind).map(t => ({ t, cmd: R.command(c, { kind: c.kind, t: t.t, x: 0, m: 0 }), v: R.varCommand(c, { kind: c.kind, t: t.t, x: 0, m: 0 }) }));
         box.innerHTML = `<div class="sdh"><b>${esc(c.n)}</b><span>${esc([c.g, c.ab].filter(Boolean).join('・'))}・判定数 ${c.dice}${c.mod ? '・補正 ' + sgnS(c.mod) : ''}・${c.kind === 'GA' ? '戦闘判定' : '通常判定'}</span></div>
-          ${lines.map(({ t, cmd, v }, i) => `<div class="sdl"><code>${esc(cmd)}</code><span class="snote">${t.name ? `${esc(t.name)}・基準値${t.t}${t.dm != null && t.dm !== '' ? `・ダメージ${esc(t.dm)}` : ''}` : `目標値${t.t}`}</span><button type="button" class="btn sm" data-act="sumCopy" data-c="${esc(cmd)}">${ICON.copy}コピー</button><button type="button" class="btn sm" data-act="sumCopy" data-c="${esc(v)}" title="チャットパレット用（判定数を変数にした形）">変数の形</button></div>`).join('')}
+          ${lines.map(({ t, cmd, v }, i) => `<div class="sdl"><code>${esc(cmd)}</code><span class="snote">${t.name ? `${esc(t.name)}・基準値${t.t}${t.dm != null && t.dm !== '' ? `・ダメージ${esc(t.dm)}` : ''}` : `目標値${t.t}`}</span><span class="sdb"><button type="button" class="btn sm" data-act="sumCopy" data-c="${esc(cmd)}">${ICON.copy}コピー</button><button type="button" class="btn sm" data-act="sumCopy" data-c="${esc(v)}" title="チャットパレット用（判定数を変数にした形）">変数の形</button></span></div>`).join('')}
           <div class="row"><button type="button" class="btn sm" data-act="${gm ? 'gmSel' : 'goRoll'}" data-k="${esc(c.k)}">${I('dice-5')}判定画面へ（追加ダイス・修正）</button><span class="msg" role="status"></span></div>`;
         return;
       }
@@ -1833,7 +1833,7 @@
     const creeds = s.creeds.filter(c => c.n);
     const pic = face(s), corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
     const st = [['生命力', r.hp, 'heart-pulse'], ['気力', r.mp, 'flame'], ['イニシアチブ', r.init, 'timer'], ['装甲値', r.armor.total, 'shield'], ['戦闘移動', r.moveBattle, 'footprints'], ['所持金', r.money, 'coins', 'Di']];
-    const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 196, pad: 48 }) : '';
+    const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 150, pad: 40 }) : '';
     const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
       return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
     const spells = s.spells.filter(x => x.n).map(x => `<li><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></li>`).join('');
@@ -1841,7 +1841,7 @@
       ...s.items.filter(i => i.n).map(i => `<li><span class="wn">${esc(i.n)}</span><span class="wx">${esc([i.on ? '装備' : '', i.at, i.eff].filter(Boolean).join('・'))}</span></li>`),
       ...s.beasts.filter(i => i.n).map(i => `<li><span class="wn">${esc(i.n)}</span><span class="wx">${esc(['獣甲', i.at, i.eff].filter(Boolean).join('・'))}</span></li>`)].filter(Boolean).join('');
     const goods = s.goods.filter(g => g.n).map(g => `<li><span class="wn">${esc(g.n)}</span><b class="wd">×${esc(g.q || 1)}</b><span class="wx">${esc(g.eff || '')}</span></li>`).join('');
-    const list = (t, html, empty) => `<div class="sl"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
+    const list = (t, html, empty, cls) => `<div class="sl${cls ? ' ' + cls : ''}"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
     return `<div class="sumv" style="--pc:${color}">
       <div class="sm-head">${pic ? `<img class="sface" src="${esc(pic)}" alt="">` : ''}
         <div class="sname"><h2${gm ? '' : ' id="h-sum"'}><i class="pcdot"></i>${esc(short(s.name) || '名前なし')}</h2>
@@ -1852,7 +1852,7 @@
         <section class="sm-p" tabindex="0" aria-label="判定"><h3>判定</h3><div class="sdet" id="sdet-${gm ? 'g' : 'p'}" aria-live="polite"><p class="snote">チップを押すと、ここにその判定のコマンドが出ます</p></div>${grp('戦闘技能', L.filter(c => c.g === '戦闘技能'))}${grp('武器', L.filter(c => c.g === '武器'))}${grp('術技', L.filter(c => c.g === '術技'))}
           ${grp('一般技能', genV, gen.length > genV.length ? `<p class="snote">ほかの${gen.length - genV.length}個は、能力値と同じ判定数</p>` : '')}</section>
         <section class="sm-p" tabindex="0" aria-label="能力値と武器"><h3>能力値</h3><div class="sab"><div class="sradar" aria-hidden="true">${radar}</div><div class="chips">${L.filter(c => c.g === '能力値').map(chip).join('')}</div></div>
-          ${list('武器', weapons, '武器なし')}</section>
+          ${list('武器', weapons, '武器なし', 'swp')}</section>
         <section class="sm-p" tabindex="0" aria-label="闘技・持ち物・メモ"><h3>闘技・持ち物</h3>${list('闘技・魔術', spells, 'なし')}${list('防具・魔具', gear, 'なし')}${list('アイテム', goods, 'なし')}
           ${s.memo ? `<div class="sl"><h4>メモ</h4><p class="smemo">${esc(s.memo)}</p></div>` : ''}</section>
       </div></div>`;

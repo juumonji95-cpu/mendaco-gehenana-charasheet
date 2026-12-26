@@ -1577,3 +1577,26 @@ main:has(#v-sum.on){padding-bottom:var(--size-3)}
 .sl .wx{min-width:0;overflow-wrap:anywhere}
 @media(max-width:1180px){.sst{flex:1 1 100%}}
 .sm-p:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+/* まとめの調整：コピーはいつも「変数の形」の隣（コマンドの下の行）。武器の牽制・通常・渾身は名前の下の行。能力値はレーダーの右に2列×3段 */
+.sdl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:var(--size-1) var(--size-2)}
+.sdl .snote{flex:none}
+.sdl .sdb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--size-1) var(--size-2)}
+.swp li .wx{flex:1 1 100%}
+.sab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--size-2) var(--size-3)}
+.sradar svg{width:172px}
+.sab .chips{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:var(--size-1)}
+.sab .schip{justify-content:space-between}
+@media(max-width:380px){.sab{grid-template-columns:minmax(0,1fr)}.sradar{justify-self:center}}
+.sab{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2) var(--size-3)}
+.sradar svg{width:160px}
+.sab .chips{display:grid;grid-template-columns:repeat(2,max-content);flex:none;gap:var(--size-1)}
+.sab .schip{padding-inline:var(--size-2)}
+.sm-grid{grid-template-columns:1.15fr 1.1fr 1fr}
+@media(max-width:959px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
+.sdl{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--size-1) var(--size-2)}
+.sdl .snote{white-space:nowrap}
+.sdl .sdb{flex:1 1 100%}
+.sm-grid{grid-template-columns:1.1fr 1.15fr 1fr}
+.sradar svg{width:150px}
+.sab{gap:var(--size-2)}
+@media(max-width:959px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
