@@ -124,6 +124,12 @@
     const wrap = n.classList.contains('wrap'); // 1行なら横、折るなら縦のはみ出しを見る（明朝の字面は行の高さより少し大きいので、縦は少し余裕をみる）
     const over = () => (wrap ? n.scrollHeight > n.clientHeight + fs * 0.3 : n.scrollWidth > n.clientWidth + 1);
     while (over() && fs > 24) { fs -= 2; n.style.fontSize = fs + 'px'; }
+    // いちばん小さくしても入りきらないときは、入る所までにして「…」をつける
+    if (over()) {
+      const cs = [...n.textContent]; let lo = 0, hi = cs.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; n.textContent = cs.slice(0, m).join('') + '…'; if (over()) hi = m - 1; else lo = m; }
+      n.textContent = cs.slice(0, lo).join('') + '…';
+    }
   }
 
   // ---- ダイアログ：作る → 見せる → 保存・コピー

@@ -938,7 +938,7 @@
     const c = ST.codeFromHash(location.hash); if (c == null) return false;
     try { history.replaceState(null, '', location.pathname + location.search + '#list'); } catch (e) { location.hash = 'list'; }
     if (!c) { toast('URLのキャラシコードが読めませんでした（途中で切れているかもしれません）', { kind: 'bad', ms: 8000 }); return true; }
-    try { S.urlSheet = await ST.decode(c); } catch (err) { toast('URLのキャラシが読めませんでした：' + (err && err.message || err), { kind: 'bad', ms: 8000 }); }
+    try { S.urlSheet = await ST.decode(c); } catch (err) { toast('URLのキャラシが読めませんでした：' + codeErr(err).message, { kind: 'bad', ms: 8000 }); }
     return true;
   }
   // 「このサイトのデータを消さないで」とブラウザに頼む（ボタンを押したときだけ。断られても動きは同じ）
@@ -1229,13 +1229,15 @@
   // kind：'ok'（できた）・'bad'（できなかった）・'info'（知らせ）でアイコンと色が変わる
   // ボタンをふさがないように：ふつうの知らせは4秒で消え、×以外の所は下のボタンへ押し通せる（「元に戻す」つきは8秒・押し通さない）。
   // 画面を切り替えたら消す。出ている間は、ページの下に知らせの高さぶんの余白をとって、いちばん下のボタンもスクロールで出せるようにする
-  function toast(msg, { undo, ms = undo ? 8000 : 4000, kind = 'ok' } = {}) {
+  function toast(msg, { undo, keep = false, ms = undo ? 8000 : 4000, kind = 'ok' } = {}) {
     const list = $('#toasts'); if (!list) return;
     // 同じ知らせが続いたら、前のものを消して1つにまとめる
     // 「元に戻す」のない知らせは、新しいものに置き換える（重なって画面をふさがないように）
     [...list.children].forEach(x => { if (!x.dataset.undo || (!undo && x.dataset.msg === msg)) x.remove(); });
-    while (list.children.length >= 2) list.lastElementChild.remove();
-    const li = document.createElement('li'); li.className = 'toast ' + kind + (undo ? ' has-undo' : ''); li.dataset.msg = msg; li.dataset.t = Date.now(); if (undo) li.dataset.undo = '1';
+    // 出すのは2つまで。ただし「元に戻す」は、ふつうの知らせでは押し出さない。keep つき（キャラシの削除）は、時間がくるまで残す
+    const olds = [...list.children].filter(x => !x.dataset.keep && !x.classList.contains('leaving'));
+    if (undo && !keep) while (olds.length >= 2) olds.pop().remove();
+    const li = document.createElement('li'); li.className = 'toast ' + kind + (undo ? ' has-undo' : ''); li.dataset.msg = msg; li.dataset.t = Date.now(); if (undo) li.dataset.undo = '1'; if (keep) li.dataset.keep = '1';
     li.innerHTML = `${I(kind === 'bad' ? 'circle-x' : kind === 'info' ? 'info' : 'circle-check')}<span></span>${undo ? `<button type="button" class="btn sm">${I('undo-2')}元に戻す</button>` : ''}<button type="button" class="ib" aria-label="お知らせを閉じる">${I('x')}</button>`;
     li.querySelector('span').textContent = msg;
     const close = () => { li.classList.add('leaving'); setTimeout(() => { li.remove(); toastRoom(); }, 200); };
@@ -1298,6 +1300,9 @@
   const failMsg = err => { const m = err && err.message || String(err || '');
     if (err instanceof SyntaxError) return 'JSONとして読めません。ファイルが途中で切れているか、別の形のファイルです。このアプリで保存したJSONを選んでください';
     return m; };
+  // キャラシコードを読めなかった理由。途中で切れたコードは、展開や解読の途中で英語の誤りになるので、コードの話として言い直す
+  const codeErr = err => (/[ぁ-ん]/.test(err && err.message || '') && !(err instanceof SyntaxError) ? err
+    : new Error('キャラシコードが途中で切れているか、壊れています。「DH」から最後の文字まで、もう一度コピーして貼ってください'));
   const fail = (err, el) => { el = el || $('#inMsg'); const why = failMsg(err); toast(`読み込めませんでした：${why}`, { kind: 'bad', ms: 10000 }); if (el) { el.textContent = '読み込めませんでした：' + why; el.classList.add('bad'); } };
 
   document.addEventListener('click', async e => {
@@ -1465,7 +1470,7 @@
         if (!codes.length) return gmMsg('キャラシコード（「DH」で始まる文字）が見つかりません', true);
         const list = [], bad = [];
         for (const c of codes) { try { list.push(await ST.decode(c)); } catch (err) { bad.push(c.slice(0, 12) + '…'); } }
-        gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : ''); if (list.length) $('#gmCode').value = ''; return;
+        gmAdd(list, bad.length ? `（読めなかったコード：${bad.length}件）` : '', true); if (list.length) $('#gmCode').value = ''; return;
       }
       case 'gmPick': $('#gmFile')?.click(); return;
       case 'gmJump': {
@@ -1517,13 +1522,18 @@
       }
       case 'remove': {
         // 確認のダイアログは出さず、すぐ消して「元に戻す」を出す（ほかの「消す」と同じ作法）
-        const at = S.db.sheets.indexOf(target), wasCur = S.db.current === target.id;
+        // 並びの控え。続けて消したときは、最初に消す前の並びを使い続ける（どの順に「元に戻す」を押しても、元の並びになるように）
+        const now = S.db.sheets, kept = (S.delOrder || []).filter(x => now.includes(x));
+        const order = S.delOrder = kept.length === now.length && kept.every((x, k) => x === now[k]) ? S.delOrder : now.slice();
+        const at = order.indexOf(target), wasCur = S.db.current === target.id;
         S.db.sheets = S.db.sheets.filter(x => x !== target);
         if (wasCur) { S.db.current = (tSheets()[0] || {}).id || null; $('#v-edit').innerHTML = ''; }
         saveNow(); renderList(); navRender(); $('#v-list [data-act="new"]')?.focus();
-        toast(`「${nm(target.data.name)}」を削除しました${(tbl().gm || []).some(g => short(g.data.name) && short(g.data.name) === short(target.data.name)) ? '（GM画面の分は残ります）' : ''}`, { ms: 10000, undo: () => {
+        toast(`「${nm(target.data.name)}」を削除しました${(tbl().gm || []).some(g => short(g.data.name) && short(g.data.name) === short(target.data.name)) ? '（GM画面の分は残ります）' : ''}`, { ms: 10000, keep: true, undo: () => {
           if (S.db.sheets.includes(target)) return;
-          S.db.sheets.splice(Math.min(at, S.db.sheets.length), 0, target); if (wasCur) { S.db.current = target.id; $('#v-edit').innerHTML = ''; }
+          // 消す前に後ろにいた人の前（いなければ、前にいた人の後ろ）へ入れる
+          const L = S.db.sheets, nx = order.slice(at + 1).find(x => L.includes(x)), pv = order.slice(0, at).reverse().find(x => L.includes(x));
+          L.splice(nx ? L.indexOf(nx) : pv ? L.indexOf(pv) + 1 : L.length, 0, target); if (wasCur) { S.db.current = target.id; $('#v-edit').innerHTML = ''; }
           saveNow(); renderList(); navRender(); toast(`「${nm(target.data.name)}」を元に戻しました`);
         } });
         return;
@@ -1563,7 +1573,7 @@
         return;
       }
       case 'urlAdd': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; if (!room()) { S.urlSheet = u; return; } addSheets([u], `URLから「${nm(u.name)}」を読み込みました`); return; }
-      case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], ''); go('gm'); return; }
+      case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], '', true); go('gm'); return; }
       case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
       case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data)); return;
       case 'json': await S.ready; if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); refWarn(target.data); } return;
@@ -1585,7 +1595,7 @@
         // まずそのまま読む（コードの途中に改行が入っていても読める）。だめなら、文の中から1つだけのコードを拾って読む
         try { let s; try { s = await ST.decode(v); } catch (e) { const found = ST.findCodes(v); if (found.length !== 1) throw e; s = await ST.decode(found[0]); }
           addSheets([s], `「${nm(s.name)}」を読み込みました`); }
-        catch (err) { fail(err); }
+        catch (err) { fail(codeErr(err)); }
         return;
       }
       case 'readSheet': {
@@ -1826,12 +1836,19 @@
   document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (!z || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); z.classList.add('drop'); });
   document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop'); });
   document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#v-gm .gmadd'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('drop'); gmFiles(e.dataTransfer.files); });
-  function gmAdd(list, extra) {
+  // キャラシコードとURLには立ち絵が入らない。GM画面のPCに立ち絵がないときは、このブラウザにある同じ名前のキャラシ（この卓が先）の立ち絵を見せる
+  function ownFace(s) {
+    const n = short(s.name); if (!n) return '';
+    const L = S.db.sheets.filter(e => short(e.data.name) === n && face(e.data));
+    const e = L.find(x => x.table === tbl().id) || L[0]; return e ? face(e.data) : '';
+  }
+  // noFace：キャラシコードかURLから来たもの（立ち絵が入っていないので、差しかえるときは前の立ち絵を残す）
+  function gmAdd(list, extra, noFace) {
     let add = 0, upd = 0, skip = 0; let last = null;
     list.forEach(d => {
       const name = short(d.name);
       const old = name ? tbl().gm.find(e => short(e.data.name) === name) : null;
-      if (old) { old.data = ST.normalize(d); old.addedAt = Date.now(); upd++; last = old.id; }
+      if (old) { const was = old.data; old.data = ST.normalize(d); if (noFace && !old.data.portraits.length && was.portraits && was.portraits.length) { old.data.portraits = was.portraits; old.data.portraitIndex = was.portraitIndex; } old.addedAt = Date.now(); upd++; last = old.id; }
       else if (tbl().gm.length < tbl().slots) { const e = { id: ST.newId(), addedAt: Date.now(), data: ST.normalize(d) }; tbl().gm.push(e); add++; last = e.id; }
       else skip++;
     });
@@ -1889,7 +1906,7 @@
     const grp = (t, X, note) => X.length ? `<div class="sg"><h4>${t}</h4><div class="chips">${X.map(chip).join('')}</div>${note || ''}</div>` : '';
     const gen = L.filter(c => c.g === '一般技能'), genV = gen.filter(R.varied);
     const creeds = s.creeds.filter(c => c.n);
-    const pic = face(s), corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
+    const pic = face(s) || (gm ? ownFace(s) : ''), corr = s.corruption.slice(0, r.corruptionMax).filter(Boolean).length;
     const st = [['生命力', r.hp, 'heart-pulse', '', 'l'], ['気力', r.mp, 'flame', '', 'l'], ['イニシアチブ', r.init, 'timer'], ['装甲値', r.armor.total, 'shield'], ['戦闘移動', r.moveBattle, 'footprints'], ['所持金', r.money, 'coins', 'Di']];
     const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 150, pad: 40, tickSize: 11 }) : '';
     const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;

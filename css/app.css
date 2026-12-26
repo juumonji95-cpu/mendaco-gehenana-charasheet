@@ -250,8 +250,8 @@ table.t{width:100%;border-collapse:collapse;font-size:var(--font-size-1)}
 .t td.dim{color:var(--dim)}
 .spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 var(--size-5)}
 .sp{border-top:1px solid var(--line);padding:var(--size-2) 0}
-.sp h4{margin:0;font-size:var(--font-size-1);display:flex;justify-content:space-between;gap:var(--size-2)}
-.sp h4 small{font:400 12px var(--gothic);color:var(--sub);white-space:nowrap}
+.sp h4{overflow-wrap:anywhere;margin:0;font-size:var(--font-size-1);display:flex;justify-content:space-between;gap:var(--size-2)}
+.sp h4 small{flex:none;max-width:60%;text-align:right;font:400 12px var(--gothic);color:var(--sub)}
 .sp .m{font-size:var(--font-size-0);color:var(--sub);margin:var(--size-1) 0}
 .sp p{margin:0;font-size:var(--font-size-1);white-space:pre-line}
 .memo{white-space:pre-line;font-size:var(--font-size-1);margin:0}
@@ -276,7 +276,7 @@ table.t{width:100%;border-collapse:collapse;font-size:var(--font-size-1)}
 .seg button[aria-pressed=true]{background:var(--brass);color:var(--onbrass);font-weight:700}
 .seg.stance button{min-width:64px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:var(--size-1) var(--size-2)}
 .seg .sn{font-size:var(--font-size-0);font-weight:500}
-.cs h3{font-size:var(--font-size-3);display:flex;align-items:center;gap:var(--size-2)}
+.cs h3{overflow-wrap:anywhere;font-size:var(--font-size-3);display:flex;align-items:center;gap:var(--size-2)}
 .cs .meta{font-size:var(--font-size-0);color:var(--sub)}
 .cs .row{gap:var(--size-2)}
 .lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--size-3);margin-top:var(--size-4)}
@@ -1714,3 +1714,7 @@ nav a[aria-current=page] .pcdot{box-shadow:0 0 0 2px var(--onbrass)}
   #v-edit .sec{scroll-margin-top:calc(var(--mtoch,48px) + var(--strip,36px) + var(--size-2))}
 }
 @media(max-width:600px){.side>.stats.sub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* まとめの能力値：グラフの下に、6つのチップを横3つ×2段で並べる（武器はその下） */
+.sab{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--size-2)}
+.sab .chips{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:26rem}
