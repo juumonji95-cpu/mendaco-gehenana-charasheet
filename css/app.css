@@ -1421,7 +1421,7 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 #rChecks:not(.notes) .gnote{display:none}
 /* 判定画面の上：検索・絞り込み・？を1行に */
 .findrow{display:flex;flex-wrap:wrap;gap:var(--size-2);align-items:center;margin-bottom:var(--size-3)}
-.findrow .find{flex:1 1 14em;margin:0}
+.findrow .find{flex:1 1 20em;margin:0}
 .findrow .skfew{flex:0 1 auto}
 /* 判定数は桁をそろえる */
 .ck .d,.cmd code,#mOut{font-variant-numeric:tabular-nums}
@@ -1441,7 +1441,9 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
   .view.on #bld.on .sheetctl .tog{transition:transform .2s var(--ease-out-3,ease-out)}
   .view.on #bld.on.open .sheetctl .tog{transform:rotate(180deg)}
   .view.on #bld.on .cmd{margin:var(--size-2) calc(var(--size-3) * -1) 0;padding:var(--size-2) var(--size-3)}
-  .view.on #bld.on:not(.open) #bBody>:not(.cmd):not(.brow:has([data-act=cpCmd])):not(#cpMsg){display:none}
+  .view.on #bld.on:not(.open) #bBody>:not(.cmd):not(.brow:has([data-act=cpCmd])):not(#cpMsg):not(#comboBox){display:none}
+  .view.on #bld.on:not(.open) #comboBox :is(details,.brow:has(#cbAdd),#cbNote:empty){display:none}
+  .view.on #bld.on:not(.open) #comboBox{margin-top:var(--size-2)}
   .view.on #bld.on:not(.open) .cmd .var{display:none}
   .view.on #bld.on:not(.open) #cpMsg:empty{display:none}
   .view.on #bld.on .back{display:none}
@@ -1471,3 +1473,31 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 }
 /* GM画面：閉じた「貼る・読み込む」は1行の高さに */
 .gmadd:not([open]){padding-block:var(--size-1)}
+/* PCの色：自分で選んだ色の説明が長くても、画面の右で切れないように */
+.swatches{grid-template-columns:minmax(0,1fr)}
+.swatches .row{min-width:0}
+.swatches .row>.hint{min-width:0;overflow-wrap:anywhere}
+.corrpc>.swatches{flex:0 1 auto;max-width:100%}
+
+/* GM画面のPC切り替え：選んでいないものは控えめに。選んでいるものだけ、真鍮色の枠と下線で示す（表の数字より目立たないように） */
+.gtab{background:transparent;border-color:var(--line);font-weight:500;color:var(--sub)}
+.gtab:hover{color:var(--ink)}
+.gtab[aria-pressed=true]{background:color-mix(in oklab,var(--brass) 14%,var(--panel));border-color:var(--brass);color:var(--ink);font-weight:700;box-shadow:inset 0 -3px 0 var(--brass)}
+.gtab[aria-pressed=true] .pcdot{box-shadow:none}
+/* 判定ボタンの補足（能力値・Lv）：文字の大きさは変えられないので、少し太くして読みやすく */
+.ck .a{font-weight:500;letter-spacing:.02em}
+/* 早見表の数字を、表のなかでいちばん強く（判定名や見出しより先に目が止まるように） */
+.cmp td.num{font-weight:700;font-size:var(--font-size-2);color:var(--ink)}
+.cmp td.num.dim{color:var(--dim);font-weight:400}
+.cmp td .tn{font-weight:700;font-size:inherit;color:inherit}
+.cmp td .tn small{font-size:var(--font-size-0)}
+/* たたんだ帯の連撃：達成数と4つの結果を、2行に詰める */
+@media(max-width:900px){
+  .view.on #bld.on:not(.open) #comboBox :is(.brow:has(#achIn)>.msg,#cbNote){display:none}
+  .view.on #bld.on:not(.open) #comboBox .brow{margin:0}
+  .view.on #bld.on:not(.open) #comboBox .cres{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--size-1);margin:var(--size-2) 0 0}
+  .view.on #bld.on:not(.open) #comboBox .cres>div{padding:var(--size-1) var(--size-2)}
+  .view.on #bld.on:not(.open) #comboBox .cres dd{font-size:var(--font-size-1)}
+  .view.on #bld.on:not(.open) #comboBox .cres dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:900px){.view.on #bld.on h3 small wbr{display:none}}
