@@ -1412,3 +1412,62 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .cmp tbody tr:not(.g):not(.hidrow) td.num:nth-child(7):is(:hover,:focus-within){background:color-mix(in oklab,var(--c7,var(--brass)) 28%,var(--panel));box-shadow:inset 0 0 0 2px var(--c7,var(--brass))}
 .cmp td .tn:hover{background:none;text-decoration:none}
 .cmp td .tn:focus-visible{outline:2px solid var(--ink);outline-offset:-5px}
+
+/* ===== 見やすさ：ココフォリアの横の細いウィンドウ向け ===== */
+/* 「？」ボタン：説明文は押したときだけ出す（文言はそのまま） */
+.qbtn{flex:none;width:34px;min-width:34px;padding:0;justify-content:center}
+.qbtn[aria-pressed=true]{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 18%,var(--panel2))}
+.qbtn[aria-pressed=true] .ic{color:var(--brass2)}
+#rChecks:not(.notes) .gnote{display:none}
+/* 判定画面の上：検索・絞り込み・？を1行に */
+.findrow{display:flex;flex-wrap:wrap;gap:var(--size-2);align-items:center;margin-bottom:var(--size-3)}
+.findrow .find{flex:1 1 14em;margin:0}
+.findrow .skfew{flex:0 1 auto}
+/* 判定数は桁をそろえる */
+.ck .d,.cmd code,#mOut{font-variant-numeric:tabular-nums}
+/* 説明文は文節で折り返す */
+.lead,.gnote,.cmd .sub,.cmd .var small,.hidrow td,.msg{word-break:auto-phrase}
+
+/* 判定コマンドの帯：細い幅では、判定を選ぶと画面の下にくっつく（ページは動かない） */
+.sheetctl{display:none}
+@media(max-width:900px){
+  .view.on #bld.on{position:fixed;inset-inline:0;bottom:0;z-index:40;margin:0;max-height:min(75dvh,640px);overflow:auto;overscroll-behavior:contain;
+    border-radius:14px 14px 0 0;border-width:1px 0 0;border-color:var(--brass);padding:var(--size-2) var(--size-3) calc(var(--size-2) + env(safe-area-inset-bottom,0px))}
+  .view.on #bld.on h3{margin-bottom:0;align-items:center;flex-wrap:nowrap}
+  .view.on #bld.on h3 #bName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .view.on #bld.on h3 small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .view.on #bld.on .sheetctl{display:flex;gap:var(--size-1);margin-left:auto;flex:none}
+  .view.on #bld.on .sheetctl .btn{min-height:34px}
+  .view.on #bld.on .sheetctl .tog{transition:transform .2s var(--ease-out-3,ease-out)}
+  .view.on #bld.on.open .sheetctl .tog{transform:rotate(180deg)}
+  .view.on #bld.on .cmd{margin:var(--size-2) calc(var(--size-3) * -1) 0;padding:var(--size-2) var(--size-3)}
+  .view.on #bld.on:not(.open) #bBody>:not(.cmd):not(.brow:has([data-act=cpCmd])):not(#cpMsg){display:none}
+  .view.on #bld.on:not(.open) .cmd .var{display:none}
+  .view.on #bld.on:not(.open) #cpMsg:empty{display:none}
+  .view.on #bld.on .back{display:none}
+  .view.on #bld.on .brow:has([data-act=cpCmd]){margin-top:var(--size-2)}
+  body:has(.view.on #bld.on){padding-bottom:var(--sheetH,0px)}
+  body:has(.view.on #bld.on) .toasts{inset-block-end:calc(16px + var(--sheetH,0px))}
+  html:has(.view.on #bld.on){scroll-padding-bottom:var(--sheetH,0px)}
+  /* 選んでいないときの案内は、一覧の上に1行だけ */
+  .view.on #bld:not(.on){padding-block:var(--size-2)}
+  .view.on #bld:not(.on) h3{display:none}
+  /* 判定画面の上：名前の行を詰める */
+  .pchead{gap:var(--size-1) var(--size-3);margin-bottom:var(--size-2)}
+}
+@media (prefers-reduced-motion:reduce){.view.on #bld.on .sheetctl .tog{transition:none}}
+
+/* 早見表：細い幅では表の中でスクロールし、PC名の行と判定名の列を止める */
+.gmtools{display:flex;flex-wrap:wrap;gap:var(--size-2);align-items:center;margin:0 0 var(--size-3)}
+.gmtools .gjumps{display:flex;flex-wrap:wrap;margin:0;flex:1 1 100%}
+@media(min-width:720px){.gmtools .gjumps{flex:1 1 auto}}
+@media(max-width:719px){
+  #gmBody .scroll:has(>table.cmp){max-height:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain}
+  #gmBody .card:has(>.scroll>table.cmp){padding:0;overflow:hidden}
+  .cmp thead th{position:sticky;top:0;z-index:2;background:var(--panel)}
+  .cmp thead th:first-child{z-index:3;left:0}
+  .cmp tr.g th{position:sticky;left:0}
+  .cmp tr.g{scroll-margin-top:52px}
+}
+/* GM画面：閉じた「貼る・読み込む」は1行の高さに */
+.gmadd:not([open]){padding-block:var(--size-1)}

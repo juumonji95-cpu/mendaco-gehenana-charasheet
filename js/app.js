@@ -1037,6 +1037,7 @@
     if (S.view !== v) clearToasts();
     S.view = v; requestAnimationFrame(measureSticky);
     ['list', 'edit', 'roll', 'gm'].forEach(x => $('#v-' + x).classList.toggle('on', v === x));
+    requestAnimationFrame(() => sheetSize());
     if (v === 'list') { if (changed) S.step = null; renderList(); }
     if (v === 'edit' && changed) renderEdit();
     if (v === 'roll') {
@@ -1045,7 +1046,7 @@
       if (S.pendingSel) { const L = R.checks(sh()), k = S.pendingSel, head = k.split(':').slice(0, 2).join(':');
         const c = L.find(x => x.k === k) || L.find(x => x.k.split(':').slice(0, 2).join(':') === head); S.pendingSel = null; if (c) selectCheck(c); }
       renderRoll();
-      if (S.r.sel) setTimeout(() => { const el = $(`#rChecks [data-k="${CSS.escape(S.r.sel)}"]`); el?.scrollIntoView({ block: 'center' }); (matchMedia('(max-width:900px)').matches ? $('#bld') : el)?.scrollIntoView({ block: 'start' }); $('#bName')?.focus({ preventScroll: true }); }, 0);
+      if (S.r.sel) setTimeout(() => { const el = $(`#rChecks [data-k="${CSS.escape(S.r.sel)}"]`); el?.scrollIntoView({ block: 'center' }); if (!NARROW()) el?.scrollIntoView({ block: 'start' }); $('#bName')?.focus({ preventScroll: true }); }, 0);
     }
     if (v === 'gm') { if (changed) S.r = { sel: null, kind: 'G', t: 3, x: 0, m: 0, q: '' }; renderGm(); }
     navRender();
@@ -1363,9 +1364,12 @@
         const inList = !!b.closest('#rChecks');
         renderBuilder();
         if (!inList) { $('#bName')?.focus(); return; }
-        if (matchMedia('(max-width:900px)').matches) $('#bld').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        return;
+        return; // 細い幅でもページは動かさない（コマンドは画面の下の帯に出る）
       }
+      case 'rNotes': { S.rNotes = !S.rNotes; b.setAttribute('aria-pressed', S.rNotes); $('#rChecks')?.classList.toggle('notes', S.rNotes); return; }
+      case 'gmNotes': { S.gmNotes = !S.gmNotes; b.setAttribute('aria-pressed', S.gmNotes); const t = $('#gmLead'); if (t) t.hidden = !S.gmNotes; return; }
+      case 'sheetTog': { S.sheetOpen = !S.sheetOpen; b.setAttribute('aria-expanded', S.sheetOpen); $('#bld')?.classList.toggle('open', S.sheetOpen); sheetSize(); return; }
+      case 'sheetClose': { const k = S.r.sel; S.r.sel = null; S.sheetOpen = false; renderBuilder(); $$('#rChecks .ck[aria-pressed="true"]').forEach(x => x.setAttribute('aria-pressed', 'false')); if (k) $(`#rChecks [data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); return; }
       case 'addInc': { const c = curChecks().find(x => x.k === S.r.sel); const inc = c && R.comboFor(c, S.r.ach).inc; if (!inc) return;
         S.r.x = Math.min(30, S.r.x + inc); renderBuilder(); toast(`次の連撃の増加に+${inc}しました（増加 ${S.r.x}）`); return; }
       case 'goRoll': S.pendingSel = b.dataset.k; go('roll', true); return;
@@ -1374,7 +1378,7 @@
         if (S.view === 'gm') renderGm(); else { $$('.skfew').forEach(x => { x.outerHTML = skFewBtn(); }); renderChecks(); }
         $('.skfew')?.focus(); return;
       }
-      case 'gmSel': { const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k); if (!c) return; selectCheck(c); renderGm(); $('#bld')?.scrollIntoView({ block: 'start' }); $('#bName')?.focus({ preventScroll: true }); return; }
+      case 'gmSel': { const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k); if (!c) return; selectCheck(c); renderGm(); if (!NARROW()) $('#bld')?.scrollIntoView({ block: 'start' }); $('#bName')?.focus({ preventScroll: true }); return; }
       case 'kind': { S.r.kind = b.dataset.kind; const c = curChecks().find(x => x.k === S.r.sel); if (c) S.r.t = R.defaultTarget(c, S.r.kind); } renderBuilder(); $(`#bld [data-kind="${S.r.kind}"]`)?.focus(); return;
       case 't': S.r.t = +b.dataset.t; renderBuilder(); $(`#tSeg [data-t="${S.r.t}"]`)?.focus(); return;
       case 'step': {
@@ -1412,7 +1416,7 @@
       case 'gmGo': {
         S.gmTab = b.dataset.id; const c = R.checks(gmEntry().data).find(x => x.k === b.dataset.k);
         S.r = { sel: c ? c.k : null, kind: c ? c.kind : 'G', t: c ? R.defaultTarget(c, c.kind) : 4, x: 0, m: 0, q: '' };
-        renderGm(); $('#bld')?.scrollIntoView({ block: 'start' }); $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`)?.focus({ preventScroll: true }); return;
+        renderGm(); showSel(); return;
       }
       case 'gmRemove': {
         const e = gmEntry(); if (!e) return; const at = tbl().gm.indexOf(e);
@@ -1567,6 +1571,21 @@
     Object.assign(S.r, { sel: c.k, kind: c.kind, x: 0, m: 0, t: R.defaultTarget(c, c.kind), ach: '' });
     $$('#rChecks .ck').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.k === c.k)));
   }
+  // 細い幅（判定の一覧とコマンドが1列に並ぶ幅）
+  const NARROW = () => matchMedia('(max-width:900px)').matches;
+  // 下にくっついたコマンドの帯の高さだけ、ページの下をあける（一覧の最後が帯に隠れないように）。お知らせも帯の上に出す
+  function sheetSize() {
+    const bl = $('#bld'), on = !!(bl && bl.classList.contains('on') && NARROW() && bl.offsetParent !== null);
+    document.documentElement.style.setProperty('--sheetH', on ? Math.ceil(bl.getBoundingClientRect().height) + 'px' : '0px');
+  }
+  addEventListener('resize', () => sheetSize());
+  // 選んだ判定を見せる：広い幅は右のコマンドへ、細い幅は一覧の中の、選んだボタンへ
+  function showSel() {
+    if (NARROW()) { const el = $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); }
+    else { $('#bld')?.scrollIntoView({ block: 'start' }); $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`)?.focus({ preventScroll: true }); }
+  }
+  // Esc で下の帯を閉じる（細い幅）
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && NARROW() && $('#bld.on') && e.target.closest && e.target.closest('#bld')) { e.preventDefault(); $('#bld [data-act="sheetClose"]')?.click(); } });
   function renderRoll(target = '#v-roll', color) {
     const s = rollSheet(); if (!s) return;
     // 同じidの部品が2か所にできないよう、もう片方は空にする
@@ -1585,13 +1604,13 @@
       </div>
       <div class="play">
         <div>
-          <div class="find">${I('search', 'fic')}<label class="sr" for="rq">技能・武器をさがす</label><input id="rq" type="search" placeholder="技能・武器をさがす（例：隠密、銘刀）" autocomplete="off" value="${esc(S.r.q)}"></div>
-          <div class="row skrow">${skFewBtn()}</div>
-          <div id="rChecks"></div>
+          <div class="findrow"><div class="find">${I('search', 'fic')}<label class="sr" for="rq">技能・武器をさがす</label><input id="rq" type="search" placeholder="技能・武器をさがす（例：隠密、銘刀）" autocomplete="off" value="${esc(S.r.q)}"></div>
+          ${skFewBtn()}<button type="button" class="btn sm qbtn" data-act="rNotes" aria-pressed="${!!S.rNotes}" aria-controls="rChecks" title="判定の種類ごとの説明を出す">${I('circle-help')}<span class="sr">判定の種類ごとの説明を出す</span></button></div>
+          <div id="rChecks"${S.rNotes ? ' class="notes"' : ''}></div>
         </div>
         <aside class="rside" aria-label="判定コマンドとココフォリア">
           <div class="card bld" id="bld">
-            <h3><span id="bName">判定を選んでね</span><small id="bInfo"></small></h3>
+            <h3><span id="bName">判定を選んでね</span><small id="bInfo"></small><span class="sheetctl"><button type="button" class="btn sm" data-act="sheetTog" aria-expanded="${!!S.sheetOpen}" aria-controls="bBody">${I('chevron-up', 'tog')}<span>くわしく</span></button><button type="button" class="btn sm" data-act="sheetClose" title="閉じる">${I('x')}<span class="sr">判定コマンドを閉じる</span></button></span></h3>
             <p class="lead m0" id="bHint"><span class="wide">左</span><span class="narrow">上</span>の一覧から技能や武器を押すと、ここに判定コマンドができます。</p>
             <div id="bBody" hidden>
               <div class="brow"><span class="lb" id="lbKind">判定の種類</span><div class="seg" role="group" aria-labelledby="lbKind"><button type="button" data-act="kind" data-kind="G" aria-pressed="true">通常判定</button><button type="button" data-act="kind" data-kind="GA" aria-pressed="false">戦闘判定</button></div></div>
@@ -1647,13 +1666,17 @@
         const hid = all.length - G.length, hidNote = hid ? `<p class="note skhid">ほかの一般技能${hid}個は、レベルも補正もなく、能力値と同じ判定数です（上のボタンで全部出せます）</p>` : '';
         if (!G.length) return few && hid ? `<details class="grp" data-rsec="g:${g}" open><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">0</span></h3>${I('chevron-down', 'chev')}</summary>${hidNote}</details>` : '';
         // 探しているときは、たたんだ群もひらいて見せる
-        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small>${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + hidNote + '</details>';
+        return `<details class="grp" data-rsec="g:${g}"${q || isRollOpen('g:' + g) ? ' open' : ''}><summary><h3>${I(GRPICON[g])}${g}<span class="cnt">${G.length}</span>${R.GNOTE[g] ? `<small class="gnote">${R.GNOTE[g]}</small>` : ''}</h3>${I('chevron-down', 'chev')}</summary>` + body(g, G) + hidNote + '</details>';
       }).join('') || '<p class="empty">見つかりませんでした</p>';
   }
   function renderBuilder() {
     const c = curChecks().find(x => x.k === S.r.sel), o = S.r;
     const sgnS = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '±0';
     $('#bBody').hidden = !c; $('#bHint').hidden = !!c;
+    // 細い幅では、判定を選ぶとコマンドが画面の下にくっついて出る（一覧の場所はそのまま）
+    const bl = $('#bld'); if (bl) { bl.classList.toggle('on', !!c); bl.classList.toggle('open', !!S.sheetOpen); } sheetSize();
+    // 押したボタンが下の帯に隠れたときだけ、隠れた分だけ少し動かす
+    if (c && NARROW() && bl && bl.classList.contains('on')) { const el = $(`#rChecks [data-k="${CSS.escape(S.r.sel || '')}"]`), top = bl.getBoundingClientRect().top; if (el) { const b = el.getBoundingClientRect().bottom; if (b > top - 8 && b < innerHeight + 4) scrollBy({ top: b - top + 12 }); } }
     if (!c) { $('#bName').textContent = '判定を選んでね'; $('#bInfo').textContent = ''; return; }
     $('#bName').textContent = c.br[0] + c.n + c.br[1];
     $('#bName').tabIndex = -1;
@@ -1780,18 +1803,18 @@
         const vals = all.map(C2 => C2.find(c => c.g === g && c.n === n));
         // 絞り込み中：一般技能は、だれかがレベル・補正を持っている行だけ
         if (g === '一般技能' && S.skFew && !vals.some(c => c && R.varied(c))) { hidG++; return; }
+        const star = ['戦闘技能', '武器', '術技'].includes(g); // ★は戦闘で使うものだけ（ほかは数字だけで見る）
         const tot = vals.map(c => c ? c.dice * 10 + c.mod : -1e9), mx = Math.max(...tot), many = tot.filter(v => v === mx).length, have = vals.filter(Boolean).length;
         rows.push(`<tr><th scope="row">${esc(n)}</th>` + vals.map((c, i) => !c ? '<td class="num dim">—</td>'
-          : `<td class="num ${tot[i] === mx && many === 1 && have > 1 ? 'best' : ''}"><button type="button" class="tn" data-act="gmGo" data-id="${L[i].id}" data-k="${esc(c.k)}">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}<span class="sr">：${esc(short(L[i].data.name))}の${esc(n)}</span></button></td>`).join('') + '</tr>');
+          : `<td class="num ${star && tot[i] === mx && many === 1 && have > 1 ? 'best' : ''}"><button type="button" class="tn" data-act="gmGo" data-id="${L[i].id}" data-k="${esc(c.k)}">${c.dice}${c.mod ? `<small>${sgnS(c.mod)}</small>` : ''}<span class="sr">：${esc(short(L[i].data.name))}の${esc(n)}</span></button></td>`).join('') + '</tr>');
       });
     });
     const st = (l, f) => `<tr><th scope="row">${l}</th>${L.map(e => { const r = C.calc(e.data); return `<td class="num">${esc(fmt(f(r, e.data)))}</td>`; }).join('')}</tr>`;
     if (hidG) rows.push(`<tr class="hidrow"><td colspan="${L.length + 1}">ほかの一般技能${hidG}個は、全員レベルも補正もなく、能力値と同じ判定数です</td></tr>`);
     // 表の上の「とび先」：見たい種類の行へすぐ行けるように
     const jump = groups.map(g => `<button type="button" class="btn sm gjump" data-act="gmJump" data-g="${gid(g)}">${g}</button>`).join('');
-    $('#gmBody').innerHTML = `<p class="lead">全員の判定数（＋キャラシの補正）を並べています。★は、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
-      <div class="row skrow">${skFewBtn()}</div>
-      <nav class="row gjumps" aria-label="早見表の中を移動">${jump}</nav>
+    $('#gmBody').innerHTML = `<div class="gmtools">${skFewBtn()}<button type="button" class="btn sm qbtn" data-act="gmNotes" aria-pressed="${!!S.gmNotes}" aria-controls="gmLead" title="早見表の見方を出す">${I('circle-help')}<span class="sr">早見表の見方を出す</span></button><nav class="gjumps" aria-label="早見表の中を移動">${jump}</nav></div>
+      <p class="lead" id="gmLead"${S.gmNotes ? '' : ' hidden'}>全員の判定数（＋キャラシの補正）を並べています。★は、戦闘技能・武器・術技で、そのPCだけが一番多いもの（同点のときは付けません）。数字を押すと、そのPCの判定コマンドが開きます。</p>
       <div class="card"><div class="scroll" tabindex="0" role="region" aria-label="早見表（横にスクロールできます）"><table class="t cmp" style="${L.map((e, i) => `--c${i + 2}:${gmColor(e.data, i)}`).join(';')}">
       <colgroup><col class="lab">${L.map(() => '<col class="pcc">').join('')}</colgroup>
       <thead><tr><th scope="col">判定</th>${L.map((e, i) => `<th class="num pch" scope="col" style="--pc:${gmColor(e.data, i)}"><i class="pcdot"></i> <span class="tx" title="${esc(short(e.data.name) || '名前なし')}">${esc(short(e.data.name) || '名前なし')}</span></th>`).join('')}</tr></thead>
