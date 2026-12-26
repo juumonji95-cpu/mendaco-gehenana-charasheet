@@ -1575,7 +1575,7 @@
   const NARROW = () => matchMedia('(max-width:900px)').matches;
   // 下にくっついたコマンドの帯の高さだけ、ページの下をあける（一覧の最後が帯に隠れないように）。お知らせも帯の上に出す
   function sheetSize() {
-    const bl = $('#bld'), on = !!(bl && bl.classList.contains('on') && NARROW() && bl.offsetParent !== null);
+    const bl = $('#bld'), on = !!(bl && bl.classList.contains('on') && NARROW() && bl.getClientRects().length > 0);
     document.documentElement.style.setProperty('--sheetH', on ? Math.ceil(bl.getBoundingClientRect().height) + 'px' : '0px');
   }
   addEventListener('resize', () => sheetSize());
