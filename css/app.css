@@ -1350,3 +1350,44 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .usage.warn{color:var(--danger)}
 /* GM画面：JSONファイルをドラッグしているとき */
 .gmadd.drop{border-color:var(--brass);background:color-mix(in oklab,var(--brass) 10%,var(--panel))}
+
+/* ---- GM画面の早見表：列（だれ）と行（なにの判定）を追いやすく ---- */
+/* 列の見出し：PCの色の下線と、ほんのり色をのせた地。名前は大きく */
+.cmp thead th.pch{text-align:center;font:700 var(--font-size-1)/1.3 var(--mincho);color:var(--ink);letter-spacing:.04em;
+  border-bottom:3px solid var(--pc);background:color-mix(in oklab,var(--pc) 14%,var(--panel));padding-block:var(--size-2)}
+.cmp thead th.pch .pcdot{width:12px;height:12px;vertical-align:1px}
+.cmp thead th:first-child{vertical-align:bottom;font-size:var(--font-size-0);color:var(--sub)}
+/* 数字は列のまん中に（名前の真下に来るように） */
+.cmp td.num{text-align:center}
+.cmp td .tn{text-align:center}
+.cmp td.dim{color:var(--dim)}
+/* 行を目で追えるよう、1行おきにうすい地。ポインターを乗せた行と列は、真鍮色で十字に照らす */
+.cmp tbody tr:not(.g):not(.hidrow):nth-child(even)>*{background:color-mix(in oklab,var(--ink) 4%,var(--panel))}
+@media (hover:hover){
+  .cmp tbody tr:not(.g):not(.hidrow):hover>*{background:color-mix(in oklab,var(--brass) 12%,var(--panel))}
+  .cmp:has(td:nth-child(2):hover) td:nth-child(2),.cmp:has(td:nth-child(3):hover) td:nth-child(3),.cmp:has(td:nth-child(4):hover) td:nth-child(4),
+  .cmp:has(td:nth-child(5):hover) td:nth-child(5),.cmp:has(td:nth-child(6):hover) td:nth-child(6){background:color-mix(in oklab,var(--brass) 8%,var(--panel))}
+}
+/* 種類の見出し行：ひと目で区切りがわかるよう、大きくし、上に線 */
+.cmp tr.g th{font:700 var(--font-size-2) var(--mincho);color:var(--brass2);padding:var(--size-4) var(--size-2) var(--size-1);border-top:1px solid var(--line2)}
+.cmp tr.g{scroll-margin-top:44px}
+.cmp tbody:first-of-type tr.g:first-child th{border-top:0;padding-top:var(--size-2)}
+.cmp tr.g th:focus{outline:none}
+.cmp tr.g th:focus-visible{outline:2px solid var(--brass2);outline-offset:-2px}
+/* 表の上の「とび先」 */
+.gjumps{gap:var(--size-1) var(--size-2);margin:0 0 var(--size-3)}
+.gjumps .btn.sm{min-height:34px;padding-inline:var(--size-3);font-size:var(--font-size-0)}
+@media(max-width:719px){.cmp tr.g{scroll-margin-top:0}}
+/* PCの列は同じ幅に（PC幅）。★は数字のまん中をずらさないよう、幅をとらずに右へ出す */
+@media(min-width:720px){table.cmp{table-layout:fixed}.cmp col.lab{width:13em}}
+.cmp td .tn::after{display:inline-block;width:1em;margin-left:.15em;margin-right:-1.15em;text-align:left}
+/* スマホ：4人でも横に収まりやすいよう、余白と文字を少し詰める。見出しは言葉の切れ目で折り返す */
+@media(max-width:480px){
+  .cmp th,.cmp td{padding-inline:4px}
+  .cmp tbody th{min-width:6.7em;letter-spacing:0;font-size:.875rem;word-break:auto-phrase;line-height:1.35}
+  .cmp thead th.pch{font-size:.875rem;letter-spacing:0;padding-inline:2px}
+  .cmp thead th.pch .tx{max-width:4.2em}
+  .cmp thead th.pch .pcdot{display:block;margin:0 auto 2px}
+  .cmp td .tn{min-width:34px;padding-inline:2px}
+  .cmp td .tn small{margin-left:1px}
+}
