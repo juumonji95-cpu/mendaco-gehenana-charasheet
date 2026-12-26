@@ -1,8 +1,9 @@
+/* --field＝入力欄の枠。Leonardo で、--panel2 に対して3.2:1（暗い表示）、--bg に対して3.4:1（明るい表示）。 */
 /* 色：判定ツール現行版の :root を出発点に、Leonardo（@adobe/leonardo-contrast-colors 1.1.0）で「砂漠の夜・真鍮のランプ・羊皮紙」の方向へ深めた値。
    暗い表示：焦げ茶の夜の地、羊皮紙色の文字（地に対して 本文14.5:1・補足7.6:1・控えめ5.6:1）、ランプの真鍮（7.2:1）。明るい表示は白地のまま、真鍮・赤・緑だけ深めた。 */
-:root{color-scheme:dark;--bg:#130f0b;--panel:#1f160d;--panel2:#271e15;--line:#372d24;--line2:#4b4037;--ink:#eadfcd;--sub:#b3a182;--dim:#998a6c;--brass:#c89640;--brass2:#e0ba7f;--onbrass:#140e06;--rose:#e57b98;--ok:#62a06f;--danger:#d6684f;--p0:#ec6f80;--p1:#64a0f2;--p2:#4fb47e;--night:#2b1f43;--lamp:#f2b24a;--p3:#e8894a;--p4:#b39af0;--mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif}
-:root[data-mode=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}
-@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}}
+:root{color-scheme:dark;--bg:#130f0b;--panel:#1f160d;--panel2:#271e15;--line:#372d24;--line2:#4b4037;--field:#7a6c57;--ink:#eadfcd;--sub:#b3a182;--dim:#998a6c;--brass:#c89640;--brass2:#e0ba7f;--onbrass:#140e06;--rose:#e57b98;--ok:#62a06f;--danger:#d6684f;--p0:#ec6f80;--p1:#64a0f2;--p2:#4fb47e;--night:#2b1f43;--lamp:#f2b24a;--p3:#e8894a;--p4:#b39af0;--mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--gothic:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif}
+:root[data-mode=light]{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--field:#888888;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}
+@media (prefers-color-scheme:light){:root:not([data-mode]){color-scheme:light;--bg:#fafafa;--panel:#ffffff;--panel2:#f0f0f0;--line:#e2e2e2;--line2:#bdbdbd;--field:#888888;--ink:#171717;--sub:#4a4a4a;--dim:#5c5c5c;--brass:#875710;--brass2:#805002;--onbrass:#fffaf0;--rose:#b13a5c;--ok:#28713e;--danger:#b13b2b;--p0:#c43651;--p1:#2c63b8;--p2:#1f7a4b;--night:#3a2414;--lamp:#c47a12;--p3:#b4561a;--p4:#6a48b5}}
 /* ものさし：Open Props 1.7.23（MIT）の --size-* と --font-size-* の値を写したもの（ライブラリは読み込まない）。余白と文字サイズはこの段だけを使う。 */
 :root{--size-1:.25rem;--size-2:.5rem;--size-3:1rem;--size-4:1.25rem;--size-5:1.5rem;--size-6:1.75rem;--size-7:2rem;--size-8:3rem;--font-size-0:.75rem;--font-size-1:1rem;--font-size-2:1.1rem;--font-size-3:1.25rem;--font-size-4:1.5rem;--font-size-5:2rem;--font-size-6:2.5rem;--font-size-7:3rem;--font-lineheight-1:1.25;--font-lineheight-3:1.5;--font-lineheight-4:1.75;--ease-out-3:cubic-bezier(0,0,.3,1);--ease-out-5:cubic-bezier(0,0,0,1);}
 *{box-sizing:border-box;min-width:0}
@@ -73,10 +74,10 @@ nav a[aria-current=page] .ic{opacity:1}
 .tag{display:inline-flex;align-items:center;gap:var(--size-1);padding:2px var(--size-2);border-radius:999px;border:1px solid var(--line2);font-size:var(--font-size-0);color:var(--sub);white-space:nowrap}
 
 /* 入力 */
-input[type=text],input[type=search],input:is([type=number],[data-numtxt]),input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
+input[type=text],input[type=search],input:is([type=number],[data-numtxt]),input[type=date],input:not([type]),select,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--field);background:var(--bg);padding:var(--size-2) var(--size-2);font-size:var(--font-size-1)}
 input:is([type=number],[data-numtxt]){font-variant-numeric:tabular-nums;text-align:right;padding-right:var(--size-2)}
 textarea{min-height:88px;resize:vertical;line-height:1.6;padding:var(--size-2) var(--size-2)}
-input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--brass) 55%,var(--line2))}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--brass) 55%,var(--field))}
 input::placeholder,textarea::placeholder{color:var(--dim)}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;cursor:pointer}
 .corr .ckl.last input{accent-color:var(--danger);outline:2px solid var(--danger);outline-offset:1px;border-radius:4px}
@@ -189,7 +190,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass);margin:0;c
 @media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.rside{position:static}.stats5{grid-template-columns:repeat(3,minmax(0,1fr))}.pchead{grid-template-columns:minmax(0,1fr)}}
 .find{display:flex;gap:var(--size-2);align-items:center;margin-bottom:var(--size-3);position:relative}
 .find .fic{position:absolute;left:12px;color:var(--sub);pointer-events:none}
-.find input:is([type=search],[type=text]){flex:1;min-height:44px;font-size:var(--font-size-1);border-radius:10px;border:1px solid var(--line2);background:var(--bg);padding:var(--size-2) var(--size-2) var(--size-2) var(--size-7)}
+.find input:is([type=search],[type=text]){flex:1;min-height:44px;font-size:var(--font-size-1);border-radius:10px;border:1px solid var(--field);background:var(--bg);padding:var(--size-2) var(--size-2) var(--size-2) var(--size-7)}
 .grp{margin-bottom:var(--size-3)}
 .grp h3{font:600 16px/1.3 var(--mincho);color:var(--brass2);margin:0 0 var(--size-2);display:flex;align-items:baseline;gap:var(--size-2)}
 .grp h3 small{font:400 12px var(--gothic);color:var(--sub)}
@@ -765,9 +766,6 @@ textarea{min-height:60px;font-size:var(--font-size-1);padding:var(--size-2) var(
   .sgrid .sgrp{margin-top:var(--size-3)}
   .sgrid .scol>.sgrp:first-child{margin-top:var(--size-1)}
   .sgrid .lh,.sgrid .lr{--cols:minmax(4em,1fr) 2em 2.8em 2.2em 2.8em 3.6em!important;grid-template-columns:var(--cols)}
-  /* 列の見出しは、左右それぞれのいちばん上のまとまりにだけ出す */
-  .sgrid .scol>.sgrp:not(:first-child) .lh{display:none}
-  .sgrid .scol>.sgrp:not(:first-child) h4{padding-bottom:var(--size-1);border-bottom:1px solid var(--line);margin-bottom:0}
 }
 .sgrp.own{margin-top:var(--size-3)}
 
@@ -782,10 +780,8 @@ textarea{min-height:60px;font-size:var(--font-size-1);padding:var(--size-2) var(
 .wdice input{max-width:none!important;width:100%;min-height:34px;font-size:var(--font-size-3);font-weight:800;text-align:center;padding:0 var(--size-1);appearance:textfield;-moz-appearance:textfield}
 .wdice input::-webkit-inner-spin-button,.wdice input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .g8 .wdf{display:flex;flex-direction:column;gap:2px;align-self:end}
-.g8>.s6{grid-column:span 6}
-/* 武器の基準値・ダメージ：表を横いっぱいに */
-.g8>.s6 .tgdm2{grid-template-columns:auto repeat(3,minmax(0,1fr));justify-content:stretch}
-@container sec (max-width:560px){.g8>.s6{grid-column:1/-1}}
+/* 武器の基準値・ダメージ：入るのは1〜2けたの数なので、欄はその幅に */
+.g8>.s4 .tgdm2{grid-template-columns:auto repeat(3,minmax(0,5em));justify-content:start}
 
 /* 基本情報 */
 .g8.basic{align-items:start}
@@ -1633,3 +1629,88 @@ html{scrollbar-gutter:stable both-edges}
 .jbtn:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
 .jbtn .ic{width:20px;height:20px}
 @media print{.jumps{display:none}}
+
+/* ===== 見やすさの点検をうけて ===== */
+/* 節の見出し：どの節も、上の余白8px・見出し36px・中身との間8px にそろえる（「？」は見出しの高さの真ん中。開いても閉じても動かない） */
+.sec,.sec:has(.secd:not([open])),.sec:has(>.secd[open]){padding-top:var(--size-2)}
+.sec:has(.secd:not([open])),.sec.is0{padding-bottom:var(--size-2)}
+.sec>h3,.secd>summary,.shd0{min-height:36px}
+.sec>h3,.secd>summary h3,.shd0 h3{align-items:center;margin:0;font-size:var(--font-size-3);font-weight:700;color:var(--ink)}
+.sec>h3{margin-bottom:var(--size-2)}
+.secb{padding-top:var(--size-2)}
+.secb>:first-child,.secb>.sgrp:first-child>:first-child{margin-top:0}
+.sgrp:first-child,.sgrid .scol:first-child>.sgrp:first-child,.sgrid .scol>.sgrp:first-child{margin-top:0}
+.tipb{top:calc(var(--size-2) + 2px)}
+/* 中身のない節：見出しと「足す」だけの1行に */
+.shd0{display:flex;align-items:center;gap:var(--size-1) var(--size-3);flex-wrap:wrap;padding-right:var(--size-7)}
+.shd0 h3{display:flex;gap:var(--size-2)}
+.shd0 .empty,.erow .empty{margin:0}
+.shd0 .btn.add,.erow .btn.add{margin:0;min-height:36px}
+.shd0 .empty{margin-right:auto}
+.sec.is0 .tipb{right:var(--size-3)}
+.erow{display:flex;align-items:center;gap:var(--size-2) var(--size-3);flex-wrap:wrap}
+/* 「足す」と並ぶボタンは、上の端もそろえる（余白は行のほうに） */
+.row:has(>.btn.add){margin-top:var(--size-2)}
+.row:has(>.btn.add)>.btn{margin-top:0}
+/* 注意の文がないときは場所を取らない（となりの欄と高さをそろえるため） */
+.fld>.warn:empty{display:none}
+/* 成長の0：何も足されていないことを、薄い0で示す */
+.lr .out.zero{color:var(--dim);font-weight:400}
+/* まだ種族を選んでいないとき：いちばん先に選ぶ欄として目立たせる */
+.racef.first>span::after{content:"まずここから";margin-left:var(--size-2);padding:0 var(--size-2);border-radius:999px;background:var(--brass);color:var(--onbrass);font-weight:700}
+.racef.first select{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass);font-weight:700}
+.racef>span{white-space:nowrap}
+/* 編集・判定の見出し：名前が長くても、色の丸は名前の1行目の左に */
+.ehead h2>[data-o=name]{max-width:calc(100% - 14px - var(--size-2))}
+/* 今いるタブのPCの色：真鍮の地に沈まないよう、縁をつける */
+nav a[aria-current=page] .pcdot{box-shadow:0 0 0 2px var(--onbrass)}
+/* 手で足した数の知らせの補足は、ほかの小さな字と同じ大きさに */
+.manline small{font-size:inherit}
+/* 「？」の説明：用語ごとに行を分ける */
+.tip-pop{white-space:pre-line}
+/* 一般技能：しぼり込みのボタンと、技能の表との間 */
+.sktools{margin-bottom:var(--size-2);gap:var(--size-1) var(--size-3)}
+.sktools .btn{min-height:36px}
+/* 武器の判定数：となりの表と同じ高さで、数字はほかの判定数の1段上に */
+.g8 .wdf .wdice .out.big,.g8 .wdf .wdice input{font-size:var(--font-size-5);height:auto;min-height:40px}
+/* 成長の記録：広いときは、堕落リセット・日付・獲得ランク・メモを1行に */
+@container sec (min-width:700px){
+  .lr>.full.line.gline{grid-template-columns:auto 8em 5em minmax(0,1fr);gap:var(--size-2) var(--size-3)}
+  .gline .gmemo{grid-column:auto}
+}
+/* 連撃表：術技の名前の長さに合わせ、余りは右へ。↑↓🗑は右端のまま */
+.lr.cmb>.ctl{justify-self:end}
+
+/* まとめ：セッション中によく見る生命力・気力を、ほかの数より大きく */
+.sst{align-items:stretch}
+.sst div.l{border-color:var(--line2)}
+.sst div.l dt{color:var(--ink);font-weight:700}
+.sst div.l dd{font-size:var(--font-size-5);line-height:1.1}
+@media(max-width:1180px){
+  /* ココフォリアの横に並べる幅：生命力・気力は半分ずつ、残りの4つはその下に。枠の中は隠さず、ページごと下へのばす */
+  .sst{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sst div.l{grid-column:span 2;display:flex;align-items:baseline;justify-content:space-between}
+  .sm-p{overflow:visible}
+  .sm-grid{align-items:start}
+  .sdet{top:var(--hdr,64px)} /* 押した判定のコマンドは、送ってもヘッダーの下に残る */
+}
+
+/* 編集：右の自動計算を、大きい4つと小さい4つに分ける */
+.side>.stats.sub{gap:0}
+@media(max-width:960px){
+  .edit{display:flex;flex-direction:column;align-items:stretch;gap:var(--size-3)}
+  .side{display:contents}
+  .side>.toc{display:none}
+  .side>.stats{order:-2}
+  .side>.stats.sub{order:-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--size-3)}
+  .stats.sub .stat.s{grid-column:auto;padding:0 var(--size-1)}
+}
+/* 画面の半分ほどの幅：生命力・気力・イニシアチブ・装甲値を細い帯にして、送っても上に残す */
+@media(min-width:601px) and (max-width:960px){
+  .side>.stats:not(.sub){position:sticky;top:calc(var(--hdr,64px) + var(--mtoch,0px) - 1px);z-index:5;gap:0;margin:calc(var(--size-3) * -1) calc(var(--size-3) * -1) 0;padding:0 var(--size-3);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .side>.stats:not(.sub) .stat{min-height:32px;display:flex;align-items:center;gap:var(--size-2);padding:2px var(--size-2);border:0;background:none;border-radius:0}
+  .side>.stats:not(.sub) .stat b{font-size:var(--font-size-4);line-height:1.2}
+  .side>.stats:not(.sub) .stat.m b{font-size:var(--font-size-3)}
+  #v-edit .sec{scroll-margin-top:calc(var(--mtoch,48px) + var(--strip,36px) + var(--size-2))}
+}
+@media(max-width:600px){.side>.stats.sub{grid-template-columns:repeat(2,minmax(0,1fr))}}
