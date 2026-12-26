@@ -68,7 +68,7 @@
     clearTimeout(S.saveT); S.saveT = null;
     try { trackHistory(); } catch (e) { /* 履歴が残せなくても、保存は続ける */ }
     const ok = ST.save(S.db);
-    if (ok) { status(`保存済み ${hhmm(new Date())}`, 'ok'); saveFailToasted = false; }
+    if (ok) { status(`保存済み ${hhmm(new Date())}`, 'ok'); saveFailToasted = false; if (!quiet) usageCheck(); }
     else { status('保存できません', 'bad'); if (!saveFailToasted && !quiet) { saveFailToasted = true; toast('ブラウザに保存できません。キャラシコードかJSONで書き出してください', { ms: 12000 }); } }
     return ok;
   }
@@ -939,6 +939,21 @@
   document.addEventListener('input', e => { if (e.target.id === 'vq') { S.vq = e.target.value; redrawVault(); } });
   document.addEventListener('change', e => { if (e.target.id === 'vr') { S.vr = e.target.value; redrawVault(); } if (e.target.id === 'vs') { S.vs = e.target.value; redrawVault(); } });
 
+  // ---- このブラウザに保存している量。ブラウザの保存（localStorage）は、おおよそ500万字が上限
+  // （同じアドレス（github.io）のほかの自作ツールの分もふくめて数える）。立ち絵は別の倉庫（IndexedDB）なので数えない
+  const LS_MAX = 5000000;
+  function lsUsed() { let n = 0; try { const ls = localStorage; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); n += k.length + (ls.getItem(k) || '').length; } } catch (e) { return -1; } return n; }
+  function usageHtml() {
+    const n = lsUsed(); if (n < 0) return '';
+    const pct = Math.min(100, Math.round(n / LS_MAX * 100)), warn = pct >= 80;
+    return `<p class="usage${warn ? ' warn' : ''}">このブラウザに保存している量：上限のおよそ${pct < 1 ? '1%未満' : pct + '%'}<meter min="0" max="100" low="60" high="80" optimum="0" value="${pct}" aria-label="保存している量（上限に対する割合）"></meter>${warn ? '<br>もうすぐいっぱいです。まるごと控えを保存してから、使わないキャラシや版の履歴を消してください' : ''}</p>`;
+  }
+  let usageWarned = false;
+  function usageCheck() { // 8割をこえたら、1回だけ知らせる
+    if (usageWarned) return; const n = lsUsed(); if (n < 0 || n / LS_MAX < 0.8) return;
+    usageWarned = true; toast('このブラウザの保存が、もうすぐいっぱいです（上限のおよそ8割）。まるごと控えを保存してから、使わないキャラシを消してください', { kind: 'bad', ms: 12000 });
+  }
+
   function renderList() {
     requestAnimationFrame(measureSticky);
     $('#v-gm').innerHTML = ''; // 卓の帯は一覧とGM画面の両方にあるので、同じidが2つにならないよう片方は空にする
@@ -986,7 +1001,7 @@
         <div class="card"><h3>${ICON.dl}控えを取る・まとめて書き出す</h3>
           <p class="lead">「まるごと控え」は、すべての卓・キャラシ・GM画面の並びを1つのJSONファイルにします。ブラウザのデータが消えたときは、「JSONファイルを選ぶ」でこのファイルを選ぶと戻せます（今あるものは上書きしません）。</p>
           <div class="row"><button type="button" class="btn pri bk" data-act="backup"${S.db.sheets.length ? '' : ' disabled'}>${I('archive')}まるごと控えを保存</button></div>
-          <p class="msg mt6" id="bkInfo">${esc(backupInfo())}</p>
+          <p class="msg mt6" id="bkInfo">${esc(backupInfo())}</p>${usageHtml()}
           <p class="lead mt10">今の卓（${esc(tbl().name)}）のキャラシだけを1つのJSONにするときは、こちら。別のPCに移すときや、GMにまとめて渡すときに。</p>
           <button type="button" class="btn" data-act="jsonAll"${L.length ? '' : ' disabled'}>${ICON.dl}今の卓の全員分をJSONで保存</button></div>
       </div></section>`;
@@ -1231,7 +1246,11 @@
   }
   // 書き出したファイルに入れられなかった立ち絵があれば知らせる（読み出せなかった画像は、書き出すときに外している）
   const refWarn = x => { const n = ST.countRefs(x); if (n) toast(`立ち絵${n}枚は、このブラウザから画像を読み出せなかったので、ファイルに入っていません。編集画面の立ち絵の欄を見てください`, { kind: 'bad', ms: 12000 }); };
-  const fail = (err, el) => { el = el || $('#inMsg'); toast('読み込めませんでした', { kind: 'bad' }); if (el) { el.textContent = '読み込めませんでした：' + (err && err.message || err); el.classList.add('bad'); } };
+  // 読み込めなかった理由を、どうすればよいかまで言う（JSONの書き方の誤りは、そのままだと英語の説明になるため）
+  const failMsg = err => { const m = err && err.message || String(err || '');
+    if (err instanceof SyntaxError) return 'JSONとして読めません。ファイルが途中で切れているか、別の形のファイルです。このアプリで保存したJSONを選んでください';
+    return m; };
+  const fail = (err, el) => { el = el || $('#inMsg'); const why = failMsg(err); toast(`読み込めませんでした：${why}`, { kind: 'bad', ms: 10000 }); if (el) { el.textContent = '読み込めませんでした：' + why; el.classList.add('bad'); } };
 
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b) {
@@ -1255,9 +1274,11 @@
       case 'del': case 'up': case 'down': {
         const s = sh(), L = s[list];
         if (act === 'del') {
-          const x = L[i], name = x && (x.n || x.art) ? `「${x.n || x.art}」` : `${i + 1}行目`;
+          const x = L[i], lbl = x && (x.n || x.art || (list === 'ledger' && x.note)), name = lbl ? `「${lbl}」` : `${i + 1}行目`;
+          // 収支の行を消すと、その行を指していた「購入済み」の印も外れる（カートがまた押せるようになる）ので、知らせる
+          const unpaid = list === 'ledger' && x && x.id ? ['weapons', 'items', 'beasts', 'goods'].reduce((t, k) => t + (s[k] || []).filter(y => y && y.paidId === x.id).length, 0) : 0;
           L.splice(i, 1); touch(); renderEdit();
-          toast(`${name}を消しました`, { undo: () => { if (sh() !== s) return; L.splice(Math.min(i, L.length), 0, x); S.open.add(x); touch(); renderEdit(); const f = $$(`#v-edit [data-row^="${list}-"]`)[i]; f?.querySelector('input,select,textarea,button')?.focus(); } });
+          toast(`${name}を消しました${unpaid ? `。この行で記録した${unpaid}つの「購入済み」の印も外れました（カートがまた押せます）` : ''}`, { undo: () => { if (sh() !== s) return; L.splice(Math.min(i, L.length), 0, x); S.open.add(x); touch(); renderEdit(); const f = $$(`#v-edit [data-row^="${list}-"]`)[i]; f?.querySelector('input,select,textarea,button')?.focus(); } });
           const rowsEl = $$(`#v-edit [data-row^="${list}-"]`); const next = rowsEl[Math.min(i, rowsEl.length - 1)];
           (next ? next.querySelector('[data-act="del"]') : $(`#v-edit [data-act="add"][data-list="${list}"]`))?.focus();
         } else {
@@ -1506,7 +1527,9 @@
     // 立ち絵の入ったまるごと控えでも数MBなので、50MBあれば足りる
     if (f.size > 50 * 1024 * 1024) { e.target.value = ''; return fail(new Error('ファイルが大きすぎます（50MBまで）。このアプリで保存したJSONファイルを選んでください')); }
     try {
-      const text = await f.text(), b = ST.parseBackup(text);
+      const text = await f.text();
+      if (!text.trim()) throw new Error('ファイルが空です。保存のときに中身が入らなかったようです。もう一度書き出したファイルを選んでください');
+      const b = ST.parseBackup(text);
       if (b) { // まるごと控え：今あるものは残して、ないものだけ戻す
         const r = ST.mergeBackup(S.db, b);
         saveNow(); renderList(); navRender();

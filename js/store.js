@@ -284,7 +284,7 @@
     if (isObj(j) && Array.isArray(j.sheets)) return j.sheets.map(normalize);
     if (isObj(j) && isObj(j.sheet)) return [normalize(j.sheet)];
     if (isObj(j) && 'abilities' in j && !Array.isArray(j.abilities)) return [normalize(j)];
-    throw new Error('このアプリのJSONファイルではないようです');
+    throw new Error('このキャラシのJSONファイルではないようです。このアプリの「JSONで保存」や「まるごと控え」で作ったファイルを選んでください');
   }
 
   // ---- まるごと控え：すべての卓・キャラシ・GM画面の並びを1つのJSONに。ブラウザのデータが消えたときに戻すためのもの
