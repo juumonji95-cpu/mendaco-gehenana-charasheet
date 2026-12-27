@@ -66,6 +66,8 @@ function ctl(list, i, len, name) {
     + `<button type="button" class="ib" data-act="down" data-list="${list}" data-i="${i}" aria-label="${esc(nm)}を下へ"${i === len - 1 ? ' disabled' : ''}>${ICON.down}</button>`
     + `<button type="button" class="ib del" data-act="del" data-list="${list}" data-i="${i}" aria-label="${esc(nm)}を消す">${ICON.del}</button></div>`;
 }
+// つかんで動かす印（:::）。キーボードでは、そばの↑↓を使う
+const GRIP = `<span class="grip" draggable="true" title="つかんで動かす" aria-hidden="true">${I('grip-horizontal')}</span>`;
 const EMPTY = '<p class="empty">まだありません</p>';
 // 表のような一覧（PCでは列、スマホでは折り返し）
 function rows(list, cols, heads, rowFn, addLabel, nameOf, cls = '') {
