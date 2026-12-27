@@ -61,11 +61,15 @@
   // 題を、意味の切れ目に近い所で2つに分ける（6文字以下はそのまま）
   function halves(t) {
     const L = G(t); if (L.length <= 6) return [t];
-    const la = g => /[A-Za-z0-9]/.test(g || ''), sps = L.map((g, i) => i).filter(i => /^[\s・　]$/.test(L[i]) && i > 1 && i < L.length - 2).sort((p, q) => (Math.abs(p - L.length / 2) + (la(L[p - 1]) && la(L[p + 1]) ? 9 : 0)) - (Math.abs(q - L.length / 2) + (la(L[q - 1]) && la(L[q + 1]) ? 9 : 0)));
-    if (sps.length) return [L.slice(0, sps[0]).join(''), L.slice(sps[0] + 1).join('')];
+    // 切れ目の候補：空白と「・」、副題のはじまり（〜や括弧）の前。英単語の間の空白（DEAD HEAT など）は、英語だけの題のときだけ
+    const la = g => /[A-Za-z0-9]/.test(g || ''), half = L.length / 2, near = a => a.sort((p, q) => Math.abs(p - half) - Math.abs(q - half))[0];
+    const all = L.map((g, i) => i).filter(i => i > 1 && i < L.length - 2), gap = all.filter(i => /^[\s・　]$/.test(L[i])), inEn = i => la(L[i - 1]) && la(L[i + 1]);
+    const sub = all.filter(i => /^[〜～「『（(【]$/.test(L[i]) && !/^[\s・　]$/.test(L[i - 1])), good = gap.filter(i => !inEn(i)).concat(sub), at = near(good.length ? good : /[ぁ-んァ-ヶ一-龠]/.test(t) ? [] : gap);
+    if (at) return [L.slice(0, at).join(''), L.slice(sub.includes(at) ? at : at + 1).join('')];
     const mid = L.length / 2; let best = Math.ceil(mid), score = 99;
     for (let i = 2; i <= L.length - 2; i++) {
       if (/^[ーぁぃぅぇぉっゃゅょァィゥェォッャュョ、。」』）！？!?]$/.test(L[i]) || (/[A-Za-z0-9]/.test(L[i]) && /[A-Za-z0-9]/.test(L[i - 1]))) continue;
+      if (inEn(i) || inEn(i - 1)) continue;
       const kata = g => /[ァ-ヶー]/.test(g), kan = g => /[一-龠々]/.test(g);
       const d = Math.abs(i - mid) + (/^[のとはをにへが]$/.test(L[i - 1]) ? -1 : 0) + (/[ぁ-ん]/.test(L[i - 1]) && !/[ぁ-ん]/.test(L[i]) ? -0.4 : 0) + ((kata(L[i]) && kata(L[i - 1])) || (kan(L[i]) && kan(L[i - 1])) ? 2 : 0);
       if (d <= score + 1e-9) { score = d; best = i; }

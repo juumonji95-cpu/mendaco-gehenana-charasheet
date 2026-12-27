@@ -7,6 +7,9 @@ test('題は、意味の切れ目に近い所で2つに分かれる', () => {
   assert.deepEqual(D.halves('砂の都'), ['砂の都']);
   assert.deepEqual(D.halves('アフィユムの揺籃'), ['アフィユムの', '揺籃']);
   assert.deepEqual(D.halves('海と欲望のDEAD HEAT!! ～灼熱の三日間～'), ['海と欲望のDEAD HEAT!!', '～灼熱の三日間～']);
+  assert.deepEqual(D.halves('新ドキドキサバイバル 海と欲望のDEAD HEAT！！〜All In on Baccarat〜'), ['新ドキドキサバイバル 海と欲望のDEAD HEAT！！', '〜All In on Baccarat〜']);
+  assert.deepEqual(D.halves('海と欲望のDEAD HEAT!!'), ['海と欲望の', 'DEAD HEAT!!']);
+  assert.deepEqual(D.halves('THE LONG NIGHT'), ['THE LONG', 'NIGHT']);
 });
 
 test('書かれていない項目は載せない。堕落とメモは、どこにも出さない', () => {
