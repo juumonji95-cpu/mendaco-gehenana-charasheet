@@ -38,3 +38,20 @@ test('おかしな形の tl は捨てる', () => {
   const s = ST.normalize({ spells: [{ n: 'A', tl: 'x' }, { n: 'B', tl: { at: 3, no: -1, memo: {}, z: 1 } }, { n: 'C', tl: { at: '準備', z: 1 } }] });
   assert.deepEqual(s.spells, [{ n: 'A' }, { n: 'B' }, { n: 'C', tl: { at: '準備' } }]);
 });
+test('ルート表：足す・動かす・名前の付けかえ。空なら route は残らない', () => {
+  const s = {};
+  T.editRoute(s, L => { L[0].steps.push({ at: '準備', n: '奏' }, { at: '標準', n: '武器攻撃' }); L.push(T.blankRound()); });
+  assert.equal(T.moveStep(s.route, 0, 0, 1), 0);
+  assert.deepEqual(s.route.map(r => r.steps.map(x => x.n)), [['武器攻撃'], ['奏']]);
+  T.renameStep(s, '奏', '奏で'); assert.equal(s.route[1].steps[0].n, '奏で');
+  T.editRoute(s, L => { L.pop(); L[0].steps = []; }); assert.equal('route' in s, false);
+});
+test('ルート表：保存とJSONには残り、コードには入らない。おかしな形は捨てる', async () => {
+  const s = Object.assign(C.newSheet(), { name: 'テスト' }), before = await ST.encode(s);
+  s.route = [{ memo: 'm', steps: [{ at: '準備', n: 'A' }] }];
+  assert.equal(await ST.encode(s), before); assert.equal(s.route.length, 1);
+  assert.deepEqual(ST.fromJson(ST.toJson(s))[0].route, s.route);
+  assert.deepEqual(ST.diffSections(s, C.newSheet()).includes('闘技・魔術'), true);
+  assert.equal('route' in ST.normalize({ route: 'x' }), false);
+  assert.deepEqual(ST.normalize({ route: [null, { memo: 3, steps: [1, { at: 5, n: {} }] }] }).route, [{ memo: '', steps: [{ at: 'その他', n: '' }] }]);
+});

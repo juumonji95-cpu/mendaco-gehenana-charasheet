@@ -52,6 +52,27 @@ document.addEventListener('change', e => {
   const s = sh(); if (!s) return;
   s.portraitIndex = Number(t.value) || 0; touch(); redrawPortraits(); update(); $(`#porBox [data-por-pick][value="${s.portraitIndex}"]`)?.focus();
 });
+// 編集の闘技・魔術：「:::」の印をつかんで並べ替える（行の上半分に重ねるとその前、下半分ならその後ろ）
+{
+  let from = null;
+  const rowAt = e => (e.target.closest ? e.target.closest('#v-edit [data-row^="spells-"]') : null), idx = r => +r.dataset.row.split('-')[1];
+  const after = (e, r) => { const b = r.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
+  const clear = () => $$('#v-edit .dropa,#v-edit .dropb').forEach(x => x.classList.remove('dropa', 'dropb'));
+  document.addEventListener('dragstart', e => { const g = e.target.closest && e.target.closest('#v-edit .grip'); if (!g) return; const r = rowAt(e); from = idx(r);
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(r.querySelector('.ihead'), 16, 16); r.classList.add('dragging'); });
+  document.addEventListener('dragover', e => { if (from == null) return; clear(); const r = rowAt(e); if (!r) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; r.classList.add(after(e, r) ? 'dropb' : 'dropa'); });
+  document.addEventListener('drop', e => { if (from == null) return; e.preventDefault(); const r = rowAt(e), i = from; from = null; clear(); const s = sh(); if (!r || !s || !s.spells[i]) return;
+    let j = idx(r) + (after(e, r) ? 1 : 0); if (j > i) j--; if (j === i) return;
+    const [x] = s.spells.splice(i, 1); s.spells.splice(j, 0, x); touch(); renderEdit(); $(`#v-edit [data-row="spells-${j}"] .itog`)?.focus({ preventScroll: true }); });
+  document.addEventListener('dragend', () => { from = null; clear(); $$('#v-edit .dragging').forEach(x => x.classList.remove('dragging')); });
+}
+// 闘技・魔術の名前を変えたら（欄から離れたときに）、ルート表の同じ名前も付けかえる。同じ名前がほかにも残っているときは、そのまま
+{
+  let was = null; const nameOf = e => (e.target.matches && e.target.matches('#v-edit [data-p^="spells."][data-p$=".n"]') ? e.target : null);
+  document.addEventListener('focusin', e => { const el = nameOf(e); if (el) was = el.value; });
+  document.addEventListener('change', e => { const el = nameOf(e), s = sh(), to = el && el.value; if (!el || !s || !was || !to || was === to) return;
+    if (!s.spells.some(x => x.n === was)) { TM.renameStep(s, was, to); touch(); } was = to; });
+}
 document.addEventListener('input', onEdit);
 document.addEventListener('change', onEdit);
 // マイナスにならない数の欄（能力値のPなど）では、「-」をはじめから打てないようにする。「e」「+」も数の欄では使わないので止める

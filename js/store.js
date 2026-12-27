@@ -41,6 +41,8 @@
     ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = rows(x[k]); });
     // タイミングまとめの並びとメモ：決まった形だけを残す。使っていない行には何も足さない
     o.spells = o.spells.map(v => { if (!('tl' in v)) return v; const { tl, ...y } = v, t = TM.clean(tl); return t ? Object.assign(y, { tl: t }) : y; });
+    // ルート表：書いてあるときだけ持つ
+    { const rt = TM.cleanRoute(x.route); if (rt) o.route = rt; else delete o.route; }
     // 収支の記録：ない（古い形）なら、今の所持金から作る。所持金は記録の合計で決まるので、money は持たない
     o.ledger = Array.isArray(x.ledger) ? rows(x.ledger).map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
       : C.startLedger(x.money != null ? x.money : undefined);
@@ -270,8 +272,8 @@
   async function encode(sheet, o = {}) {
     // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
     const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
-    // タイミングまとめの並びとメモも入れない（コードの形を変えず、自分用のメモを渡さないため。JSONとまるごと控えには入る）。元のキャラシの行は書きかえない
-    d.spells = d.spells.map(({ tl, ...x }) => x);
+    // タイミングまとめの並びとメモ・ルート表も入れない（コードの形を変えず、自分用のメモを渡さないため。JSONとまるごと控えには入る）。元のキャラシの行は書きかえない
+    d.spells = d.spells.map(({ tl, ...x }) => x); delete d.route;
     if (!o.url && !o.v2 && canDH3()) {
       try { return 'DH3:' + toKanji(PAKO.deflateRaw(new TextEncoder().encode(JSON.stringify(slimForCode(d))), { level: 9, dictionary: codeDict() })); } catch (e) { /* できなければ DH2 へ */ }
     }
@@ -397,7 +399,7 @@
   function saveHistory(hist) { try { root.localStorage.setItem(HKEY, JSON.stringify(hist)); return true; } catch (e) { return false; } }
   // 2つの版で、どの項目が違うか（編集画面の項目の名前で）
   const SECTION_OF = [[['name', 'pl', 'pcNo', 'race', 'raceAbilities', 'sex', 'age', 'affiliation', 'creeds', 'corruption', 'memo'], '基本情報'], [['abilities'], '能力値'], [['hp', 'mp', 'init'], '戦闘能力値'],
-    [['arts'], '術技'], [['skills', 'connections'], '一般技能'], [['combat'], '戦闘技能'], [['spells'], '闘技・魔術'], [['weapons'], '武器'], [['combos'], '連撃表'], [['armor'], '防具・盾'],
+    [['arts'], '術技'], [['skills', 'connections'], '一般技能'], [['combat'], '戦闘技能'], [['spells', 'route'], '闘技・魔術'], [['weapons'], '武器'], [['combos'], '連撃表'], [['armor'], '防具・盾'],
     [['items', 'beasts'], '魔具・獣甲'], [['goods'], 'アイテム'], [['ledger'], '収支'], [['growth'], '成長の記録'], [['rankGrowth'], '総ランク成長']];
   function diffSections(a, b) {
     a = normalize(a); b = normalize(b);

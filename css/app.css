@@ -1685,15 +1685,12 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .tmn b{display:block;line-height:1.4;overflow-wrap:anywhere}
 .tmn small{display:block;font-size:var(--font-size-0);color:var(--sub);overflow-wrap:anywhere}
 .tmn .tmfrom{color:var(--brass2)}
-.tmgrip{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--dim);cursor:grab}
-.tmgrip:hover{color:var(--ink);background:var(--panel2)}
 .tme{font-size:var(--font-size-0);line-height:1.7}
 .tme p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tme .tmf{white-space:normal}
 .tmm textarea{display:block;min-height:36px;max-height:12em;padding:var(--size-1) var(--size-2);font-size:var(--font-size-0);line-height:1.7;field-sizing:content}
 .tmv>div{display:flex;align-items:center;gap:2px}
 .tmv select{flex:1;min-height:34px;padding-block:0;font-size:var(--font-size-0)}
-.tmdrag{opacity:.4}
 .tmt tr.dropa td{box-shadow:inset 0 3px 0 var(--brass2)}
 .tmt tr.dropb td{box-shadow:inset 0 -3px 0 var(--brass2)}
 .tmg.dropin th,.tmz.dropin{outline:2px solid var(--brass2);outline-offset:-2px}
@@ -1706,3 +1703,44 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
   .tmt,.tmt tbody,.tmt tr,.tmt td,.tmt th{display:block;width:auto}.tmt thead{display:none}
   .tmt td{border:0;padding:var(--size-1) 0}.tmt tr[data-i]{padding:var(--size-2) 0;border-bottom:1px solid var(--line)}
 }
+
+/* つかんで動かす印（:::）と、つかんでいる間の見た目 */
+.grip{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:grab}
+.grip:hover{color:var(--ink);background:var(--panel2)}
+.grip:active{cursor:grabbing}
+.grip:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+.dragging{opacity:.4}
+.item.dropa{box-shadow:inset 0 3px 0 var(--brass2)}
+.item.dropb{box-shadow:inset 0 -3px 0 var(--brass2)}
+/* タイミングまとめの切り替えと、ルート表 */
+.tmtabs{display:flex;gap:var(--size-1);margin-top:var(--size-2)}
+.tmtabs .btn.sm{min-height:36px;padding-inline:var(--size-3);font-size:var(--font-size-0)}
+.tmtabs .btn[aria-pressed=true]{border-color:var(--brass);background:color-mix(in oklab,var(--brass) 16%,var(--panel));box-shadow:inset 0 -3px 0 var(--brass)}
+.rt,.rtf{list-style:none;margin:0;padding:0}
+.rtr{display:grid;grid-template-columns:4.5rem minmax(0,1fr) minmax(180px,26%);gap:var(--size-3);padding:var(--size-3) 0;border-bottom:1px solid var(--line2)}
+.rth{display:flex;flex-direction:column;align-items:flex-start;gap:var(--size-1)}
+.rth b{font-family:var(--mincho);font-size:var(--font-size-3);line-height:1.4;white-space:nowrap}
+.rtf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2) 0}
+.rts{display:flex;align-items:center;max-width:100%}
+.rts::after{content:"→";flex:none;width:2rem;text-align:center;color:var(--brass);font-weight:700}
+.rts:nth-last-child(2)::after{opacity:.35}
+.rtc{display:grid;gap:var(--size-1);padding:var(--size-1);border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+.rtt{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.rtt select{width:auto;max-width:8.5rem;min-height:28px;padding-block:0;border-radius:999px;font-size:var(--font-size-0)}
+.rtt .ib{width:28px;height:28px}
+.rtt .ib .ic{width:14px;height:14px}
+.rtc input[type=text]{field-sizing:content;width:auto;min-width:100%;max-width:18rem;min-height:36px;font-weight:700}
+.rta .btn.sm{min-height:36px;font-size:var(--font-size-0)}
+.rta .menu button{min-height:34px}
+.rtm{display:flex;flex-direction:column;gap:var(--size-1);font-size:var(--font-size-0);color:var(--sub)}
+.rtm textarea{flex:1;min-height:72px;max-height:16em;font-size:var(--font-size-0);line-height:1.7;color:var(--ink);field-sizing:content}
+.rtplus{display:flex;margin:var(--size-3) 0 0 auto}
+.rts.dropl .rtc{box-shadow:-4px 0 0 var(--brass2)}
+.rts.dropr .rtc{box-shadow:4px 0 0 var(--brass2)}
+.rtr.dropin{outline:2px solid var(--brass2);outline-offset:-2px;border-radius:8px}
+@media(max-width:700px){.rtr{grid-template-columns:minmax(0,1fr);gap:var(--size-2)}.rth{flex-direction:row;align-items:center;justify-content:space-between}}
+.rtats{display:flex;flex-wrap:wrap;gap:var(--size-1);max-width:20rem;padding:0 var(--size-2)}
+.rta .menu .rtats button{min-height:30px;padding:0 var(--size-2);border:1px solid var(--line2);border-radius:999px;font-size:var(--font-size-0)}
+.rtt input[type=text]{width:8.5rem;min-width:0;min-height:28px;padding-block:0;font-size:var(--font-size-0);font-weight:400}
+.rtt select{field-sizing:content}
+.rta .menu[popover]{max-height:min(44dvh,28rem)} /* ボタンの上か下に、必ず収まる高さ */
