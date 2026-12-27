@@ -55,3 +55,20 @@ test('ルート表：保存とJSONには残り、コードには入らない。�
   assert.equal('route' in ST.normalize({ route: 'x' }), false);
   assert.deepEqual(ST.normalize({ route: [null, { memo: 3, steps: [1, { at: 5, n: {} }] }] }).route, [{ memo: '', steps: [{ at: 'その他', n: '' }] }]);
 });
+test('ルート表：上下に重ねる・外へ出す・選び直す。重ねた列のタイミングはそろう', () => {
+  const mk = () => [{ memo: '', steps: [{ at: '準備', n: 'A' }, { at: '標準', n: 'B' }, { at: '標準', n: 'C' }] }, { memo: '', steps: [] }];
+  const see = r => T.cols(r.steps).map(c => c[0].at + ':' + c.map(x => x.n).join('/')).join(' ');
+  let L = mk(); T.moveStep(L, 0, 2, 0, 1, 1); assert.equal(see(L[0]), '準備:A 標準:B/C');
+  T.moveStep(L, 0, 0, 0, 1, 0); assert.equal(see(L[0]), '標準:A/B/C');
+  T.moveStep(L, 0, 0, 0, 0, 2); assert.equal(see(L[0]), '標準:B/A/C');
+  T.moveStep(L, 0, 0, 0, null); assert.equal(see(L[0]), '標準:A/C 標準:B');
+  T.moveStep(L, 0, 0, 1); assert.deepEqual([see(L[0]), see(L[1])], ['標準:C 標準:B', '標準:A']);
+  L = mk(); assert.equal(T.moveStep(L, 0, 2, 0, 0), 0); assert.equal(see(L[0]), '標準:C 準備:A 標準:B');
+  T.moveStep(L, 0, 1, 0, 1); assert.equal(see(L[0]), '標準:C 準備:A 標準:B'); // 自分の前に置いても、そのまま
+  assert.equal(T.addStep(L[0], { at: '常時', n: 'D' }, 1), 2); assert.equal(see(L[0]), '標準:C 準備:A/D 標準:B');
+  T.pickStep(L[0], 2, { at: '標準', n: 'E' }); T.pickStep(L[0], 0, { at: '攻撃対応', n: 'F' }); assert.equal(see(L[0]), '攻撃対応:F 準備:A/E 標準:B');
+  T.setAt(L[0], 2, '常時'); T.removeStep(L[0], 1); assert.equal(see(L[0]), '攻撃対応:F 常時:E 標準:B');
+  assert.deepEqual(L[0].steps.map(x => 's' in x), [false, false, false]);
+  const n = ST.normalize({ route: [{ steps: [{ at: '準備', n: 'A', s: 1 }, { at: '標準', n: 'B', s: 'x' }] }] }).route;
+  assert.deepEqual(n[0].steps, [{ at: '準備', n: 'A' }, { at: '準備', n: 'B', s: 1 }]);
+});

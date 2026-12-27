@@ -25,10 +25,10 @@ function sumHtml(s, color, gm) {
   const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 210, pad: 44, tickSize: 11 }) : '';
   const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
     return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
-  // 闘技・魔術：名前の行を押すと、下に消費・時間・射程・範囲・効果が出る（自分のまとめでは、タイミングまとめのメモも）
-  const spells = s.spells.map((x, i) => { if (!x.n) return ''; const id = `spd-${gm ? 'g' : 'p'}-${i}`, open = S.sumOpen.has(x), facts = spFacts(x), memo = !gm && x.tl && x.tl.memo;
+  // 闘技・魔術：名前の行を押すと、下に消費・時間・射程・範囲・効果が出る
+  const spells = s.spells.map((x, i) => { if (!x.n) return ''; const id = `spd-${gm ? 'g' : 'p'}-${i}`, open = S.sumOpen.has(x), facts = spFacts(x);
     return `<li><button type="button" class="sptog" data-act="spTog" data-i="${i}" aria-expanded="${open}" aria-controls="${id}"><span><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></span>${I('chevron-down', 'chev')}</button>
-      <div class="spdet" id="${id}"${open ? '' : ' hidden'}>${facts.length ? `<p class="tmf">${facts.map(([l, v]) => `<span>${l} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}${x.eff ? `<p>${esc(x.eff)}</p>` : facts.length ? '' : '<p>効果などは、まだ書かれていません</p>'}${memo ? `<p><b>メモ</b>　${esc(memo)}</p>` : ''}</div></li>`; }).join('');
+      <div class="spdet" id="${id}"${open ? '' : ' hidden'}>${facts.length ? `<p class="tmf">${facts.map(([l, v]) => `<span>${l} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}${x.eff ? `<p>${esc(x.eff)}</p>` : facts.length ? '' : '<p>効果などは、まだ書かれていません</p>'}</div></li>`; }).join('');
   const list = (t, html, empty, cls) => `<div class="sl${cls ? ' ' + cls : ''}"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
   return `<div class="sumv" style="--pc:${color}">
       ${sumHead(s, color, gm, r)}
