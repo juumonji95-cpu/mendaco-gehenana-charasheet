@@ -1,5 +1,6 @@
 // タイミングまとめの計算：闘技・魔術をタイミング別に分ける、動かす、並びを元に戻す（画面は js/app/timing-view.js）
-// 動かした先とメモは、闘技・魔術の行の tl に持つ：{ at：動かした先のタイミング, no：その中での順番, memo }。
+// 動かした先は、闘技・魔術の行の tl に持つ：{ at：動かした先のタイミング, no：その中での順番 }。
+// 前の版で書いたメモ（tl.memo）は、画面には出さないが消さずに残す。
 // ルート表（ラウンドごとの行動の順番）は、キャラシの route に持つ。
 // 使わなければ tl はつかない。「機会」（when）は書きかえない。キャラシコードには入れない（store.js の encode で外す）
 (function (root) {
@@ -38,7 +39,7 @@
     if (typeof t.memo === 'string' && t.memo) o.memo = t.memo.slice(0, 2000);
     return Object.keys(o).length ? o : null;
   }
-  // ---- ルート表：ラウンドごとに、使う順の行動とメモを並べたもの。キャラシの route に持つ：[{ memo, steps: [{ at, n }] }]
+  // ---- ルート表：ラウンドごとに、使う順の行動とメモを並べたもの。キャラシの route に持つ：[{ memo, steps: [{ at, n, s }] }]
   // 行動は名前で持つ（武器攻撃など、闘技・魔術でないものも入れられる）。まだ何も書いていなければ route はつかない
   const blankRound = () => ({ memo: '', steps: [] });
   const routeOf = s => (Array.isArray(s.route) && s.route.length ? s.route : [blankRound()]); // 見せる形（空でも1R目を出す）
@@ -47,19 +48,41 @@
     s.route = routeOf(s); fn(s.route);
     if (!s.route.length || (s.route.length === 1 && !s.route[0].steps.length && !s.route[0].memo)) delete s.route;
   }
-  // 行動を、r ラウンドの k 番目から、r2 ラウンドの k2 番目へ（k2 は、自分を抜いたあとの並びで数える。なければ最後）。置いた所を返す
-  function moveStep(L, r, k, r2, k2) {
-    const [st] = L[r].steps.splice(k, 1), to = L[r2].steps, at = k2 == null ? to.length : Math.max(0, Math.min(to.length, k2));
-    to.splice(at, 0, st); return at;
+  // 上下に重ねた行動は、2つ目からに s: 1 をつける（1つ上の行動と同じ列）。列のタイミングは、いちばん上の行動のもの
+  const cols = steps => steps.reduce((L, st) => { if (st.s && L.length) L[L.length - 1].push(st); else L.push([st]); return L; }, []);
+  const flat = L => L.filter(c => c.length).flatMap(c => { const at = c[0].at; return c.map((st, i) => { st.at = at; if (i) st.s = 1; else delete st.s; return st; }); });
+  const colOf = (C, st) => C.findIndex(c => c.includes(st));
+  // r ラウンドの k 番目の行動を、r2 ラウンドへ動かす。c は動かす前の列の番号で、row がなければ c 列の前に新しい列として（c がなければ最後）、
+  // row があれば c 列の上から row 番目に重ねる（タイミングはその列に合わせる）。置いた所（番目）を返す
+  function moveStep(L, r, k, r2, c, row) {
+    const st = L[r].steps[k], A = cols(L[r].steps), B = r === r2 ? A : cols(L[r2].steps), to = c == null ? null : B[c], from = A[colOf(A, st)];
+    if (row != null && to) {
+      const at = to[0].at, next = to.slice(row).find(x => x !== st);
+      from.splice(from.indexOf(st), 1); to.splice(next ? to.indexOf(next) : to.length, 0, st); st.at = at; to.forEach(x => { x.at = at; });
+    } else {
+      const i = to ? B.indexOf(to) : B.length; from.splice(from.indexOf(st), 1); B.splice(i, 0, [st]);
+    }
+    L[r].steps = flat(A); if (r !== r2) L[r2].steps = flat(B);
+    return L[r2].steps.indexOf(st);
   }
+  // 行動を足す：under（番目）があれば、その列のいちばん下に重ねる。なければ最後に
+  function addStep(round, st, under) {
+    const C = cols(round.steps), c = under == null ? null : C[colOf(C, round.steps[under])];
+    if (c) c.push(st); else C.push([st]);
+    round.steps = flat(C); return round.steps.indexOf(st);
+  }
+  function removeStep(round, k) { const st = round.steps[k], C = cols(round.steps), c = C[colOf(C, st)]; c.splice(c.indexOf(st), 1); round.steps = flat(C); }
+  // 行動を選び直す：ひとりの列なら、タイミングも選んだものに変わる。重ねているときは、列のタイミングのまま
+  function pickStep(round, k, st) { const x = round.steps[k], C = cols(round.steps), c = C[colOf(C, x)]; x.n = st.n; if (c.length === 1) x.at = st.at; }
+  function setAt(round, k, at) { const C = cols(round.steps); C[colOf(C, round.steps[k])][0].at = at; round.steps = flat(C); }
   // 闘技・魔術の名前を変えたら、ルート表の同じ名前も付けかえる
   const renameStep = (s, from, to) => (s.route || []).forEach(r => r.steps.forEach(st => { if (st.n === from) st.n = to; }));
   function cleanRoute(v) {
     const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : ''), obj = x => x && typeof x === 'object' && !Array.isArray(x);
     const L = (Array.isArray(v) ? v : []).filter(obj).slice(0, 50).map(r => ({ memo: str(r.memo, 2000),
-      steps: (Array.isArray(r.steps) ? r.steps : []).filter(obj).slice(0, 50).map(st => ({ at: str(st.at, 40).trim() || OTHER, n: str(st.n, 100) })) }));
+      steps: flat(cols((Array.isArray(r.steps) ? r.steps : []).filter(obj).slice(0, 50).map(st => Object.assign({ at: str(st.at, 40).trim() || OTHER, n: str(st.n, 100) }, st.s ? { s: 1 } : null)))) }));
     return L.some(r => r.memo || r.steps.length) || L.length > 1 ? L : null;
   }
-  const api = { own, placed, groups, move, setMemo, moved, reset, clean, routeOf, editRoute, blankRound, moveStep, renameStep, cleanRoute };
+  const api = { own, placed, groups, move, setMemo, moved, reset, clean, routeOf, editRoute, blankRound, cols, moveStep, addStep, removeStep, pickStep, setAt, renameStep, cleanRoute };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DH_TIMING = api;
 })(typeof window !== 'undefined' ? window : globalThis);

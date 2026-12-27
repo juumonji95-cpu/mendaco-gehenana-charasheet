@@ -1667,7 +1667,8 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 /* 「タイミングまとめ」のボタン：編集では見出しの右、「？」の左 */
 .tmopen.btn.sm{min-height:34px;font-size:var(--font-size-0);gap:var(--size-1)}
 .tmopen .ic{width:16px;height:16px;color:var(--brass)}
-.sec>.tmopen{position:absolute;z-index:1;top:calc(var(--size-2) + 1px);right:96px}
+.sec>.tmopen.btn.sm{min-height:36px}
+.sec>.tmopen{position:absolute;z-index:1;top:var(--size-2);right:96px}
 @media(max-width:600px){.sec>.tmopen span{display:none}}
 /* タイミングまとめの小窓 */
 .tmdlg{width:min(1120px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--brass);border-radius:14px;background:var(--panel);color:var(--ink);padding:0 var(--size-4) var(--size-4);overflow:auto;overscroll-behavior:contain}
@@ -1680,7 +1681,7 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .tmhint{margin:var(--size-2) 0}
 .tmt{width:100%;border-collapse:collapse;table-layout:fixed}
 .tmt thead th{padding:var(--size-1) var(--size-2);text-align:left;font:700 var(--font-size-0) var(--gothic);color:var(--sub)}
-.tmt thead th:nth-child(1){width:25%}.tmt thead th:nth-child(3){width:25%}.tmt thead th:nth-child(4){width:196px}
+.tmt thead th:nth-child(1){width:30%}.tmt thead th:nth-child(3){width:256px}
 .tmg th{padding:var(--size-1) var(--size-3);text-align:left;font:700 var(--font-size-1) var(--gothic);background:color-mix(in oklab,var(--brass) 20%,var(--panel));border-bottom:2px solid var(--brass);box-shadow:inset 5px 0 0 var(--brass)}
 .tmg small{margin-left:var(--size-2);font-weight:400;font-size:var(--font-size-0);color:var(--sub)}
 .tmt td{padding:var(--size-2);vertical-align:top;border-bottom:1px solid var(--line)}
@@ -1691,9 +1692,8 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .tme{font-size:var(--font-size-0);line-height:1.7}
 .tme p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tme .tmf{white-space:normal}
-.tmm textarea{display:block;min-height:36px;max-height:12em;padding:var(--size-1) var(--size-2);font-size:var(--font-size-0);line-height:1.7;field-sizing:content}
 .tmv>div{display:flex;align-items:center;gap:2px}
-.tmv select{flex:1;min-height:34px;padding-block:0;font-size:var(--font-size-0)}
+.tmv select{flex:1;height:36px;padding-block:0}
 .tmt tr.dropa td{box-shadow:inset 0 3px 0 var(--brass2)}
 .tmt tr.dropb td{box-shadow:inset 0 -3px 0 var(--brass2)}
 .tmg.dropin th,.tmz.dropin{outline:2px solid var(--brass2);outline-offset:-2px}
@@ -1708,42 +1708,44 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 }
 
 /* つかんで動かす印（:::）と、つかんでいる間の見た目 */
-.grip{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:grab}
+.grip{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:grab}
 .grip:hover{color:var(--ink);background:var(--panel2)}
 .grip:active{cursor:grabbing}
 .grip:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
 .dragging{opacity:.4}
 .item.dropa{box-shadow:inset 0 3px 0 var(--brass2)}
 .item.dropb{box-shadow:inset 0 -3px 0 var(--brass2)}
-/* タイミングまとめの切り替えと、ルート表 */
+/* タイミングまとめの切り替えと、ルート表。小さなボタンは34px、入力欄は36px（ほかの画面と同じ） */
 .tmtabs{display:flex;gap:var(--size-1);margin-top:var(--size-2)}
 .tmtabs .btn.sm{min-height:36px;padding-inline:var(--size-3);font-size:var(--font-size-0)}
 .tmtabs .btn[aria-pressed=true]{border-color:var(--brass);background:color-mix(in oklab,var(--brass) 16%,var(--panel));box-shadow:inset 0 -3px 0 var(--brass)}
+.tmhint .ic{width:14px;height:14px;margin-inline:2px;vertical-align:-2px;color:var(--brass)}
 .rt,.rtf{list-style:none;margin:0;padding:0}
-.rtr{display:grid;grid-template-columns:4.5rem minmax(0,1fr) minmax(180px,26%);gap:var(--size-3);padding:var(--size-3) 0;border-bottom:1px solid var(--line2)}
+.rtr{display:grid;grid-template-columns:4rem minmax(0,1fr) minmax(180px,26%);gap:var(--size-3);padding:var(--size-3) 0;border-bottom:1px solid var(--line2)}
 .rth{display:flex;flex-direction:column;align-items:flex-start;gap:var(--size-1)}
-.rth b{font-family:var(--mincho);font-size:var(--font-size-3);line-height:1.4;white-space:nowrap}
-.rtf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2) 0}
-.rts{display:flex;align-items:center;max-width:100%}
-.rts::after{content:"→";flex:none;width:2rem;text-align:center;color:var(--brass);font-weight:700}
+.rth b{font-family:var(--mincho);font-size:var(--font-size-3);line-height:36px;white-space:nowrap}
+/* 箱はいつも 148×108px。中身が長いときは「…」にして、大きさを変えない */
+.rtf{--rw:9.25rem;--rh:6.75rem;display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--size-3) 0}
+.rts{display:flex}
+.rts::after{content:"→";flex:none;width:var(--size-5);margin-top:calc(36px + var(--size-1));height:var(--rh);line-height:var(--rh);text-align:center;color:var(--brass);font-weight:700}
 .rts:nth-last-child(2)::after{opacity:.35}
-.rtc{display:grid;gap:var(--size-1);padding:var(--size-1);border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
-.rtt{display:flex;align-items:center;justify-content:space-between;gap:2px}
-.rtt select{width:auto;max-width:8.5rem;min-height:28px;padding-block:0;border-radius:999px;font-size:var(--font-size-0)}
-.rtt .ib{width:28px;height:28px}
-.rtt .ib .ic{width:14px;height:14px}
-.rtc input[type=text]{field-sizing:content;width:auto;min-width:100%;max-width:18rem;min-height:36px;font-weight:700}
-.rta .btn.sm{min-height:36px;font-size:var(--font-size-0)}
-.rta .menu button{min-height:34px}
+.rtg{display:grid;gap:var(--size-1);width:var(--rw)}
+.rtg>select,.rtg>input{height:36px;padding-block:0}
+.rtc{display:flex;flex-direction:column;gap:var(--size-1);height:var(--rh);padding:var(--size-1);border:1px solid var(--line2);border-radius:10px;background:var(--panel2);overflow:hidden}
+.rtt{display:flex;justify-content:space-between}
+.rtc input[type=text]{flex:none;height:36px;padding:0 var(--size-2);font-weight:700;text-overflow:ellipsis}
+.rtv{flex:none;display:flex;gap:var(--size-2);height:18px;margin:0;padding:0 var(--size-1);overflow:hidden;font-size:var(--font-size-0);line-height:18px;color:var(--sub);white-space:nowrap}
+.rtv>span{overflow:hidden;text-overflow:ellipsis}
+.rta .btn.sm{width:var(--rw);min-height:36px;padding:0 var(--size-1);font-size:var(--font-size-0)}
 .rtm{display:flex;flex-direction:column;gap:var(--size-1);font-size:var(--font-size-0);color:var(--sub)}
-.rtm textarea{flex:1;min-height:72px;max-height:16em;font-size:var(--font-size-0);line-height:1.7;color:var(--ink);field-sizing:content}
+.rtm textarea{flex:1;max-height:16em;color:var(--ink);field-sizing:content}
 .rtplus{display:flex;margin:var(--size-3) 0 0 auto}
-.rts.dropl .rtc{box-shadow:-4px 0 0 var(--brass2)}
-.rts.dropr .rtc{box-shadow:4px 0 0 var(--brass2)}
+.rts.dropl .rtg{box-shadow:-4px 0 0 var(--brass2)}
+.rts.dropr .rtg{box-shadow:4px 0 0 var(--brass2)}
+.rtc.dropt{box-shadow:0 -4px 0 var(--brass2)}
+.rtc.dropd{box-shadow:0 4px 0 var(--brass2)}
 .rtr.dropin{outline:2px solid var(--brass2);outline-offset:-2px;border-radius:8px}
 @media(max-width:700px){.rtr{grid-template-columns:minmax(0,1fr);gap:var(--size-2)}.rth{flex-direction:row;align-items:center;justify-content:space-between}}
-.rtats{display:flex;flex-wrap:wrap;gap:var(--size-1);max-width:20rem;padding:0 var(--size-2)}
-.rta .menu .rtats button{min-height:30px;padding:0 var(--size-2);border:1px solid var(--line2);border-radius:999px;font-size:var(--font-size-0)}
-.rtt input[type=text]{width:8.5rem;min-width:0;min-height:28px;padding-block:0;font-size:var(--font-size-0);font-weight:400}
-.rtt select{field-sizing:content}
-.rta .menu[popover]{max-height:min(44dvh,28rem)} /* ボタンの上か下に、必ず収まる高さ */
+.rtmenu[popover]{max-height:min(44dvh,28rem);max-width:21rem} /* ボタンの上か下に、必ず収まる高さ */
+.rtats{display:flex;flex-wrap:wrap;gap:var(--size-1);padding:0 var(--size-2)}
+.rtmenu .rtats button{min-height:34px;padding:0 var(--size-2);border:1px solid var(--line2);font-size:var(--font-size-0)}
