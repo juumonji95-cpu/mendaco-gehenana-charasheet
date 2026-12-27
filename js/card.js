@@ -1,4 +1,5 @@
-// 「キャラカードを画像で保存」：立ち絵・PC名・種族・信条・能力値のレーダー・生命力と気力を、肖像画つきの古い契約書のような1枚にして PNG にする。
+// 「キャラカードを画像で保存」：型を選べる。縦長の立ち絵ディスプレイは display.js、ここは画面（ダイアログ）と正方形の「契約書」。
+// 契約書：立ち絵・PC名・種族・信条・能力値のレーダー・生命力と気力を、肖像画つきの古い契約書のような1枚にして PNG にする。
 // 画像にするのは html-to-image 1.11.13（vendor/ に同梱、押したときだけ読み込む）。外部へは何も送らない。
 // 文字は fonts/ の書体を、カードに出てくる文字の分だけ埋め込む（日本語の書体は大きいので、全部は入れない）。
 (function (root) {
@@ -133,33 +134,60 @@
   }
 
   // ---- ダイアログ：作る → 見せる → 保存・コピー
-  let dlg = null, lastUrl = '', lastBlob = null, lastName = '';
+  // 型は、正方形の「契約書」（この下の cardHtml）と、縦長の立ち絵ディスプレイ3種（display.js・display-ui.js）。
+  let dlg = null, lastUrl = '', lastBlob = null, lastName = '', ui = null, square = false, job = null, turn = 0;
   function ensureDialog() {
     if (dlg) return dlg;
     dlg = document.createElement('dialog'); dlg.className = 'cardlg'; dlg.setAttribute('aria-labelledby', 'cardlg-h');
-    dlg.innerHTML = `<div class="cardlg-in"><h3 id="cardlg-h">キャラカード</h3><p class="lead">ココフォリアのコマの画像や、Discordでの自己紹介に使えます（1000×1000ピクセルのPNG）。</p>
-      <div class="cardlg-view" aria-live="polite"><p class="cardlg-wait">作っています…</p><img alt="" hidden></div>
+    dlg.innerHTML = `<div class="cardlg-in"><h3 id="cardlg-h">キャラカード</h3><p class="lead" data-card-lead></p><div class="cardlg-ui"></div>
+      <div class="cardlg-view" aria-live="polite" hidden><p class="cardlg-wait">作っています…</p><img alt="" hidden></div>
       <div class="row"><button type="button" class="btn pri" data-card="save" disabled>画像を保存</button><button type="button" class="btn" data-card="copy" disabled>画像をコピー</button><button type="button" class="btn" data-card="close">閉じる</button></div>
       <p class="msg" data-card-msg role="status"></p></div>`;
     document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => { turn++; if (ui) { ui.destroy(); ui = null; } });
     dlg.addEventListener('click', async e => {
       const b = e.target.closest('[data-card]'); if (e.target === dlg) { dlg.close(); return; } if (!b) return;
       const msg = dlg.querySelector('[data-card-msg]');
       if (b.dataset.card === 'close') dlg.close();
-      if (b.dataset.card === 'save' && lastUrl) { const a = document.createElement('a'); a.href = lastUrl; a.download = `キャラカード_${lastName}.png`.replace(/[\\/:*?"<>|\s]+/g, '_'); document.body.appendChild(a); a.click(); a.remove(); root.DH_TOAST?.('キャラカードの画像を保存しました'); }
-      if (b.dataset.card === 'copy' && lastBlob) {
-        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]); root.DH_TOAST?.('キャラカードの画像をコピーしました'); msg.textContent = ''; }
+      if (b.dataset.card === 'save') {
+        const my = turn, blob = await shot(msg); if (!blob || my !== turn) return;
+        const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = `${square ? 'キャラカード' : '立ち絵ディスプレイ'}_${lastName}.png`.replace(/[\\/:*?"<>|\s]+/g, '_'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); root.DH_TOAST?.('キャラカードの画像を保存しました');
+      }
+      if (b.dataset.card === 'copy') {
+        // Safari は、押した直後に「あとで渡す画像」の形で頼まないとコピーできない
+        try { const p = shot(msg).then(x => { if (!x) throw new Error('no image'); return x; }); await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]); root.DH_TOAST?.('キャラカードの画像をコピーしました'); msg.textContent = ''; }
         catch (err) { msg.textContent = 'このブラウザでは画像をコピーできません。「画像を保存」を使ってください'; msg.classList.add('bad'); }
       }
     });
     return dlg;
   }
 
-  async function open(s, r, pcColor) {
-    const d = ensureDialog(), img = d.querySelector('img'), wait = d.querySelector('.cardlg-wait'), msg = d.querySelector('[data-card-msg]');
-    d.querySelectorAll('[data-card=save],[data-card=copy]').forEach(b => { b.disabled = true; });
-    img.hidden = true; wait.hidden = false; wait.textContent = '作っています…'; msg.textContent = ''; msg.classList.remove('bad');
+  const ready = on => dlg.querySelectorAll('[data-card=save],[data-card=copy]').forEach(b => { b.disabled = !on; });
+  // 今の型の画像。ディスプレイは、押したときに保存用の大きさで描き直す
+  async function shot(msg) {
+    msg.classList.remove('bad'); if (square) return lastBlob;
+    msg.textContent = '保存用の大きさで描いています…'; ready(false);
+    try { const b = await ui.blob(); msg.textContent = ''; return b; }
+    catch (err) { msg.textContent = '画像を作れませんでした：' + (err && err.message || err); msg.classList.add('bad'); return null; }
+    finally { ready(true); }
+  }
+  // ctx：{ key（書いたことを残す名前）, title（シナリオ名のはじめの値） }
+  async function open(s, r, pcColor, ctx = {}) {
+    const d = ensureDialog(); if (ui) ui.destroy(); turn++; job = [s, r];
+    lastName = String(s.name || '名前なし').split('/')[0].trim() || '名前なし'; lastBlob = null;
+    d.querySelector('[data-card-msg]').textContent = '';
     if (!d.open) d.showModal();
+    ui = root.DH_DISPLAY_UI.mount(d.querySelector('.cardlg-ui'), { sheet: s, calc: r, key: ctx.key, title: ctx.title, extra: [{ id: 'square', name: '契約書', note: '正方形。能力値を大きく' }], onExtra: id => show(id === 'square') });
+    show(false);
+  }
+  function show(sq) {
+    square = sq; turn++; dlg.classList.toggle('sq', sq); dlg.querySelector('.cardlg-view').hidden = !sq; dlg.querySelector('[data-card-msg]').textContent = '';
+    dlg.querySelector('[data-card-lead]').textContent = sq ? 'ココフォリアのコマの画像や、Discordでの自己紹介に使えます（1000×1000ピクセルのPNG）。' : '立ち絵を大きく見せる、縦長の1枚です（2000×3000ピクセルのPNG）。';
+    if (sq) contract(...job); else ready(true);
+  }
+  async function contract(s, r) {
+    const d = dlg, my = turn, img = d.querySelector('.cardlg-view img'), wait = d.querySelector('.cardlg-wait');
+    ready(false); img.hidden = true; wait.hidden = false; wait.textContent = '作っています…'; lastBlob = null;
     const stage = document.createElement('div'); stage.className = 'dhc-stage'; stage.setAttribute('aria-hidden', 'true');
     stage.innerHTML = cardHtml(s, r); document.body.appendChild(stage);
     const card = stage.firstElementChild;
@@ -170,14 +198,13 @@
       const css = await fontCss(card.textContent + 'ゲヘナ～アナスタシス～享受者の契約書生命力気力イニシアチブ装甲値総ランク信条堕落十文字版CSPL0123456789', [
         { family: 'Shippori Mincho B1', weight: 600 }, { family: 'Zen Kaku Gothic New', weight: 400 }, { family: 'Zen Kaku Gothic New', weight: 700 }]);
       const opt = { width: SIZE, height: SIZE, pixelRatio: 1, cacheBust: false, fontEmbedCSS: css, backgroundColor: '#e8dcc2' };
-      lastBlob = await root.htmlToImage.toBlob(card, opt);
+      const blob = await root.htmlToImage.toBlob(card, opt); if (my !== turn) return; lastBlob = blob;
       if (lastUrl) URL.revokeObjectURL(lastUrl);
-      lastUrl = URL.createObjectURL(lastBlob); lastName = String(s.name || '名前なし').split('/')[0].trim() || '名前なし';
+      lastUrl = URL.createObjectURL(lastBlob);
       img.src = lastUrl; img.alt = `${lastName}のキャラカード（立ち絵・名前・種族・信条・能力値のレーダー・生命力と気力）`; img.hidden = false; wait.hidden = true;
-      d.querySelectorAll('[data-card=save],[data-card=copy]').forEach(b => { b.disabled = false; });
-      d.querySelector('[data-card=save]').focus();
+      ready(true);
     } catch (err) {
-      wait.textContent = '画像を作れませんでした：' + (err && err.message || err);
+      if (my === turn) wait.textContent = '画像を作れませんでした：' + (err && err.message || err);
     } finally { stage.remove(); }
   }
 

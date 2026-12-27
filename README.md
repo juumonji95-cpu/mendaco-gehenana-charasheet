@@ -35,6 +35,7 @@ npm test
 | `js/timing.js` | タイミングまとめの分け方と、並び・メモ・ルート表の形（キャラシコードには入れない） |
 | `js/sheet-import.js`・`text.js` | スプレッドシートからの読み込み、テキストでの書き出し |
 | `js/icons.js`・`radar.js`・`portrait.js`・`card.js` | アイコン、能力値のグラフ、立ち絵の計算、キャラカードの画像 |
+| `js/display.js`・`display-ui.js` | 立ち絵ディスプレイ（縦長のキャラカード3種）の絵と、その画面。書いた題や位置は、ブラウザの `dh-display` にだけ残す（キャラシのデータには入れない） |
 | `js/app/` | 画面（下の表） |
 | `test/` | テスト |
 | `fonts/`・`vendor/` | 同梱の書体とライブラリ |

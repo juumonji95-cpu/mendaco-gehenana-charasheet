@@ -201,7 +201,7 @@ document.addEventListener('click', async e => {
     case 'cpCmd': return copy($('#cmd').textContent, $('#cpMsg'), 'コピーしました。ココフォリアのチャットに貼って送信してね');
     case 'cpVar': { const c = curChecks().find(x => x.k === S.r.sel); if (c) copy(R.varCommand(c, { kind: S.r.kind, t: S.r.t, x: S.r.x, m: S.r.m }), $('#cpMsg'), '変数の形でコピーしました。チャットパレットに貼ってね'); return; }
     case 'cpKoma': return copy(JSON.stringify(R.koma(rollSheet())), $('#kMsg'), 'コマをコピーしました。ココフォリアの盤面で貼り付けてね');
-    case 'cardRoll': { const rs = rollSheet(); if (rs) DH_CARD.open(rs, C.calc(rs), pcc(rs)); return; }
+    case 'cardRoll': { const rs = rollSheet(); if (rs) DH_CARD.open(rs, C.calc(rs), pcc(rs), { key: S.view === 'gm' ? 'gm-' + (S.gmTab || '') : (entry() || {}).id, title: tbl().scenario }); return; }
     case 'cpPal': return copy(R.palette(rollSheet()), $('#kMsg'), 'チャットパレットをコピーしました');
     // ---- GM画面
     case 'gmRead': {
@@ -314,7 +314,7 @@ document.addEventListener('click', async e => {
     case 'urlAdd': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; if (!room()) { S.urlSheet = u; return; } addSheets([u], `URLから「${nm(u.name)}」を読み込みました`); return; }
     case 'urlGm': { const u = S.urlSheet; if (!u) return; S.urlSheet = null; gmAdd([u], '', true); go('gm'); return; }
     case 'urlNo': S.urlSheet = null; renderList(); $('#step-2 h3')?.focus({ preventScroll: true }); return;
-    case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data)); return;
+    case 'card': if (target) DH_CARD.open(target.data, C.calc(target.data), pcc(target.data), { key: target.id, title: (S.db.tables.find(t => t.id === target.table) || {}).scenario || '' }); return;
     case 'json': await S.ready; if (target) { download(short(target.data.name) || 'キャラシ', ST.toJson(target.data)); toast('JSONファイルを保存しました'); refWarn(target.data); } return;
     case 'jsonAll': { await S.ready; const d = new Date(); download(`キャラシ_${tbl().name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, ST.toJson(tSheets().map(x => x.data))); toast(`${tSheets().length}人分をJSONファイルに保存しました`); refWarn(tSheets().map(x => x.data)); return; }
     case 'backup': {
