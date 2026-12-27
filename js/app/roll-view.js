@@ -80,7 +80,7 @@ function renderRoll(target = '#v-roll', color) {
           </div>
           <details class="card ccf" id="ccf" data-rsec="ccf"${isRollOpen('ccf') ? ' open' : ''}>
             <summary><h3>${I('copy')}ココフォリアに持っていく</h3>${I('chevron-down', 'chev')}</summary>
-            <p class="lead mt0">コマには生命力・気力と、技能ごとの判定数が変数で入り、チャットパレットもついてきます。一般技能は、レベルや補正があるもの・自分で足したものだけを並べます。</p>
+            <p class="lead mt0">コマには生命力・気力・堕落Pと、技能ごとの判定数が変数で入り、チャットパレットもついてきます。一般技能は、レベルや補正があるもの・自分で足したものだけを並べます。</p>
             <div class="brow mt0"><button class="btn pri" type="button" data-act="cpKoma">${ICON.copy}コマをコピー</button><button class="btn sm" type="button" data-act="cpPal">${I('scroll-text')}チャットパレットだけコピー</button><button class="btn sm" type="button" data-act="cardRoll">${I('image-down')}キャラカードを画像で保存</button></div>
             <p class="msg" id="kMsg" role="status"></p>
             <ol class="how"><li>「コマをコピー」を押す</li><li>ココフォリアの部屋で、盤面をクリックしてから貼り付け（Ctrl+V／⌘V）</li><li>チャットパレットの行を選び、修正や（戦闘で連撃などがあれば）増加の「+0」を書きかえて振る。牽制・通常・渾身は行ごとに分かれています</li></ol>

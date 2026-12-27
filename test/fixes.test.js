@@ -42,6 +42,17 @@ test('コマはココフォリアの Clipboard API の形（kind:character、数
   k.data.params.forEach(x => { assert.equal(typeof x.label, 'string'); assert.equal(typeof x.value, 'string'); });
 });
 
+test('コマのステータスに堕落Pが「今の数／上限」で入る（半妖霊は上限5）', () => {
+  const corr = s => R.koma(s).data.status.find(x => x.label === '堕落P');
+  const s = C.newSheet(); s.race = '人間';
+  assert.deepEqual(corr(s), { label: '堕落P', value: 0, max: 6 });
+  s.corruption = [true, true, false, false, false, false];
+  assert.deepEqual(corr(s), { label: '堕落P', value: 2, max: 6 });
+  s.race = '半妖霊'; s.corruption = [true, true, true, true, true, true];
+  assert.deepEqual(corr(s), { label: '堕落P', value: 5, max: 5 });
+  assert.deepEqual(corr(C.newSheet()), { label: '堕落P', value: 0, max: 6 }); // 種族を選ぶ前
+});
+
 test('能力値は基礎＋Pが5まで：Pの上限は5−基礎。超えたデータは書きかえず abOver で知らせる', () => {
   const D = require('../js/data.js');
   assert.equal(D.ABILITY_CAP, 5);

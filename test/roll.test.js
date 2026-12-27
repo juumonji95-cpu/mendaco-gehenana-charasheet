@@ -69,7 +69,7 @@ for (const s of pcs) {
     const a = R.koma(s).data, b = OLD.koma(old).data;
     assert.equal(a.name, b.name);
     assert.equal(a.initiative, b.initiative);
-    assert.deepEqual(a.status, b.status);
+    assert.deepEqual(a.status.filter(x => x.label !== '堕落P'), b.status); // 堕落Pは現行版のあとに足したもの
     const pa = Object.fromEntries(a.params.map(p => [p.label, p.value])), pb = Object.fromEntries(b.params.map(p => [p.label, p.value]));
     // 変数は判定数だけ（目標・修正・増加はコマンドに数で書くので、変数はいらない）
     // ふつうのままの一般技能は能力値の変数で振るので、変数を作らない
