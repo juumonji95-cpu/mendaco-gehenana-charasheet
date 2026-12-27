@@ -1,4 +1,5 @@
 // まとめ（見るだけの画面。GM画面でも使う）と、一番上へ・一番下へのボタン
+S.sumOpen = new WeakSet(); // まとめで詳細を開いている闘技・魔術
 function renderSum() {
   const s = sh(); if (!s) return;
   $('#v-sum').innerHTML = sumHtml(s, pcc(s), false); fitSum();
@@ -24,7 +25,10 @@ function sumHtml(s, color, gm) {
   const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 210, pad: 44, tickSize: 11 }) : '';
   const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
     return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
-  const spells = s.spells.filter(x => x.n).map(x => `<li><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></li>`).join('');
+  // 闘技・魔術：名前の行を押すと、下に消費・時間・射程・範囲・効果が出る（自分のまとめでは、タイミングまとめのメモも）
+  const spells = s.spells.map((x, i) => { if (!x.n) return ''; const id = `spd-${gm ? 'g' : 'p'}-${i}`, open = S.sumOpen.has(x), facts = spFacts(x), memo = !gm && x.tl && x.tl.memo;
+    return `<li><button type="button" class="sptog" data-act="spTog" data-i="${i}" aria-expanded="${open}" aria-controls="${id}"><span><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></span>${I('chevron-down', 'chev')}</button>
+      <div class="spdet" id="${id}"${open ? '' : ' hidden'}>${facts.length ? `<p class="tmf">${facts.map(([l, v]) => `<span>${l} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}${x.eff ? `<p>${esc(x.eff)}</p>` : facts.length ? '' : '<p>効果などは、まだ書かれていません</p>'}${memo ? `<p><b>メモ</b>　${esc(memo)}</p>` : ''}</div></li>`; }).join('');
   const list = (t, html, empty, cls) => `<div class="sl${cls ? ' ' + cls : ''}"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
   return `<div class="sumv" style="--pc:${color}">
       ${sumHead(s, color, gm, r)}
@@ -33,7 +37,7 @@ function sumHtml(s, color, gm) {
           ${grp('一般技能', genV, gen.length > genV.length ? `<p class="snote">ほかの${gen.length - genV.length}個は、能力値と同じ判定数</p>` : '')}</section>
         <section class="sm-p" tabindex="0" aria-label="能力値と武器"><h3>能力値</h3><div class="sab"><div class="sradar" aria-hidden="true">${radar}</div><div class="chips">${L.filter(c => c.g === '能力値').map(chip).join('')}</div></div>
           ${list('武器', weapons, '武器なし', 'swp')}</section>
-        <section class="sm-p" tabindex="0" aria-label="闘技・魔術とメモ"><h3>闘技・魔術</h3>${spells ? `<div class="sl"><ul>${spells}</ul></div>` : '<p class="empty">なし</p>'}
+        <section class="sm-p" tabindex="0" aria-label="闘技・魔術とメモ"><div class="smh"><h3>闘技・魔術</h3>${spells && !gm ? tmBtn() : ''}</div>${spells ? `<div class="sl ssp"><ul>${spells}</ul></div>` : '<p class="empty">なし</p>'}
           ${s.memo ? `<div class="sl"><h4>メモ</h4><p class="smemo">${esc(s.memo)}</p></div>` : ''}</section>
       </div></div>`;
 }

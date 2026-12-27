@@ -4,6 +4,7 @@
   const C = isNode ? require('./calc.js') : root.DH_CALC;
   const D = isNode ? require('./data.js') : root.DH_DATA;
   // キャラシコード（DH3）用：圧縮の辞書（codedict.js）と、辞書つきで圧縮できる pako（vendor に同梱、MIT/Zlib）
+  const TM = isNode ? require('./timing.js') : root.DH_TIMING; // タイミングまとめの並びとメモ（spells の tl）
   const CD = isNode ? require('./codedict.js') : root.DH_CODEDICT;
   const PAKO = isNode ? require('../vendor/pako.min.js') : root.pako;
   const KEY = 'dh-charasheet-v1';
@@ -38,6 +39,8 @@
     const blankCn = c => !c || (!String(c.n || '').trim() && (!c.ab || c.ab === '-') && !Number(c.lv) && !String(c.mod || '').trim());
     o.connections = (Array.isArray(x.connections) ? rows(x.connections) : b.connections).filter(c => !blankCn(c));
     ['arts', 'spells', 'weapons', 'items', 'beasts', 'goods', 'combos'].forEach(k => { o[k] = rows(x[k]); });
+    // タイミングまとめの並びとメモ：決まった形だけを残す。使っていない行には何も足さない
+    o.spells = o.spells.map(v => { if (!('tl' in v)) return v; const { tl, ...y } = v, t = TM.clean(tl); return t ? Object.assign(y, { tl: t }) : y; });
     // 収支の記録：ない（古い形）なら、今の所持金から作る。所持金は記録の合計で決まるので、money は持たない
     o.ledger = Array.isArray(x.ledger) ? rows(x.ledger).map(e => Object.assign(e && e.id ? { id: String(e.id) } : {}, { kind: e && e.kind === 'out' ? 'out' : 'in', amount: Math.abs(Number(e && e.amount) || 0), note: String((e && e.note) || '') }))
       : C.startLedger(x.money != null ? x.money : undefined);
@@ -267,6 +270,8 @@
   async function encode(sheet, o = {}) {
     // 立ち絵は大きいので、キャラシコードには入れない（JSONファイルとまるごと控えには入る）
     const d = normalize(sheet); delete d.portraits; delete d.portraitIndex;
+    // タイミングまとめの並びとメモも入れない（コードの形を変えず、自分用のメモを渡さないため。JSONとまるごと控えには入る）。元のキャラシの行は書きかえない
+    d.spells = d.spells.map(({ tl, ...x }) => x);
     if (!o.url && !o.v2 && canDH3()) {
       try { return 'DH3:' + toKanji(PAKO.deflateRaw(new TextEncoder().encode(JSON.stringify(slimForCode(d))), { level: 9, dictionary: codeDict() })); } catch (e) { /* できなければ DH2 へ */ }
     }

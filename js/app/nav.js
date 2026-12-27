@@ -24,7 +24,7 @@ function route() {
   let v = ['list', 'edit', 'roll', 'sum', 'gm'].includes(h) ? h : (entry() ? 'edit' : 'list');
   if ((v === 'edit' || v === 'roll' || v === 'sum') && !entry()) v = 'list';
   const changed = S.view !== v || !$('#v-' + v).innerHTML;
-  if (S.view !== v) clearToasts();
+  if (S.view !== v) { clearToasts(); tmClose(); }
   S.view = v; requestAnimationFrame(measureSticky);
   ['list', 'edit', 'roll', 'sum', 'gm'].forEach(x => $('#v-' + x).classList.toggle('on', v === x));
   { const ht = $('#hdTbl'); if (ht) ht.hidden = v !== 'gm'; }

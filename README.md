@@ -32,6 +32,7 @@ npm test
 | `css/app.css` | 見た目のすべて。あとに書いたものが勝つので、順番を入れかえない |
 | `js/data.js`・`calc.js`・`roll.js` | ルールの数値、自動計算、判定コマンドとコマ・チャットパレット |
 | `js/store.js`・`codedict.js` | 保存、キャラシコード、JSON、版の履歴。`codedict.js` は1文字でも変えると、配ったコードが読めなくなる |
+| `js/timing.js` | タイミングまとめの分け方と、並び・メモの形（キャラシコードには入れない） |
 | `js/sheet-import.js`・`text.js` | スプレッドシートからの読み込み、テキストでの書き出し |
 | `js/icons.js`・`radar.js`・`portrait.js`・`card.js` | アイコン、能力値のグラフ、立ち絵の計算、キャラカードの画像 |
 | `js/app/` | 画面（下の表） |
@@ -54,6 +55,7 @@ npm test
 | `roll-view.js` | 判定・ココフォリアの画面 |
 | `gm.js` | GM画面と早見表 |
 | `summary.js` | まとめ |
+| `timing-view.js` | タイミングまとめ（闘技・魔術をタイミング別に並べた小窓） |
 | `start.js` | 最初の画面を出す。必ず最後に読み込む |
 
 使っているアイコン：[Lucide](https://lucide.dev)（ISC ライセンス、`js/icons.js` に同梱）

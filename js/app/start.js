@@ -23,7 +23,7 @@ addEventListener('storage', e => {
   if (S.db.sheets.some(x => x.id === cur)) S.db.current = cur;
   if (S.db.tables.some(x => x.id === table)) S.db.table = table;
   ['list', 'edit', 'roll', 'sum', 'gm'].forEach(v => { if (v !== S.view) $('#v-' + v).innerHTML = ''; });
-  $('#v-' + S.view).innerHTML = ''; route();
+  tmClose(); $('#v-' + S.view).innerHTML = ''; route();
   toast('別のタブでの変更を読み込みました', { kind: 'info' });
 });
 
