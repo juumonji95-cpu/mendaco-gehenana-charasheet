@@ -10,8 +10,8 @@ const secOpenKey = 'dh-sec-open';
 const secState = (() => { try { return JSON.parse(localStorage.getItem(secOpenKey) || '{}') || {}; } catch (e) { return {}; } })();
 const isSecOpen = id => (id in secState ? !!secState[id] : !SEC_CLOSED.includes(id));
 function setSecOpen(id, open) { secState[id] = open; try { localStorage.setItem(secOpenKey, JSON.stringify(secState)); } catch (e) { /* 覚えられなくても動く */ } }
-// help：「？」に足す説明（用語の意味や、欄の使い方）。empty：中身がないときに見出しの行へ置く「足す」ボタン（節は1行の高さになる）
-const sec = (id, title, sub, inner, { help = '', empty = '' } = {}) => {
+// help：「？」に足す説明（用語の意味や、欄の使い方）。side：見出しの右、「？」の左に置くボタン。empty：中身がないときに見出しの行へ置く「足す」ボタン（節は1行の高さになる）
+const sec = (id, title, sub, inner, { help = '', empty = '', side = '' } = {}) => {
   // 見出しの補足説明は、いつも出しておかず「？」のツールチップに（必要なときだけ読む）。数の入った短い要約（〜件）だけは見出しに残す
   const short = sub && /^\d+件$/.test(sub);
   const head = `${I(SECICON[id], 'hic')}<span class="sect">${esc(title)}</span>${short && !empty ? `<small>${sub}</small>` : ''}`;
@@ -19,7 +19,7 @@ const sec = (id, title, sub, inner, { help = '', empty = '' } = {}) => {
   const tip = tipT ? `<button type="button" class="tipb" data-tip="${esc(tipT)}" aria-label="「${esc(title)}」の説明">${I('circle-help')}</button>` : '';
   if (id === 's-basic') return `<section class="sec" id="${id}" aria-labelledby="${id}-h"><h3 id="${id}-h">${head}</h3>${tip}${inner}</section>`;
   if (empty) return `<section class="sec is0" id="${id}" aria-labelledby="${id}-h"><div class="shd0"><h3 id="${id}-h">${head}</h3>${EMPTY}${empty}</div>${tip}</section>`;
-  return `<section class="sec" id="${id}" aria-labelledby="${id}-h">${tip}<details class="secd" data-sec="${id}"${isSecOpen(id) ? ' open' : ''}><summary><h3 id="${id}-h">${head}</h3>${I('chevron-down', 'chev')}</summary><div class="secb">${inner}</div></details></section>`;
+  return `<section class="sec" id="${id}" aria-labelledby="${id}-h">${side}${tip}<details class="secd" data-sec="${id}"${isSecOpen(id) ? ' open' : ''}><summary><h3 id="${id}-h">${head}</h3>${I('chevron-down', 'chev')}</summary><div class="secb">${inner}</div></details></section>`;
 };
 document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('secd')) setSecOpen(d.dataset.sec, d.open); }, true);
 
@@ -111,7 +111,7 @@ function renderEdit() {
       <div class="g8 ibody" id="ib-spells-${i}"${S.open.has(x) ? '' : ' hidden'}>${fld('名称', inp(`spells.${i}.n`, '名称', { ph: '例：三日月斬り' }), 's3')}${fld('術技', artSel(`spells.${i}.art`, '術技', x.art, '選んでください') + `<span class="warn" data-o="sp:${i}"></span>`, 's2')}${fld('ランク', inp(`spells.${i}.rank`, 'ランク', { num: true }), 's1')}
       ${fld('機会', sel(`spells.${i}.when`, '機会', [...WHEN, ...(x.when && !WHEN.includes(x.when) ? [x.when] : [])]), 's2')}<div class="s8 sprow">${fld('範囲', inp(`spells.${i}.area`, '範囲', { ph: '例：単体' }))}${fld('射程', inp(`spells.${i}.range`, '射程', { ph: '例：20m' }))}${fld('時間', inp(`spells.${i}.time`, '時間', { ph: '例：1ラウンド' }))}${fld('消費', inp(`spells.${i}.cost`, '消費', { ph: '例：気力4' }))}<div class="fld palck"><label class="ckl"><input type="checkbox" data-p="spells.${i}.pal"${x.pal !== false ? ' checked' : ''}>チャットパレットに表示</label></div></div>
       ${fld('効果', txt(`spells.${i}.eff`, '効果', '例：達成数に+1'), 's8')}</div></div>`).join('')}</div><div class="row add">${addBtn('spells', '闘技・魔術')}${togAll('spells')}</div>`,
-    { help: '名前を押すと、機会・射程・効果などの欄が開きます。ダイスの印を押すと、その闘技・魔術の判定に進みます。', empty: s.spells.length ? '' : addBtn('spells', '闘技・魔術') });
+    { help: '名前を押すと、機会・射程・効果などの欄が開きます。ダイスの印を押すと、その闘技・魔術の判定に進みます。', empty: s.spells.length ? '' : addBtn('spells', '闘技・魔術'), side: tmBtn() });
 
   // 武器
   h += sec('s-wp', '武器', '対応能力と対応術技を選ぶと、判定数は自動（対応能力の判定数＋術技のレベル）。基準値は左から牽制・通常・渾身', `<div class="items">${s.weapons.map((w, i) => `<div class="item" data-row="weapons-${i}">

@@ -1645,3 +1645,64 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .cmp .gtog{color:var(--ink)}
 .cmp .gtog .ic{color:var(--brass2)}
 .cmp .gtog small{color:var(--sub)}
+
+/* まとめの闘技・魔術：名前の行を押すと、下に消費・効果などが出る */
+.smh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--size-2);margin-bottom:var(--size-2)}
+.smh h3{margin:0;white-space:nowrap}
+.smh .tmopen{flex:none}
+.sl.ssp li{display:block;padding:0}
+.sptog{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--size-2);width:100%;min-height:34px;padding:var(--size-1) 0;border:0;border-radius:8px;background:none;color:inherit;text-align:left;cursor:pointer}
+.sptog>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--size-2)}
+.sptog .chev{width:16px;height:16px;color:var(--brass);transition:rotate .22s var(--ease-out-5)}
+.sptog[aria-expanded=true] .chev{rotate:180deg}
+.sptog:hover .wn{text-decoration:underline;text-underline-offset:4px}
+.spdet{margin:0 0 var(--size-2);padding:var(--size-2) var(--size-3);border-radius:8px;background:var(--panel2);font-size:var(--font-size-0);line-height:1.7}
+.spdet p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.spdet p+p{margin-top:var(--size-1)}
+.tmf{display:flex;flex-wrap:wrap;gap:0 var(--size-3);color:var(--sub);white-space:normal}
+.tmf b{color:var(--ink)}
+/* 「タイミングまとめ」のボタン：編集では見出しの右、「？」の左 */
+.tmopen.btn.sm{min-height:34px;font-size:var(--font-size-0);gap:var(--size-1)}
+.tmopen .ic{width:16px;height:16px;color:var(--brass)}
+.sec>.tmopen{position:absolute;z-index:1;top:calc(var(--size-2) + 1px);right:96px}
+@media(max-width:600px){.sec>.tmopen span{display:none}}
+/* タイミングまとめの小窓 */
+.tmdlg{width:min(1120px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--brass);border-radius:14px;background:var(--panel);color:var(--ink);padding:0 var(--size-4) var(--size-4);overflow:auto;overscroll-behavior:contain}
+.tmdlg::backdrop{background:rgb(8 5 3 / .62)}
+.tmdlg[open]{animation:dlg-in .24s var(--ease-out-5)}
+.tmtop{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:var(--size-2);margin:0 calc(var(--size-4) * -1);padding:var(--size-2) var(--size-4);background:var(--panel);border-bottom:1px solid var(--line)}
+.tmtop h3{flex:1;font-size:var(--font-size-3)}
+.tmtop h3 small{margin-left:var(--size-2);font:400 var(--font-size-0) var(--gothic);color:var(--sub)}
+.tmtop .btn.sm{min-height:36px;font-size:var(--font-size-0)}
+.tmhint{margin:var(--size-2) 0}
+.tmt{width:100%;border-collapse:collapse;table-layout:fixed}
+.tmt thead th{padding:var(--size-1) var(--size-2);text-align:left;font:700 var(--font-size-0) var(--gothic);color:var(--sub)}
+.tmt thead th:nth-child(1){width:25%}.tmt thead th:nth-child(3){width:25%}.tmt thead th:nth-child(4){width:196px}
+.tmg th{padding:var(--size-1) var(--size-3);text-align:left;font:700 var(--font-size-1) var(--gothic);background:color-mix(in oklab,var(--brass) 20%,var(--panel));border-bottom:2px solid var(--brass);box-shadow:inset 5px 0 0 var(--brass)}
+.tmg small{margin-left:var(--size-2);font-weight:400;font-size:var(--font-size-0);color:var(--sub)}
+.tmt td{padding:var(--size-2);vertical-align:top;border-bottom:1px solid var(--line)}
+.tmn>div{display:flex;gap:var(--size-1)}
+.tmn b{display:block;line-height:1.4;overflow-wrap:anywhere}
+.tmn small{display:block;font-size:var(--font-size-0);color:var(--sub);overflow-wrap:anywhere}
+.tmn .tmfrom{color:var(--brass2)}
+.tmgrip{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--dim);cursor:grab}
+.tmgrip:hover{color:var(--ink);background:var(--panel2)}
+.tme{font-size:var(--font-size-0);line-height:1.7}
+.tme p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tme .tmf{white-space:normal}
+.tmm textarea{display:block;min-height:36px;max-height:12em;padding:var(--size-1) var(--size-2);font-size:var(--font-size-0);line-height:1.7;field-sizing:content}
+.tmv>div{display:flex;align-items:center;gap:2px}
+.tmv select{flex:1;min-height:34px;padding-block:0;font-size:var(--font-size-0)}
+.tmdrag{opacity:.4}
+.tmt tr.dropa td{box-shadow:inset 0 3px 0 var(--brass2)}
+.tmt tr.dropb td{box-shadow:inset 0 -3px 0 var(--brass2)}
+.tmg.dropin th,.tmz.dropin{outline:2px solid var(--brass2);outline-offset:-2px}
+.tmhit td{animation:tm-hit .9s var(--ease-out-3)}
+@keyframes tm-hit{from{background:color-mix(in srgb,var(--brass) 30%,transparent)}}
+.tmnone{display:flex;flex-wrap:wrap;align-items:center;gap:var(--size-2);margin-top:var(--size-3);font-size:var(--font-size-0);color:var(--sub)}
+.tmz{padding:var(--size-2) var(--size-3);border:1px dashed var(--line2);border-radius:8px}
+@media(max-width:700px){ /* スマホ：1つずつ縦に積む */
+  .tmdlg{padding-inline:var(--size-3)}.tmtop{margin-inline:calc(var(--size-3) * -1);padding-inline:var(--size-3)}
+  .tmt,.tmt tbody,.tmt tr,.tmt td,.tmt th{display:block;width:auto}.tmt thead{display:none}
+  .tmt td{border:0;padding:var(--size-1) 0}.tmt tr[data-i]{padding:var(--size-2) 0;border-bottom:1px solid var(--line)}
+}
