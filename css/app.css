@@ -1754,3 +1754,7 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .rtmenu[popover]{max-height:min(44dvh,28rem);max-width:21rem} /* ボタンの上か下に、必ず収まる高さ */
 .rtats{display:flex;flex-wrap:wrap;gap:var(--size-1);padding:0 var(--size-2)}
 .rtmenu .rtats button{min-height:34px;padding:0 var(--size-2);border:1px solid var(--line2);font-size:var(--font-size-0)}
+/* ルート表の箱の、効果の吹き出し（ふだんのツールチップと同じ見た目） */
+.rttip[popover]{position:fixed;inset:auto;margin:0;overflow:visible}
+.rttip b{font-size:var(--font-size-1)}
+.rttip p{margin:0;overflow-wrap:anywhere}
