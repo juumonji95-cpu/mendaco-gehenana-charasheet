@@ -61,8 +61,8 @@
       L.push({ g: '武器', k: 'w:' + i + ':' + w.n, n: w.n, v: lab(w.n), art: w.art || '', ab: (w.ab || '') + (w.type ? '・' + w.type : ''), lv: a ? a.lv : 0, dice: d, mod: 0, kind: 'GA',
         tg: (w.tg || []).map(num), dm: (w.dm || []).map(num), br: ['〈', '〉'], combo: w.art ? comboOf(w.art) : null }); });
     // ココフォリアの変数の名前がぶつからないように：同じ名前で判定数がちがうもの（同じ名前の武器が2つ、技能と同じ名前のコネなど）は「名前2」にする。
-    // ステータス（生命力・気力）とパラメータの「装甲値」の名前も使わない（同じ名前だと、パレットの {生命力} がどちらを指すか分からなくなる）
-    const used = new Map([['生命力', NaN], ['気力', NaN], ['装甲値', NaN]]);
+    // ステータス（生命力・気力・堕落P）とパラメータの「装甲値」の名前も使わない（同じ名前だと、パレットの {生命力} がどちらを指すか分からなくなる）
+    const used = new Map([['生命力', NaN], ['気力', NaN], ['堕落P', NaN], ['装甲値', NaN]]);
     L.forEach(c => { let v = c.v, k = 2;
       while (used.has(v) && !(used.get(v) === c.dice)) v = c.v + k++;
       used.set(v, c.dice); c.v = v; });
@@ -151,8 +151,10 @@
     const memo = [`PC名：${v(sheet.name)}　PL名：${v(sheet.pl)}`,
       `種族：${v(sheet.race)}　性別：${v(sheet.sex)}　年齢：${v(sheet.age)}　所属紫杯連：${v(sheet.affiliation)}`,
       '信条：' + (creeds.length ? creeds.map(c => `${c.n}（${c.v}）`).join('・') : '-')].join('\n');
+    // 堕落P：今たまっている数／その種族の上限（ふつうは6、半妖霊は5）
+    const corr = (sheet.corruption || []).slice(0, r.corruptionMax).filter(Boolean).length;
     return { kind: 'character', data: { name: nameOf(sheet), memo, initiative: +r.init || 0,
-      status: [{ label: '生命力', value: +r.hp || 0, max: +r.hp || 0 }, { label: '気力', value: +r.mp || 0, max: +r.mp || 0 }],
+      status: [{ label: '生命力', value: +r.hp || 0, max: +r.hp || 0 }, { label: '気力', value: +r.mp || 0, max: +r.mp || 0 }, { label: '堕落P', value: corr, max: r.corruptionMax }],
       params, commands: palette(sheet, r) } };
   }
 
