@@ -59,7 +59,7 @@
     (sheet.weapons || []).forEach((w, i) => { const d = weaponDice(w, r).dice; if (!w.n || d == null) return;
       const a = w.art ? r.arts.find(x => x.n === w.art) : null;
       L.push({ g: '武器', k: 'w:' + i + ':' + w.n, n: w.n, v: lab(w.n), art: w.art || '', ab: (w.ab || '') + (w.type ? '・' + w.type : ''), lv: a ? a.lv : 0, dice: d, mod: 0, kind: 'GA',
-        tg: (w.tg || []).map(num), dm: (w.dm || []).map(num), br: ['〈', '〉'], combo: w.art ? comboOf(w.art) : null }); });
+        tg: (w.tg || []).map(num), dm: (w.dm || []).map(num), br: ['〈', '〉'], pal: w.pal !== false, combo: w.art ? comboOf(w.art) : null }); });
     // ココフォリアの変数の名前がぶつからないように：同じ名前で判定数がちがうもの（同じ名前の武器が2つ、技能と同じ名前のコネなど）は「名前2」にする。
     // ステータス（生命力・気力・堕落P）とパラメータの「装甲値」の名前も使わない（同じ名前だと、パレットの {生命力} がどちらを指すか分からなくなる）
     const used = new Map([['生命力', NaN], ['気力', NaN], ['堕落P', NaN], ['装甲値', NaN]]);
@@ -128,9 +128,10 @@
     // 判定数がマイナスの戦闘判定は、変数が0なので「増加はマイナスの分を引いて書く」と添える
     const negNote = c => (c.dice < 0 ? `　※判定数${c.dice}なので、増加は${-c.dice}引いて書いてね` : '');
     const lines = c => (c.kind === 'GA' ? targetsFor(c, 'GA').map(x => `${varCommand(c, { kind: 'GA', t: x.t })}${x.name}（基準値${x.t}）${x.dm != null ? '／ダメージ' + x.dm : ''}${negNote(c)}`) : [varCommand(c, { kind: c.kind })]);
+    // 「チャットパレットに表示」を外した武器は出さない（判定ビルダーとコマの変数には残す）。
     // 一般技能は、割り振った（レベル・補正がある・自分で足した）ものだけ出す。闘技・魔術は、それぞれの術技の下に名称・機会・消費・効果だけを並べる
     GRP.filter(g => g !== '闘技・魔術').forEach(g => {
-      const G = L.filter(c => c.g === g && varied(c)); if (!G.length) return;
+      const G = L.filter(c => c.g === g && varied(c) && c.pal !== false); if (!G.length) return;
       out.push(`■${g}`);
       G.forEach(c => {
         out.push(...lines(c));

@@ -124,6 +124,24 @@ test('闘技・魔術は「チャットパレットに表示」を外すとパ�
   assert.ok(!pal.includes('《影縫い》'), 'pal:false は出さない');
 });
 
+test('武器は「チャットパレットに表示」を外すとパレットに出ない（前のデータは出る。判定とコマの変数には残る）', async () => {
+  const ST = require('../js/store.js');
+  const s = C.newSheet(); s.name = 'テスト'; s.race = '人間';
+  const w = (n, dice, o) => Object.assign({ n, ab: '', art: '', dice, tg: [3, 4, 5], dm: [1, 2, 3], type: '', note: '' }, o);
+  s.weapons = [w('三日月刀', 5), w('短剣', 4, { pal: false })];
+  const pal = R.palette(s);
+  assert.equal(pal.split('\n').filter(l => l.includes('〈三日月刀〉')).length, 3, 'pal がない前のデータは出す');
+  assert.ok(!pal.includes('短剣'), 'pal:false は出さない');
+  assert.ok(R.checks(s).some(c => c.n === '短剣'), '判定ビルダーには残る');
+  const koma = R.koma(s).data;
+  assert.ok(koma.params.some(p => p.label === '短剣'), 'コマの変数には残る');
+  assert.equal(koma.commands, pal);
+  s.weapons[0].pal = false;
+  assert.ok(!R.palette(s).includes('■武器'), '全部外したら見出しも出さない');
+  const back = await ST.decode(await ST.encode(s));
+  assert.deepEqual(back.weapons.map(x => x.pal), [false, false], 'キャラシコードで渡しても残る');
+});
+
 test('コマのキャラクターメモにPC名・PL名・種族・性別・年齢・所属紫杯連・信条が入る', () => {
   const s = C.newSheet(); Object.assign(s, { name: 'ルゥ', pl: 'めんだこ', race: '人間', sex: '女', age: '20', affiliation: '白杯連' });
   s.creeds = [{ n: '仲間', v: '肯定' }, { n: '', v: '肯定' }];
