@@ -71,3 +71,6 @@ addEventListener('pagehide', () => { if (S.saveT) saveNow(); });
 // ---- 値の読み書き（"abilities.筋力.p" のような道すじ）
 const getP = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setP = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
+// 連撃表の中身（達成数ごとの増加値・チット・ダメージ修正）。判定とまとめで同じものを使う。ach を渡すと、その達成数の行に色をつける
+const comboTableHtml = (c, ach = null) => `<thead><tr><th scope="col">達成数</th><th scope="col" class="num">連撃<wbr>増加値</th><th scope="col" class="num">闘技<wbr>チット</th>${c.lv >= 5 ? '<th scope="col" class="num">ダメージ<wbr>修正</th>' : ''}</tr></thead><tbody>`
+  + R.comboTable(c).map(x => `<tr${ach != null && ach >= x.from && (x.to == null || ach <= x.to) ? ' class="on"' : ''}><td>${x.to == null ? `${x.from}〜` : x.from === x.to ? x.from : `${x.from}〜${x.to}`}</td><td class="num">${x.inc == null ? '—' : '+' + x.inc}</td><td class="num">${x.chit}</td>${c.lv >= 5 ? `<td class="num">${x.dmg ? '+' + x.dmg : '—'}</td>` : ''}</tr>`).join('') + '</tbody>';

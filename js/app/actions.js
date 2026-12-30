@@ -169,6 +169,10 @@ document.addEventListener('click', async e => {
       const x = ((b.closest('#v-gm') ? gmEntry()?.data : sh())?.spells || [])[i]; if (!x) return; const open = !S.sumOpen.has(x); if (open) S.sumOpen.add(x); else S.sumOpen.delete(x);
       b.setAttribute('aria-expanded', String(open)); document.getElementById(b.getAttribute('aria-controls')).hidden = !open; return;
     }
+    case 'cmTog': {
+      const [kk, n] = b.dataset.k.split('.'), x = ((b.closest('#v-gm') ? gmEntry()?.data : sh())?.[kk] || [])[n]; if (!x) return; const open = !S.sumOpen.has(x); if (open) S.sumOpen.add(x); else S.sumOpen.delete(x);
+      b.setAttribute('aria-expanded', String(open)); document.getElementById(b.getAttribute('aria-controls')).hidden = !open; return;
+    }
     case 'sumCopy': return copy(b.dataset.c, b.closest('.sdet').querySelector('.msg'), 'コピーしました。ココフォリアのチャットに貼ってね');
     case 'gmView': { S.gmView = b.dataset.v; renderGm(); $$(`[data-act="gmView"][data-v="${S.gmView}"]`).find(x => x.offsetParent)?.focus({ preventScroll: true }); return; }
     case 'gmNotes': { S.gmNotes = !S.gmNotes; b.setAttribute('aria-pressed', S.gmNotes); const t = $('#gmLead'); if (t) t.hidden = !S.gmNotes; return; }
