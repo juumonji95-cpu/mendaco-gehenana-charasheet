@@ -58,7 +58,7 @@
     sec('戦闘データ', (s.weapons || []).filter(w => one(w.n)).map(w => {
       const d = R.weaponDice(w, r).dice;
       const tg = R.STANCES.map((x, i) => ((w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? '-'}` : '')).filter(Boolean).join('・');
-      return `〈${one(w.n)}〉${join([w.ab && w.ab !== '-' ? w.ab : '', w.art, d != null ? `判定数${d}` : '', tg && `基準値→ダメージ ${tg}`, w.type && `タイプ ${one(w.type)}`, w.note && one(w.note)])}`;
+      return `〈${one(w.n)}〉${join([w.ab && w.ab !== '-' ? w.ab : '', w.art, d != null ? `判定数${d}` : '', R.parseMod(w.mod) ? `命中補正${sg(R.parseMod(w.mod))}` : '', tg && `基準値→ダメージ ${tg}`, w.type && `タイプ ${one(w.type)}`, w.note && one(w.note)])}`;
     }));
     sec('連撃表', (s.combos || []).filter(c => c.art).map(c => `${c.art}：${join([num(c.n) ? `連撃回数${num(c.n)}` : '', num(c.inc) ? `増加値補正${sg(num(c.inc))}` : '', num(c.chit) ? `チット補正${sg(num(c.chit))}` : '']) || '補正なし'}`));
     sec('闘技・魔術', (s.spells || []).filter(x => one(x.n)).map(x => `《${one(x.n)}》${join([x.art, `ランク${num(x.rank)}`, x.when && `機会 ${one(x.when)}`, x.cost && `消費 ${one(x.cost)}`, x.time && `時間 ${one(x.time)}`, x.range && `射程 ${one(x.range)}`, x.area && `範囲 ${one(x.area)}`])}${one(x.eff) ? '：' + one(x.eff) : ''}`));

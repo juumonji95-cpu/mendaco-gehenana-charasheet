@@ -142,6 +142,23 @@ test('武器は「チャットパレットに表示」を外すとパレット�
   assert.deepEqual(back.weapons.map(x => x.pal), [false, false], 'キャラシコードで渡しても残る');
 });
 
+test('武器の命中補正は、その武器のチャットパレットの修正に入る（前のデータは +0 のまま。コードで渡しても残る）', async () => {
+  const ST = require('../js/store.js');
+  const s = C.newSheet(); s.name = 'テスト'; s.race = '人間';
+  const w = (n, o) => Object.assign({ n, ab: '', art: '', dice: 5, tg: [3, 4, 5], dm: [1, 2, 3], type: '', note: '' }, o);
+  s.weapons = [w('三日月刀', { mod: '+1' }), w('短剣', { mod: '-2' }), w('槍')];
+  const lines = n => R.palette(s).split('\n').filter(l => l.includes(`〈${n}〉`)).map(l => l.split(' ')[0]);
+  assert.deepEqual(lines('三日月刀'), ['({三日月刀}+0)GA3+1', '({三日月刀}+0)GA4+1', '({三日月刀}+0)GA5+1']);
+  assert.deepEqual(lines('短剣'), ['({短剣}+0)GA3-2', '({短剣}+0)GA4-2', '({短剣}+0)GA5-2']);
+  assert.deepEqual(lines('槍'), ['({槍}+0)GA3+0', '({槍}+0)GA4+0', '({槍}+0)GA5+0'], 'mod がない前のデータは今までどおり');
+  const koma = R.koma(s).data;
+  assert.equal(koma.commands, R.palette(s), 'コマにも同じパレットが入る');
+  assert.equal(koma.params.find(p => p.label === '三日月刀').value, '5', '判定数には足さない');
+  const back = await ST.decode(await ST.encode(s));
+  assert.deepEqual(back.weapons.map(x => x.mod), ['+1', '-2', undefined], 'キャラシコードで渡しても残る');
+  assert.equal(R.palette(back), R.palette(s));
+});
+
 test('コマのキャラクターメモにPC名・PL名・種族・性別・年齢・所属紫杯連・信条が入る', () => {
   const s = C.newSheet(); Object.assign(s, { name: 'ルゥ', pl: 'めんだこ', race: '人間', sex: '女', age: '20', affiliation: '白杯連' });
   s.creeds = [{ n: '仲間', v: '肯定' }, { n: '', v: '肯定' }];
