@@ -42,7 +42,7 @@
       combat,                            // 戦闘技能 {名前: {lv, mod}}
       arts: [],                          // 術技 [{n, ab, mod}]（ランクは闘技/魔術から集計）
       spells: [],                        // 闘技/魔術 [{n, art, when, rank, area, range, time, cost, eff}]
-      weapons: [],                       // 武器 [{n, ab, dice, tg:[3,4,5], dm:[..], type, note}]（判定数は手入力）
+      weapons: [],                       // 武器 [{n, ab, dice, mod, tg:[3,4,5], dm:[..], type, note}]（判定数は手入力。mod は命中の補正 "+1" など。ない前のデータは補正なし）
       armor: { name: '', other: 0, penalty: false, shield: '' },
       items: [],                         // 魔具 [{at, n, on, eff}]
       beasts: [],                        // 獣甲 [{at, n, kind, eff}]

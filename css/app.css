@@ -1184,8 +1184,13 @@ nav a[aria-current=page] .nbadge{background:var(--onbrass);color:var(--brass)}
 .palck{align-self:end}
 .palck .ckl{min-height:36px}
 /* 武器のいちばん下の段：基準値・ダメージの表のすぐ右に判定数（上のタイプの欄と同じ幅）、「チャットパレットに表示」は闘技・魔術と同じく右端に1行で */
-.wprow{display:grid;grid-template-columns:auto calc((100% - var(--size-2) * 3) / 4) minmax(max-content,1fr);gap:var(--size-2);align-items:end}
+/* 判定数の右に命中補正（同じ高さ） */
+.wprow{display:grid;grid-template-columns:auto calc((100% - var(--size-2) * 3) / 4) 5em minmax(max-content,1fr);gap:var(--size-2);align-items:end}
 .wprow>.palck{justify-self:end}
+.wprow>.wmf{align-self:stretch;display:flex;flex-direction:column;gap:2px}
+.wprow>.wmf>span{text-align:center}
+.wprow>.wmf .modin{flex:1 1 auto;display:flex;align-items:stretch}
+.wprow>.wmf .modin input{min-height:40px;height:auto;font-size:var(--font-size-3)}
 @container sec (max-width:560px){
   .wprow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wprow>.tgdm2,.wprow>.palck{grid-column:1/-1}

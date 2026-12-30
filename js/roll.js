@@ -58,7 +58,7 @@
       L.push(Object.assign({}, a, { g: '闘技・魔術', k: 'm:' + i, n: sp.n, ab: `${sp.art}・ランク${sp.rank || 0}`, spell: sp })); });
     (sheet.weapons || []).forEach((w, i) => { const d = weaponDice(w, r).dice; if (!w.n || d == null) return;
       const a = w.art ? r.arts.find(x => x.n === w.art) : null;
-      L.push({ g: '武器', k: 'w:' + i + ':' + w.n, n: w.n, v: lab(w.n), art: w.art || '', ab: (w.ab || '') + (w.type ? '・' + w.type : ''), lv: a ? a.lv : 0, dice: d, mod: 0, kind: 'GA',
+      L.push({ g: '武器', k: 'w:' + i + ':' + w.n, n: w.n, v: lab(w.n), art: w.art || '', ab: (w.ab || '') + (w.type ? '・' + w.type : ''), lv: a ? a.lv : 0, dice: d, mod: parseMod(w.mod), kind: 'GA',
         tg: (w.tg || []).map(num), dm: (w.dm || []).map(num), br: ['〈', '〉'], pal: w.pal !== false, combo: w.art ? comboOf(w.art) : null }); });
     // ココフォリアの変数の名前がぶつからないように：同じ名前で判定数がちがうもの（同じ名前の武器が2つ、技能と同じ名前のコネなど）は「名前2」にする。
     // ステータス（生命力・気力・堕落P）とパラメータの「装甲値」の名前も使わない（同じ名前だと、パレットの {生命力} がどちらを指すか分からなくなる）

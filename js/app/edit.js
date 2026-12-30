@@ -118,8 +118,8 @@ function renderEdit() {
       <div class="ihead"><button type="button" class="itog" data-act="tog" data-list="weapons" data-i="${i}" aria-expanded="${S.open.has(w)}" aria-controls="ib-weapons-${i}">${I('chevron-down', 'chev')}<b>${esc(w.n || (i + 1) + 'つ目')}</b><span class="isub">${esc(wpSub(w))}</span></button><button type="button" class="ib goroll" data-act="goRoll" data-k="w:${i}:${esc(w.n)}" aria-label="${esc((w.n || (i + 1) + 'つ目') + 'で判定する')}" title="この武器で判定">${I('dice-5')}</button>${ctl('weapons', i, s.weapons.length, w.n).replace('ctl full', 'ctl')}</div>
       <div class="g8 ibody" id="ib-weapons-${i}"${S.open.has(w) ? '' : ' hidden'}>${fld('名称', inp(`weapons.${i}.n`, '名称'), 's4')}${fld('対応能力', sel(`weapons.${i}.ab`, '対応能力', ABS), 's2')}${fld('対応術技', artSel(`weapons.${i}.art`, '対応術技', w.art, 'なし'), 's2')}
       ${fld('備考', inp(`weapons.${i}.note`, '備考'), 's4')}${fld('タイプ', inp(`weapons.${i}.type`, 'タイプ', { ph: '刀、剣など' }), 's2')}${fld('値段', priceCell('weapons', i, w, '武器').replace(/^<div class="" data-l="値段">/, '<div>'), 's2')}
-      <div class="s8 wprow"><div class="tgdm2" role="group" aria-label="基準値とダメージ"><span></span>${R.STANCES.map(x => `<span class="th">${esc(x.name)}</span>`).join('')}<span class="rh">基準値</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.tg.${k}`, `${x.name}の基準値`, { num: true })).join('')}<span class="rh">ダメージ</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.dm.${k}`, `${x.name}のときの基本ダメージ`, { num: true })).join('')}</div>${fld('判定数', `<div class="wdice"><output class="out big" data-o="wd:${i}"></output>${inp(`weapons.${i}.dice`, '判定数（手で入れる）', { num: true })}</div>`, 'wdf')}<div class="fld palck"><label class="ckl"><input type="checkbox" data-p="weapons.${i}.pal"${w.pal !== false ? ' checked' : ''}>チャットパレットに表示</label></div></div></div></div>`).join('')}</div><div class="row add">${addBtn('weapons', '武器')}${togAll('weapons')}</div>`,
-    { help: terms('dice'), empty: s.weapons.length ? '' : addBtn('weapons', '武器') });
+      <div class="s8 wprow"><div class="tgdm2" role="group" aria-label="基準値とダメージ"><span></span>${R.STANCES.map(x => `<span class="th">${esc(x.name)}</span>`).join('')}<span class="rh">基準値</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.tg.${k}`, `${x.name}の基準値`, { num: true })).join('')}<span class="rh">ダメージ</span>${R.STANCES.map((x, k) => inp(`weapons.${i}.dm.${k}`, `${x.name}のときの基本ダメージ`, { num: true })).join('')}</div>${fld('判定数', `<div class="wdice"><output class="out big" data-o="wd:${i}"></output>${inp(`weapons.${i}.dice`, '判定数（手で入れる）', { num: true })}</div>`, 'wdf')}${fld('命中補正', modInp(`weapons.${i}.mod`, `${w.n || (i + 1) + 'つ目の武器'}の命中補正`), 'wmf')}<div class="fld palck"><label class="ckl"><input type="checkbox" data-p="weapons.${i}.pal"${w.pal !== false ? ' checked' : ''}>チャットパレットに表示</label></div></div></div></div>`).join('')}</div><div class="row add">${addBtn('weapons', '武器')}${togAll('weapons')}</div>`,
+    { help: terms('dice', 'mod'), empty: s.weapons.length ? '' : addBtn('weapons', '武器') });
 
   // 連撃表
   h += sec('s-combo', '連撃表', '術技ごとの連撃回数と補正',
@@ -395,7 +395,7 @@ function histHtml() {
 }
 document.addEventListener('beforetoggle', e => { if (e.target.id === 'histMenu' && e.newState === 'open') e.target.innerHTML = histHtml(); }, true);
 
-const wpSub = (w, r) => { const d = R.weaponDice(w, r || C.calc(sh())); return `${w.ab || '-'}${w.art ? '・' + w.art : ''}・判定数${d.dice ?? 0}${d.auto ? '' : '（手入力）'}`; };
+const wpSub = (w, r) => { const d = R.weaponDice(w, r || C.calc(sh())), m = R.parseMod(w.mod); return `${w.ab || '-'}${w.art ? '・' + w.art : ''}・判定数${d.dice ?? 0}${d.auto ? '' : '（手入力）'}${m ? `・命中補正${sgn(m)}` : ''}`; };
 function formula(k, r, s, A) {
   if (r.hp == null) return k === 'grow' ? '' : '種族を選ぶと計算されます。';
   switch (k) {

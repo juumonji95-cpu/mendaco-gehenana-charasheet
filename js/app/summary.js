@@ -23,8 +23,8 @@ function sumHtml(s, color, gm) {
   const grp = (t, X, note) => X.length ? `<div class="sg"><h4>${t}</h4><div class="chips">${X.map(chip).join('')}</div>${note || ''}</div>` : '';
   const gen = L.filter(c => c.g === '一般技能'), genV = gen.filter(R.varied);
   const radar = window.DH_RADAR ? DH_RADAR.svg(D.ABILITIES.map(a => ({ label: a, v: r.abilities[a].dice })), { id: gm ? 'radar-gs' : 'radar-ps', size: 210, pad: 44, tickSize: 11 }) : '';
-  const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice;
-    return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
+  const weapons = s.weapons.filter(w => w.n).map(w => { const d = R.weaponDice(w, r).dice, m = R.parseMod(w.mod);
+    return `<li><span class="wn">${esc(w.n)}</span><b class="wd">${d}${m ? `<small>${sgnS(m)}</small>` : ''}</b><span class="wx">${R.STANCES.map((x, i) => (w.tg || [])[i] != null && (w.tg || [])[i] !== '' ? `${x.name}${w.tg[i]}→${(w.dm || [])[i] ?? ''}` : '').filter(Boolean).join('　')}</span></li>`; }).join('');
   // 闘技・魔術：名前の行を押すと、下に消費・時間・射程・範囲・効果が出る
   const spells = s.spells.map((x, i) => { if (!x.n) return ''; const id = `spd-${gm ? 'g' : 'p'}-${i}`, open = S.sumOpen.has(x), facts = spFacts(x);
     return `<li><button type="button" class="sptog" data-act="spTog" data-i="${i}" aria-expanded="${open}" aria-controls="${id}"><span><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></span>${I('chevron-down', 'chev')}</button>
