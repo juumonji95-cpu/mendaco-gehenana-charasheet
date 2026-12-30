@@ -1787,3 +1787,8 @@ nav.ongm a[href='#edit'] .lg{max-width:5em}
 .dsp-z[hidden]{display:none}
 .dsp-z input{flex:1;min-width:0;accent-color:var(--brass)}
 @media (max-width:640px){.dsp-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.dsp-main{grid-template-columns:minmax(0,1fr)}.dsp-view canvas{max-height:58dvh}}
+/* まとめの連撃表の中：せまい幅（ココフォリアの横）でも、達成数が途中で折れず、縦に長くなりすぎないように詰める */
+.spdet .ctab :is(th,td){padding:2px var(--size-1);line-height:1.5}
+.spdet .ctab th{word-break:keep-all;vertical-align:bottom}
+.spdet .ctab td{white-space:nowrap}
+.spdet .ctab tr:last-child td{border-bottom:0}

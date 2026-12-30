@@ -29,14 +29,22 @@ function sumHtml(s, color, gm) {
   const spells = s.spells.map((x, i) => { if (!x.n) return ''; const id = `spd-${gm ? 'g' : 'p'}-${i}`, open = S.sumOpen.has(x), facts = spFacts(x);
     return `<li><button type="button" class="sptog" data-act="spTog" data-i="${i}" aria-expanded="${open}" aria-controls="${id}"><span><span class="wn">${esc(x.n)}</span><span class="wx">${esc([x.art, x.rank && 'ランク' + x.rank, x.when].filter(Boolean).join('・'))}</span></span>${I('chevron-down', 'chev')}</button>
       <div class="spdet" id="${id}"${open ? '' : ' hidden'}>${facts.length ? `<p class="tmf">${facts.map(([l, v]) => `<span>${l} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}${x.eff ? `<p>${esc(x.eff)}</p>` : facts.length ? '' : '<p>効果などは、まだ書かれていません</p>'}</div></li>`; }).join('');
+  // 連撃表：編集で書いた行（術技を選んだもの）と、行はないが武器で使っている術技。押すと、達成数ごとの表（補正込み）が下に出る
+  const comboRows = s.combos.map((c, i) => ({ k: 'combos.' + i, o: c, art: c.art, combo: c })).filter(x => x.art);
+  s.arts.forEach((x, i) => { if (x.n && !comboRows.some(y => y.art === x.n) && s.weapons.some(w => w.n && w.art === x.n)) comboRows.push({ k: 'arts.' + i, o: x, art: x.n, combo: null }); });
+  const combos = comboRows.map(x => { const id = `cmd-${gm ? 'g' : 'p'}-${x.k.replace('.', '-')}`, open = S.sumOpen.has(x.o), c = { art: x.art, lv: r.arts.find(a => a.n === x.art)?.lv || 0, combo: x.combo }, m = R.comboFor(c, 0);
+    const sub = [Number(m.count) ? `連撃回数${Number(m.count)}` : '', m.incMod ? `増加補正${sgnS(m.incMod)}` : '', m.chitMod ? `チット補正${sgnS(m.chitMod)}` : ''].filter(Boolean).join('・') || '補正なし';
+    return `<li><button type="button" class="sptog" data-act="cmTog" data-k="${x.k}" aria-expanded="${open}" aria-controls="${id}"><span><span class="wn">${esc(x.art)}</span><span class="wx">${sub}</span></span>${I('chevron-down', 'chev')}</button>
+      <div class="spdet" id="${id}"${open ? '' : ' hidden'}><table class="t ctab">${comboTableHtml(c)}</table></div></li>`; }).join('');
   const list = (t, html, empty, cls) => `<div class="sl${cls ? ' ' + cls : ''}"><h4>${t}</h4>${html ? `<ul>${html}</ul>` : `<p class="empty">${empty}</p>`}</div>`;
   return `<div class="sumv" style="--pc:${color}">
       ${sumHead(s, color, gm, r)}
       <div class="sm-grid">
         <section class="sm-p" tabindex="0" aria-label="判定"><h3>判定</h3><div class="sdet" id="sdet-${gm ? 'g' : 'p'}" aria-live="polite"><p class="snote">チップを押すと、ここにその判定のコマンドが出ます</p></div>${grp('戦闘技能', L.filter(c => c.g === '戦闘技能'))}${grp('武器', L.filter(c => c.g === '武器'))}${grp('術技', L.filter(c => c.g === '術技'))}
           ${grp('一般技能', genV, gen.length > genV.length ? `<p class="snote">ほかの${gen.length - genV.length}個は、能力値と同じ判定数</p>` : '')}</section>
-        <section class="sm-p" tabindex="0" aria-label="能力値と武器"><h3>能力値</h3><div class="sab"><div class="sradar" aria-hidden="true">${radar}</div><div class="chips">${L.filter(c => c.g === '能力値').map(chip).join('')}</div></div>
-          ${list('武器', weapons, '武器なし', 'swp')}</section>
+        <section class="sm-p" tabindex="0" aria-label="能力値・武器・連撃表"><h3>能力値</h3><div class="sab"><div class="sradar" aria-hidden="true">${radar}</div><div class="chips">${L.filter(c => c.g === '能力値').map(chip).join('')}</div></div>
+          ${list('武器', weapons, '武器なし', 'swp')}
+          ${combos ? list('連撃表', combos, '', 'ssp') : ''}</section>
         <section class="sm-p" tabindex="0" aria-label="闘技・魔術とメモ"><div class="smh"><h3>闘技・魔術</h3>${spells && !gm ? tmBtn() : ''}</div>${spells ? `<div class="sl ssp"><ul>${spells}</ul></div>` : '<p class="empty">なし</p>'}
           ${s.memo ? `<div class="sl"><h4>メモ</h4><p class="smemo">${esc(s.memo)}</p></div>` : ''}</section>
       </div></div>`;
